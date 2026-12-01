@@ -67,10 +67,10 @@ export function BlockView({ blocks }: { blocks: Block[] }) {
             ) : null;
           case "quote":
             return block.text ? (
-              <blockquote key={block.id} className="relative overflow-hidden rounded-2xl bg-ink px-6 py-6 font-serif text-2xl leading-snug text-paper shadow-lift sm:px-8 sm:text-3xl">
+              <blockquote key={block.id} className="slab relative overflow-hidden rounded-2xl px-6 py-6 font-serif text-2xl leading-snug text-ink shadow-lift sm:px-8 sm:text-3xl">
                 <span className="absolute -right-3 -top-10 text-[9rem] leading-none text-lime/10" aria-hidden="true">“</span>
                 <Rich text={block.text} />
-                {block.cite ? <footer className="mt-3 font-sans text-sm text-paper/60">— {block.cite}</footer> : null}
+                {block.cite ? <footer className="mt-3 font-sans text-sm text-ink/60">— {block.cite}</footer> : null}
               </blockquote>
             ) : null;
           case "callout":

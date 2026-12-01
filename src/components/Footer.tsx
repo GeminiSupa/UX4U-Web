@@ -1,37 +1,30 @@
 import Link from "next/link";
 import { WhatsAppLink } from "@/components/WhatsAppButton";
-import { indexedServices } from "@/lib/services";
+import { indexedServices, serviceName } from "@/lib/services";
 import { COMPANY_EMAIL, SOCIAL_PROFILES } from "@/lib/site";
 
 const nav = [
   ["Projects", "/work"],
   ["Journal", "/blog"],
   ["Services", "/services"],
+  ["Joint ventures", "/partners"],
   ["Contact", "/contact"],
   ["Privacy", "/privacy"],
   ["Terms", "/terms"]
 ];
 
-const LABELS: Record<string, string> = {
-  "product-development": "Product development",
-  "web-development": "Web development",
-  seo: "SEO",
-  "meta-ads": "Meta ads",
-  "lead-generation": "Lead generation",
-  "business-automation": "Business automation"
-};
 
 const link = "inline-block py-1.5 text-ink/70 hover:text-ink hover:underline";
 
 export function Footer() {
   return (
-    <footer className="border-t border-ink/10 bg-white/25 backdrop-blur-sm">
+    <footer className="border-t border-ink/10 bg-paper/60 backdrop-blur-sm">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-5 md:grid-cols-[1.4fr_1fr_1fr]">
         <div>
-          <img src="/logo.png" alt="UX4U" className="h-8 w-auto" />
+          <img src="/logo-on-dark.png" alt="UX4U" className="h-8 w-auto" />
           <p className="mt-3 max-w-sm text-sm text-ink/70">
-            Software, search, marketing, and the operations that keep a business running after the launch. Product
-            design, web development, SEO and automation from Islamabad.
+            AI agents, LLM apps and computer vision, plus the product, website, search and automation around them. Open
+            to joint ventures. Islamabad, Pakistan.
           </p>
           <div className="mt-4 space-y-1 text-sm">
             <a className="inline-block py-1.5 hover:underline" href={`mailto:${COMPANY_EMAIL}`}>
@@ -57,7 +50,7 @@ export function Footer() {
             {indexedServices().map((service) => (
               <li key={service.slug}>
                 <Link href={`/services/${service.slug}`} className={link}>
-                  {LABELS[service.slug] || service.title}
+                  {serviceName(service)}
                 </Link>
               </li>
             ))}

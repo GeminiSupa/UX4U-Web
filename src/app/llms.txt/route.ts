@@ -12,7 +12,7 @@ export async function GET() {
   const lines = [
     "# UX4U",
     "",
-    `> UX4U is a software and growth studio in ${COMPANY_CITY}, ${COMPANY_COUNTRY}. It designs and builds product software and websites, then runs the SEO, Meta ads, lead generation and business automation that bring in and serve customers. It works with clients in ${COMPANY_COUNTRY} and abroad.`,
+    `> UX4U is a software and growth studio in ${COMPANY_CITY}, ${COMPANY_COUNTRY}. It builds AI agents, LLM apps and computer vision systems, plus product software and websites, and runs the SEO, Meta ads and business automation around them. It is open to joint ventures (co-build, revenue share, white-label) in AI and computer vision, and works with clients in ${COMPANY_COUNTRY} and abroad.`,
     "",
     `Contact: ${COMPANY_EMAIL}${WHATSAPP ? ` · WhatsApp +${WHATSAPP}` : ""} · ${RESPONSE_TIME}`,
     `Start a project: ${SITE_URL}/contact`,
@@ -24,7 +24,8 @@ export async function GET() {
     "## Key pages",
     "",
     `- [Home](${SITE_URL}): What UX4U does, how it works, and selected projects`,
-    `- [All services](${SITE_URL}/services): Product, web, SEO, ads, lead generation and automation`,
+    `- [All services](${SITE_URL}/services): AI agents, computer vision, product, web, SEO, ads and automation`,
+    `- [Joint ventures](${SITE_URL}/partners): Partnership models for co-building AI and computer vision products`,
     `- [Projects](${SITE_URL}/work): Products and sites UX4U has built and taken to market`,
     `- [Contact](${SITE_URL}/contact): Project brief form, email and WhatsApp`,
     ...(posts.length

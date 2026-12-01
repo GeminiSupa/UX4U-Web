@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Instrument_Sans, Instrument_Serif } from "next/font/google";
+import { Instrument_Sans, Instrument_Serif, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import { CookieConsent } from "@/components/CookieConsent";
 import { JsonLd } from "@/components/JsonLd";
 import { PublicOnly } from "@/components/PublicOnly";
@@ -19,6 +19,19 @@ import "./globals.css";
 const sans = Instrument_Sans({
   subsets: ["latin"],
   variable: "--font-sans"
+});
+
+// Public site: geometric display face and a mono for technical labels.
+const display = Space_Grotesk({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-display"
+});
+
+const mono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-mono"
 });
 
 const serif = Instrument_Serif({
@@ -101,7 +114,7 @@ const website = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className={`${sans.variable} ${serif.variable} font-sans antialiased`}>
+      <body className={`${sans.variable} ${serif.variable} ${display.variable} ${mono.variable} font-sans antialiased`}>
         <JsonLd data={organization} />
         <JsonLd data={website} />
         {children}

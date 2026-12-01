@@ -18,6 +18,9 @@ const field = "mt-2 w-full border border-ink/15 bg-white/70 px-3 py-3 text-sm";
 
 /** Service page slugs (from "Start a project" buttons) to the matching option below. */
 const SERVICE_OPTIONS: Record<string, string> = {
+  "ai-agents": "AI agents and LLM apps",
+  "computer-vision": "Computer vision",
+  "joint-venture": "Joint venture",
   "product-development": "Product build",
   "web-development": "Web development",
   seo: "SEO",
@@ -110,6 +113,9 @@ export default async function ContactPage({
                 What do you need
                 <select className={field} name="service" defaultValue={preselected}>
                   <option>Concept to launch</option>
+                  <option>AI agents and LLM apps</option>
+                  <option>Computer vision</option>
+                  <option>Joint venture</option>
                   <option>Product build</option>
                   <option>Web development</option>
                   <option>SEO</option>

@@ -156,11 +156,11 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
         <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_250px] lg:items-start">
           <article className="rounded-[2rem] border border-white/70 bg-white/55 p-5 shadow-lift backdrop-blur-sm sm:p-9 lg:p-12">
             <BlockView blocks={blocks} />
-            <section className="cta-slab mt-12 px-6 py-8 text-paper sm:px-8">
+            <section className="cta-slab mt-12 px-6 py-8 text-ink sm:px-8">
               <div className="relative z-[1] max-w-xl">
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-lime">Ready for the next step?</p>
                 <h2 className="mt-3 font-serif text-3xl leading-tight sm:text-4xl">Turn the idea into a system that works.</h2>
-                <p className="mt-3 text-sm leading-6 text-paper/70">Tell UX4U what you have today and what needs to be running next.</p>
+                <p className="mt-3 text-sm leading-6 text-ink/70">Tell UX4U what you have today and what needs to be running next.</p>
                 <Link href="/contact" className="mt-5 inline-flex rounded-full bg-lime px-5 py-3 text-sm font-medium text-ink transition hover:brightness-105">Start a project →</Link>
               </div>
             </section>
@@ -182,11 +182,11 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
                 </ol>
               </nav>
             ) : null}
-            <div className="rounded-2xl bg-ink p-5 text-paper shadow-lift">
+            <div className="slab rounded-2xl p-5 shadow-lift">
               <p className="text-xs font-semibold uppercase tracking-[0.17em] text-lime">Article details</p>
               <dl className="mt-4 space-y-3 text-sm">
-                <div className="flex justify-between gap-4"><dt className="text-paper/55">Reading time</dt><dd>{readMinutes} min</dd></div>
-                {publishedLabel ? <div className="flex justify-between gap-4"><dt className="text-paper/55">Published</dt><dd className="text-right">{publishedLabel}</dd></div> : null}
+                <div className="flex justify-between gap-4"><dt className="text-ink/55">Reading time</dt><dd>{readMinutes} min</dd></div>
+                {publishedLabel ? <div className="flex justify-between gap-4"><dt className="text-ink/55">Published</dt><dd className="text-right">{publishedLabel}</dd></div> : null}
               </dl>
             </div>
             {related ? (

@@ -19,8 +19,8 @@ export function MarqueeBanner() {
 
   if (reduceMotion) {
     return (
-      <div className="border-b border-ink/10 bg-lime/80">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-6 gap-y-2 px-4 py-2.5 text-[11px] uppercase tracking-[0.2em] text-ink sm:text-xs sm:tracking-[0.22em]">
+      <div className="border-b border-ink/10 bg-paper/80">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-6 gap-y-2 px-4 py-2.5 text-[11px] font-mono uppercase tracking-[0.2em] text-lime/85 sm:text-xs sm:tracking-[0.22em]">
           {items.map((name) => (
             <span key={name} className="shrink-0">
               {name}
@@ -32,7 +32,7 @@ export function MarqueeBanner() {
   }
 
   return (
-    <div className="group relative border-b border-ink/10 bg-lime/80">
+    <div className="group relative border-b border-ink/10 bg-paper/80">
       <div
         className="marquee overflow-hidden py-2.5"
         onMouseEnter={() => setPaused(true)}
@@ -45,7 +45,7 @@ export function MarqueeBanner() {
         }}
       >
         <div
-          className={`marquee-track flex w-max gap-10 px-6 text-[11px] uppercase tracking-[0.2em] text-ink sm:text-xs sm:tracking-[0.22em] ${paused ? "marquee-paused" : ""}`}
+          className={`marquee-track flex w-max gap-10 px-6 text-[11px] font-mono uppercase tracking-[0.2em] text-lime/85 sm:text-xs sm:tracking-[0.22em] ${paused ? "marquee-paused" : ""}`}
         >
           <div className="flex shrink-0 gap-10">
             {items.map((name) => (

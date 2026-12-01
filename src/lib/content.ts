@@ -116,6 +116,8 @@ export type Post = {
 };
 
 export const services = [
+  ["AI agents & LLM apps", "Assistants and agents on large language models that read your documents, use your tools and finish real tasks."],
+  ["Computer vision", "Cameras and images turned into data: detection, counting, OCR and inspection, in the cloud or on the edge."],
   ["Product software", "Full-stack systems for the way a company actually works: accounts, roles, billing, and the daily screen."],
   ["Web development", "Sites and storefronts with a clear offer, fast pages, and a path from the first visit to a paid yes."],
   ["SEO", "Structure, pages, and search intent so the business shows up for the work it wants."],

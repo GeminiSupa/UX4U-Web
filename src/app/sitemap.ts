@@ -11,6 +11,7 @@ export const revalidate = 3600;
 const pages: { path: string; priority: number }[] = [
   { path: "/", priority: 1 },
   { path: "/services", priority: 0.9 },
+  { path: "/partners", priority: 0.8 },
   { path: "/work", priority: 0.8 },
   { path: "/contact", priority: 0.8 },
   { path: "/blog", priority: 0.7 },

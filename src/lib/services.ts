@@ -19,6 +19,76 @@ export type Service = {
 
 export const servicesCatalog: Service[] = [
   {
+    slug: "ai-agents",
+    title: "AI Agent Development and LLM Apps",
+    description:
+      "UX4U builds AI agents and LLM apps that answer, draft, research and act inside your tools — with guardrails, logs and a human in the loop.",
+    h1: "AI agents and LLM apps that do real work",
+    intro:
+      "We build assistants and agents on large language models that read your documents, use your tools and finish tasks — support replies, research, data entry, reports — with checks so you can trust the output.",
+    whatYouGet: [
+      "Use-case scoping and a cost per task estimate",
+      "Chat assistants trained on your documents (RAG)",
+      "Agents that call your APIs, CRM, email and sheets",
+      "Model choice across OpenAI, Gemini, Claude and open models",
+      "Guardrails, evaluation tests and human approval steps",
+      "Admin panel with logs, usage and feedback",
+      "Deployment on your cloud or ours"
+    ],
+    forWho:
+      "Teams drowning in repetitive questions, documents or admin, and founders building an AI-first product who need it to work in production, not just in a demo.",
+    steps: [
+      { title: "Pick the job", text: "We choose one task worth automating, define what a good answer looks like, and estimate cost and accuracy." },
+      { title: "Prototype", text: "A working agent on your real data within weeks, tested against examples your team writes." },
+      { title: "Harden", text: "Guardrails, fallbacks, permissions, logging and an approval step wherever a mistake would be costly." },
+      { title: "Launch and tune", text: "We ship it to your team or customers, watch the logs, and improve prompts, tools and data every month." }
+    ],
+    faqs: [
+      { q: "Which AI models do you use?", a: "Whichever fits the task and budget: OpenAI, Google Gemini, Anthropic Claude, or open models such as Llama and Mistral that can run on your own servers." },
+      { q: "Is our data used to train the models?", a: "No. We use business API terms that exclude your data from training, and can keep sensitive data on your own infrastructure." },
+      { q: "How do you stop an agent making things up?", a: "Answers are grounded in your documents with sources, risky actions need approval, and every change is tested against a set of real examples before release." }
+    ],
+    relatedWork: [],
+    relatedPost: {
+      slug: "launch-is-the-start",
+      label: "Launch is the start of the operating work"
+    },
+    indexed: true
+  },
+  {
+    slug: "computer-vision",
+    title: "Computer Vision Development Services",
+    description:
+      "UX4U builds computer vision systems that detect, count, read and inspect from cameras and images — from prototype to edge deployment.",
+    h1: "Computer vision that sees what your team checks by hand",
+    intro:
+      "We turn cameras and images into data: detecting objects and people, counting stock, reading documents and number plates, and spotting defects — running in the cloud or on devices on site.",
+    whatYouGet: [
+      "Feasibility check on your images or video",
+      "Object detection, tracking and counting",
+      "OCR for documents, receipts, IDs and plates",
+      "Defect and quality inspection",
+      "Dataset labelling and model training",
+      "Edge deployment on cameras, Jetson or mobile",
+      "Dashboard and alerts for what the cameras see"
+    ],
+    forWho:
+      "Retail, manufacturing, logistics, agriculture, security and healthcare teams with cameras or images and a check that people currently do by eye.",
+    steps: [
+      { title: "Feasibility", text: "We test your real footage or photos and tell you what accuracy is realistic before you commit." },
+      { title: "Data and training", text: "We label a dataset, train and benchmark models, and agree the accuracy target." },
+      { title: "Deploy", text: "The model runs in the cloud, on site or on devices, connected to your systems and alerts." },
+      { title: "Monitor", text: "We track accuracy in the field and retrain as conditions, products or cameras change." }
+    ],
+    faqs: [
+      { q: "Do we need new cameras?", a: "Often not. Many projects work with existing CCTV or phone cameras; we confirm in the feasibility check." },
+      { q: "How much data do you need?", a: "It depends on the task. Some problems start with a few hundred labelled images using pre-trained models; harder ones need more, which we help collect and label." },
+      { q: "Can it run without the internet?", a: "Yes. Models can run on edge devices on site and sync results when a connection is available." }
+    ],
+    relatedWork: [],
+    indexed: true
+  },
+  {
     slug: "product-development",
     title: "Custom Product Development for Startups",
     description:
@@ -215,4 +285,26 @@ export function getService(slug: string) {
 
 export function indexedServices() {
   return servicesCatalog.filter((service) => service.indexed);
+}
+
+const SHORT_NAMES: Record<string, string> = {
+  "ai-agents": "AI agents & LLM apps",
+  "computer-vision": "Computer vision",
+  "product-development": "Product development",
+  "web-development": "Web development",
+  seo: "SEO",
+  "meta-ads": "Meta ads",
+  "lead-generation": "Lead generation",
+  "business-automation": "Business automation"
+};
+
+/** Short display name for cards, menus and the footer. */
+export function serviceName(service: Pick<Service, "slug" | "title">) {
+  return SHORT_NAMES[service.slug] || service.title;
+}
+
+/** The meta description without the leading brand name, for card blurbs. */
+export function serviceBlurb(service: Pick<Service, "description">) {
+  const text = service.description.replace(/^UX4U\s+/, "");
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
