@@ -1,0 +1,44 @@
+import { getPosts } from "@/lib/data";
+import { indexedServices } from "@/lib/services";
+import { COMPANY_CITY, COMPANY_COUNTRY, COMPANY_EMAIL, RESPONSE_TIME, SITE_URL, SOCIAL_PROFILES, WHATSAPP } from "@/lib/site";
+
+// A plain-text guide for AI assistants (https://llmstxt.org): who UX4U is, what it does, and which pages to read.
+// Built from the same data as the site so it never drifts. Refreshed hourly for new journal posts.
+export const revalidate = 3600;
+
+export async function GET() {
+  const posts = await getPosts(true).catch(() => []);
+  const services = indexedServices();
+  const lines = [
+    "# UX4U",
+    "",
+    `> UX4U is a software and growth studio in ${COMPANY_CITY}, ${COMPANY_COUNTRY}. It designs and builds product software and websites, then runs the SEO, Meta ads, lead generation and business automation that bring in and serve customers. It works with clients in ${COMPANY_COUNTRY} and abroad.`,
+    "",
+    `Contact: ${COMPANY_EMAIL}${WHATSAPP ? ` · WhatsApp +${WHATSAPP}` : ""} · ${RESPONSE_TIME}`,
+    `Start a project: ${SITE_URL}/contact`,
+    "",
+    "## Services",
+    "",
+    ...services.map((service) => `- [${service.title}](${SITE_URL}/services/${service.slug}): ${service.description}`),
+    "",
+    "## Key pages",
+    "",
+    `- [Home](${SITE_URL}): What UX4U does, how it works, and selected projects`,
+    `- [All services](${SITE_URL}/services): Product, web, SEO, ads, lead generation and automation`,
+    `- [Projects](${SITE_URL}/work): Products and sites UX4U has built and taken to market`,
+    `- [Contact](${SITE_URL}/contact): Project brief form, email and WhatsApp`,
+    ...(posts.length
+      ? ["", "## Journal", "", ...posts.slice(0, 20).map((post) => `- [${post.title}](${SITE_URL}/blog/${post.slug})${post.excerpt ? `: ${post.excerpt.replace(/\s+/g, " ").trim()}` : ""}`)]
+      : []),
+    "",
+    "## Optional",
+    "",
+    `- [Privacy policy](${SITE_URL}/privacy)`,
+    `- [Terms](${SITE_URL}/terms)`,
+    ...SOCIAL_PROFILES.map((url) => `- [Profile](${url})`),
+    ""
+  ];
+  return new Response(lines.join("\n"), {
+    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" }
+  });
+}

@@ -2,6 +2,8 @@ import { can } from "@/lib/access";
 import { aiConfigured } from "@/lib/ai";
 import { listUsers } from "@/lib/auth";
 import { runTaskReminders, runWeeklyUpdateReminders } from "@/lib/reminders";
+import { getPosts } from "@/lib/data";
+import { pingIndexNow } from "@/lib/indexnow";
 import { notify } from "@/lib/team";
 import { generateTrendReport, listTrendReports, weekOf } from "@/lib/trends";
 
@@ -26,6 +28,15 @@ export async function GET(request: Request) {
     result.weekly = await runWeeklyUpdateReminders();
   } catch (error) {
     result.weekly = { error: error instanceof Error ? error.message : "failed" };
+  }
+
+  // Scheduled posts that went live since yesterday's run: tell IndexNow engines about them.
+  try {
+    const since = Date.now() - 24 * 3600000;
+    const fresh = (await getPosts(true)).filter((post) => post.publish_at && Date.parse(post.publish_at) > since);
+    result.indexnow = fresh.length ? { pinged: await pingIndexNow([...fresh.map((post) => `/blog/${post.slug}`), "/blog"]), posts: fresh.length } : { skipped: true };
+  } catch (error) {
+    result.indexnow = { error: error instanceof Error ? error.message : "failed" };
   }
 
   // Weekly trend report: the first daily run on or after Monday that finds no report for this week.

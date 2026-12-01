@@ -16,6 +16,7 @@ import {
 } from "./auth";
 import { passwordsMatch, sha256Hex } from "./session";
 import { admin } from "./supabase";
+import { pingIndexNow } from "./indexnow";
 import { storeImage } from "./storage";
 import { externalLinks, parseUrls, scrapeWebsite } from "./scrape";
 import type { MapPlace } from "./maps";
@@ -241,14 +242,17 @@ export async function savePost(form: FormData) {
   if (result.error) redirect("/dashboard/posts?error=1");
   await logActivity(user, "posts", id ? "Updated a post" : "Added a post", row.title);
   await touch(["/", "/blog", `/blog/${row.slug}`, "/dashboard/posts"]);
+  if (row.published) await pingIndexNow([`/blog/${row.slug}`, "/blog"]);
   redirect("/dashboard/posts");
 }
 
 export async function deletePost(form: FormData) {
   const user = await requireArea("posts", "edit");
   await logActivity(user, "posts", "Removed a post");
+  const { data: gone } = await admin().from("posts").select("slug, published").eq("id", text(form, "id")).maybeSingle();
   await admin().from("posts").delete().eq("id", text(form, "id"));
   await touch(["/", "/blog", "/dashboard/posts"]);
+  if (gone?.published && gone.slug) await pingIndexNow([`/blog/${gone.slug}`, "/blog"]);
   redirect("/dashboard/posts");
 }
 

@@ -3,6 +3,8 @@
 // Vercel serves the site on www (ux4u.site redirects there), so canonicals must use www too.
 export const SITE_URL = "https://www.ux4u.site";
 export const SITE_NAME = "UX4U";
+/** IndexNow ownership key (public by design; must match public/<key>.txt). */
+export const INDEXNOW_KEY = "43c09659ea1aceb1e47a02cdbb103cb8";
 export const COMPANY_NAME = "UX4U";
 export const COMPANY_CITY = "Islamabad";
 export const COMPANY_COUNTRY = "Pakistan";

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { blocksToText, cleanBlocks, safeUrl, slugify } from "./blocks";
 import { logActivity, requireArea } from "./auth";
+import { pingIndexNow } from "./indexnow";
 import { storeImage } from "./storage";
 import { admin } from "./supabase";
 
@@ -17,6 +18,10 @@ function str(value: unknown, max: number) {
 function statusOf(published: boolean, publishAt: string | null): PostStatus {
   if (!published) return "draft";
   return publishAt && Date.parse(publishAt) > Date.now() ? "scheduled" : "live";
+}
+
+function isLiveNow(published: boolean, publishAt: string | null) {
+  return published && (!publishAt || Date.parse(publishAt) <= Date.now());
 }
 
 export async function savePostEditor(payload: string): Promise<SaveResult> {
@@ -40,11 +45,13 @@ export async function savePostEditor(payload: string): Promise<SaveResult> {
   const supabase = admin();
   let published = false;
   let publish_at: string | null = null;
+  let previous: { slug: string; live: boolean } | null = null;
   if (id) {
-    const { data: current } = await supabase.from("posts").select("published, publish_at").eq("id", id).maybeSingle();
+    const { data: current } = await supabase.from("posts").select("published, publish_at, slug").eq("id", id).maybeSingle();
     if (!current) return { ok: false, error: "That post no longer exists." };
     published = Boolean(current.published);
     publish_at = current.publish_at ? String(current.publish_at) : null;
+    previous = { slug: String(current.slug || ""), live: isLiveNow(published, publish_at) };
   }
   if (mode === "publish") {
     published = true;
@@ -95,6 +102,13 @@ export async function savePostEditor(payload: string): Promise<SaveResult> {
   const label = { save: id ? "Saved a post" : "Created a post", publish: "Published a post", schedule: "Scheduled a post", unpublish: "Unpublished a post" }[mode];
   await logActivity(user, "posts", label, title);
   ["/", "/blog", `/blog/${slug}`, "/dashboard/posts", "/sitemap.xml"].forEach((path) => revalidatePath(path));
+  // Tell Bing and other IndexNow engines when a live page appears, changes, moves or disappears.
+  const liveNow = isLiveNow(published, publish_at);
+  if (liveNow || previous?.live) {
+    const changed = [`/blog/${slug}`, "/blog"];
+    if (previous?.live && previous.slug && previous.slug !== slug) changed.push(`/blog/${previous.slug}`);
+    await pingIndexNow(changed);
+  }
   return { ok: true, id: String(result.data.id), slug, savedAt: now, status: statusOf(published, publish_at) };
 }
 
