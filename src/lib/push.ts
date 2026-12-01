@@ -16,7 +16,7 @@ function setup() {
   if (configured) return true;
   if (!pushConfigured()) return false;
   webpush.setVapidDetails(
-    process.env.VAPID_SUBJECT || "mailto:desk@ux4u.online",
+    process.env.VAPID_SUBJECT || "mailto:info@ux4u.site",
     process.env.VAPID_PUBLIC_KEY!,
     process.env.VAPID_PRIVATE_KEY!
   );

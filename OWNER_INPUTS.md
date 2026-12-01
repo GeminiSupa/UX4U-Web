@@ -2,7 +2,7 @@
 
 | # | Input | Status |
 | --- | --- | --- |
-| 1 | Point `ux4u.online` at this Vercel project | Still pending — old site on that domain |
+| 1 | Domain | Done — www.ux4u.site (ux4u.site redirects to www). Add it in Google Search Console and submit https://www.ux4u.site/sitemap.xml |
 | 2 | Author + date for journal posts | Empty (`POST_BYLINES`) |
 | 3 | Response-time line | Done — within one working day |
 | 4 | WhatsApp | Done — 0349 0554719 (`923490554719`) |

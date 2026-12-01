@@ -69,7 +69,7 @@ const faqSchema = {
       name: "How do I start a project?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "Write to info@ux4u.online or use the contact form. We reply within one working day with a clear next step."
+        text: "Write to info@ux4u.site or use the contact form. We reply within one working day with a clear next step."
       }
     }
   ]
@@ -172,6 +172,8 @@ export default async function HomePage() {
                       alt={project.image_alt}
                       width={800}
                       height={450}
+                      loading="lazy"
+                      decoding="async"
                       className="h-48 w-full object-cover object-top"
                     />
                   ) : (
@@ -233,6 +235,8 @@ export default async function HomePage() {
                         <img
                           src={person.photo_url}
                           alt={`${person.name}, ${person.role}`}
+                          loading="lazy"
+                          decoding="async"
                           className="h-20 w-20 shrink-0 rounded-full object-cover ring-2 ring-white/80"
                         />
                       ) : (
@@ -288,7 +292,7 @@ export default async function HomePage() {
         <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-5 sm:pb-20">
           <div className="cta-slab flex flex-col justify-between gap-6 px-5 py-8 text-paper sm:flex-row sm:items-end sm:px-8 sm:py-12">
             <div className="relative z-[1]">
-              <p className="text-xs uppercase tracking-[0.18em] text-lime">info@ux4u.online</p>
+              <p className="text-xs uppercase tracking-[0.18em] text-lime">info@ux4u.site</p>
               <h2 className="mt-3 max-w-lg font-serif text-3xl leading-none sm:text-4xl">
                 Bring the concept. We will tell you what it takes to run it.
               </h2>

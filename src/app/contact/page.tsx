@@ -8,13 +8,23 @@ import { pageMeta } from "@/lib/seo";
 import { RESPONSE_TIME } from "@/lib/site";
 
 export const metadata = pageMeta({
-  title: "Start a Project",
+  title: "Contact UX4U: Start a Project in Islamabad",
   description:
-    "Tell UX4U what you are building. Share a concept, a half-built product, or a business that needs search, ads and automation. We reply from info@ux4u.online.",
+    "Tell UX4U what you are building. Share a concept, a half-built product, or a business that needs search, ads and automation. We reply from info@ux4u.site.",
   path: "/contact"
 });
 
 const field = "mt-2 w-full border border-ink/15 bg-white/70 px-3 py-3 text-sm";
+
+/** Service page slugs (from "Start a project" buttons) to the matching option below. */
+const SERVICE_OPTIONS: Record<string, string> = {
+  "product-development": "Product build",
+  "web-development": "Web development",
+  seo: "SEO",
+  "lead-generation": "Lead generation",
+  "meta-ads": "Marketing and Meta ads",
+  "business-automation": "Business automation"
+};
 
 const relatedWork = [
   ["RestroManage", "/work/restromanage"],
@@ -26,9 +36,10 @@ const relatedWork = [
 export default async function ContactPage({
   searchParams
 }: {
-  searchParams: Promise<{ sent?: string; error?: string }>;
+  searchParams: Promise<{ sent?: string; error?: string; service?: string }>;
 }) {
   const query = await searchParams;
+  const preselected = SERVICE_OPTIONS[query.service || ""] || "Concept to launch";
 
   return (
     <SiteChrome>
@@ -38,15 +49,15 @@ export default async function ContactPage({
           <h1 className="display mt-4 text-4xl sm:text-6xl">Tell us where you are.</h1>
           <p className="mt-6 text-lg leading-relaxed text-ink/75">
             A concept, a half-built product, or a business that needs search, ads, and a cleaner operation.
-            Write what you have. We reply from info@ux4u.online.
+            Write what you have. We reply from info@ux4u.site.
           </p>
           {RESPONSE_TIME ? <p className="mt-4 text-sm text-ink/70">{RESPONSE_TIME}</p> : null}
           <dl className="mt-8 space-y-4 text-sm">
             <div>
               <dt className="text-ink/45">Email</dt>
               <dd>
-                <a className="underline" href="mailto:info@ux4u.online">
-                  info@ux4u.online
+                <a className="underline" href="mailto:info@ux4u.site">
+                  info@ux4u.site
                 </a>
               </dd>
             </div>
@@ -76,14 +87,14 @@ export default async function ContactPage({
         <div className="glass-panel rounded-2xl p-5 sm:p-8">
           {query.sent ? (
             <p className="text-lg">
-              Thanks. We have your message and will reply from info@ux4u.online.
+              Thanks. We have your message and will reply from info@ux4u.site.
               {RESPONSE_TIME ? ` ${RESPONSE_TIME}` : ""}
             </p>
           ) : (
             <form action={sendInquiry} className="grid gap-4">
               {query.error ? (
                 <p className="border border-red-900/20 bg-red-50 px-3 py-2 text-sm">
-                  Add your name, a valid email or phone number, and a short note. If it still fails, email info@ux4u.online.
+                  Add your name, a valid email or phone number, and a short note. If it still fails, email info@ux4u.site.
                 </p>
               ) : null}
               <label className="text-sm">
@@ -97,7 +108,7 @@ export default async function ContactPage({
               </label>
               <label className="text-sm">
                 What do you need
-                <select className={field} name="service" defaultValue="Concept to launch">
+                <select className={field} name="service" defaultValue={preselected}>
                   <option>Concept to launch</option>
                   <option>Product build</option>
                   <option>Web development</option>

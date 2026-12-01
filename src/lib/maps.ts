@@ -1,4 +1,4 @@
-const USER_AGENT = "UX4UStudio/1.0 (info@ux4u.online)";
+const USER_AGENT = "UX4UStudio/1.0 (info@ux4u.site)";
 
 export const mapCategories = [
   { id: "restaurant", label: "Restaurants", match: '[amenity=restaurant]' },

@@ -15,7 +15,7 @@ export function mailHref(emails: string, name: string) {
   const body = [
     "Hello,",
     "",
-    `This is UX4U (info@ux4u.online), writing about ${name || "your business"}.`,
+    `This is UX4U (info@ux4u.site), writing about ${name || "your business"}.`,
     "",
     "If this is not useful, reply with stop and we will not write again."
   ].join("\n");

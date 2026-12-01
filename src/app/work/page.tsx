@@ -38,6 +38,8 @@ export default async function WorkPage() {
                       alt={project.image_alt}
                       width={1200}
                       height={640}
+                      loading={index === 0 ? "eager" : "lazy"}
+                      decoding="async"
                       className="h-52 w-full object-cover object-top transition duration-700 hover:scale-105 sm:h-80"
                     />
                   </Link>

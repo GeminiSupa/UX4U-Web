@@ -1,12 +1,13 @@
 // Must be the domain that actually serves this app in production.
-// TODO(owner): point ux4u.online at this Vercel project, then keep SITE_URL as below.
-export const SITE_URL = "https://ux4u.online";
+// Production domain for canonical URLs, sitemap, Open Graph and email links.
+// Vercel serves the site on www (ux4u.site redirects there), so canonicals must use www too.
+export const SITE_URL = "https://www.ux4u.site";
 export const SITE_NAME = "UX4U";
 export const COMPANY_NAME = "UX4U";
 export const COMPANY_CITY = "Islamabad";
 export const COMPANY_COUNTRY = "Pakistan";
 export const COMPANY_JURISDICTION = "Islamabad, Pakistan";
-export const COMPANY_EMAIL = "info@ux4u.online";
+export const COMPANY_EMAIL = "info@ux4u.site";
 // TODO(owner): real profile URLs only (LinkedIn, GitHub, X, Google Business Profile).
 export const SOCIAL_PROFILES: string[] = [];
 export const RESPONSE_TIME: string = "We reply within one working day.";
