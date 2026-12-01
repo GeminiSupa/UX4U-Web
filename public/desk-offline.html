@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#0b1210" />
+    <title>Offline · UX4U desk</title>
+    <style>
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0b1210; color: #eef1f4; font: 16px/1.5 system-ui, sans-serif; padding: 24px; box-sizing: border-box; text-align: center; }
+      h1 { font: 400 32px/1.2 Georgia, serif; margin: 16px 0 8px; }
+      p { color: rgba(238, 241, 244, 0.7); margin: 0 0 24px; }
+      .dot { width: 14px; height: 14px; border-radius: 50%; background: #c8f04a; margin: 0 auto; }
+      button { border: 0; border-radius: 999px; background: #c8f04a; color: #0b1210; padding: 12px 22px; font: 500 15px system-ui, sans-serif; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="dot" aria-hidden="true"></div>
+      <h1>You're offline</h1>
+      <p>The studio desk needs a connection. Your work is saved on the server.</p>
+      <button type="button" onclick="location.reload()">Try again</button>
+    </main>
+  </body>
+</html>

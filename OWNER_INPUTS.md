@@ -18,3 +18,6 @@
 | 14 | Vercel env: `CRON_SECRET` (long random string) | Needed for daily reminders and the Monday trend report |
 | 15 | Vercel env: `RESEND_API_KEY`, `RESEND_FROM` (verified domain), `APP_URL` | Optional; without them reminders are in-app only |
 | 16 | Update the Privacy page to mention first-party analytics (paths, referrer, device, country; no IPs) | Recommended before collecting visits |
+| 17 | Run `supabase/workspace.sql` in the Supabase SQL editor (after growth.sql) | Needed for projects, task steps, review/approval, points and weekly updates |
+| 18 | Run `supabase/feed.sql` in the Supabase SQL editor (after workspace.sql) | Needed for the team feed and phone notifications |
+| 19 | Vercel env: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (generate with `npx web-push generate-vapid-keys`) | Needed for phone push notifications; without them alerts stay in-app/email |

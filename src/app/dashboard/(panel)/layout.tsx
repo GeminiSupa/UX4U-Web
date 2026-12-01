@@ -9,6 +9,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   for (const area of visibleAreas(user)) {
     links.push({ href: area.href, label: area.label });
     if (area.id === "tasks") {
+      links.push({ href: "/dashboard/feed", label: "Team feed", child: true });
       links.push({ href: "/dashboard/tasks/projects", label: "Projects", child: true });
       links.push({ href: "/dashboard/updates", label: "Weekly updates", child: true });
       links.push({ href: "/dashboard/work", label: "Timesheets", child: true });

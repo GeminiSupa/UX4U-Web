@@ -1,6 +1,7 @@
 import "server-only";
 import { can, type StaffUser } from "./access";
 import { sendEmail } from "./email";
+import { pushTo } from "./push";
 import { SITE_URL } from "./site";
 import { admin } from "./supabase";
 
@@ -174,7 +175,23 @@ export async function unreadCount(userId: string) {
   }
 }
 
-/** In-app notification, plus an email when Resend is configured and `email` is set. */
+const PUSH_TITLES: Record<string, string> = {
+  due: "Task reminder",
+  assigned: "New task",
+  mention: "You were mentioned",
+  comment: "New comment",
+  approved: "Task approved",
+  changes: "Changes requested",
+  review: "Ready for review",
+  blocker: "Teammate blocked",
+  weekly: "Weekly update",
+  trends: "Trend watch",
+  like: "New like",
+  reblog: "Reblogged",
+  feed: "Team feed"
+};
+
+/** In-app notification, a phone push when the person turned it on, plus an email when Resend is configured and `email` is set. */
 export async function notify(
   userId: string,
   { kind, body, link, email }: { kind: string; body: string; link: string; email?: { to: string; subject: string } }
@@ -183,6 +200,11 @@ export async function notify(
     await admin().from("notifications").insert({ user_id: userId, kind, body: body.slice(0, 500), link });
   } catch {
     // Notifications are best effort.
+  }
+  try {
+    await pushTo(userId, { title: PUSH_TITLES[kind] || "UX4U desk", body, url: link, tag: `${kind}:${link}` });
+  } catch {
+    // Push is best effort too.
   }
   if (email) {
     const base = process.env.APP_URL || SITE_URL;

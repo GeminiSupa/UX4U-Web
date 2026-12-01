@@ -27,9 +27,16 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [{ protocol: "https", hostname: "**" }]
   },
+  // Photos in the feed and editor are sent through server actions (default limit is 1 MB).
+  // Vercel caps request bodies near 4.5 MB; the feed shrinks phone photos in the browser first.
+  experimental: {
+    serverActions: { bodySizeLimit: "5mb" }
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      // The service worker must always be re-checked so app updates reach phones quickly.
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] },
       { source: "/dashboard/:path*", headers: deskHeaders },
       { source: "/dashboard", headers: deskHeaders }
     ];

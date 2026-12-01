@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { can } from "./access";
 import { getUserById, listUsers, logActivity, requireArea } from "./auth";
+import { announceShipped } from "./feed";
 import { admin } from "./supabase";
 import { canModifyTask, getTask, notify, type Task } from "./team";
 import { getProject } from "./workspace";
@@ -208,6 +209,7 @@ export async function reviewTask(form: FormData) {
   if (error) redirect(withFlag(here, "error=setup"));
   await thread(task!.id, user, approve ? "approved" : "changes", note || (approve ? `Approved · ${points} pts` : ""));
   await logActivity(user, "tasks", approve ? "Approved a task" : "Requested changes", task!.title);
+  if (approve && task!.status !== "done") await announceShipped({ ...task!, points }, user.name);
   if (task!.assignee_id && task!.assignee_id !== user.id) {
     const person = await getUserById(task!.assignee_id);
     if (person) {
