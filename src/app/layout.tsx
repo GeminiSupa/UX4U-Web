@@ -69,7 +69,9 @@ export const metadata: Metadata = {
     follow: true,
     googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 }
   },
-  alternates: { canonical: "/" }
+  alternates: { canonical: "/" },
+  // Google Search Console ownership check: renders <meta name="google-site-verification"> on every page.
+  verification: { google: "IJkD8E186sKeXmV7wTW4yMAxAp88qJhGySQ0djkbuPU" }
 };
 
 const organization = {
