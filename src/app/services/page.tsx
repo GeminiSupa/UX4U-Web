@@ -48,6 +48,17 @@ export default function ServicesPage() {
             ))}
           </div>
 
+          <Link
+            href="/downloads/privacy-blur"
+            className="mt-4 flex flex-col items-start justify-between gap-3 rounded-2xl border border-lime/30 bg-lime/[0.05] p-5 transition hover:border-lime/60 sm:flex-row sm:items-center"
+          >
+            <span>
+              <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-lime">Free app</span>
+              <span className="mt-1 block font-display text-lg font-semibold">Privacy Blur: hide faces in photos and videos, offline on Windows</span>
+            </span>
+            <span className="shrink-0 font-mono text-[11px] uppercase tracking-[0.16em] text-cyan">Get it free →</span>
+          </Link>
+
           <h2 className="mt-14 font-mono text-xs uppercase tracking-[0.18em] text-cyan">Build & grow</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {rest.map((service, index) => (

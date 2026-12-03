@@ -14,6 +14,7 @@ const pages: { path: string; priority: number }[] = [
   { path: "/partners", priority: 0.8 },
   { path: "/work", priority: 0.8 },
   { path: "/contact", priority: 0.8 },
+  { path: "/downloads/privacy-blur", priority: 0.8 },
   { path: "/blog", priority: 0.7 },
   { path: "/privacy", priority: 0.2 },
   { path: "/terms", priority: 0.2 }
