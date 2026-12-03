@@ -11,6 +11,7 @@ import {
   type Project,
   type TeamMember
 } from "./content";
+import { codePosts } from "./journal-posts";
 import { admin } from "./supabase";
 
 type Ready<T> = { rows: T[]; ready: boolean };
@@ -184,7 +185,8 @@ export async function getPosts(publishedOnly = true) {
   const result = await readTable("posts", mapPost, seedPosts, publishedOnly);
   const rows = result.ready ? result.rows : seedPosts;
   if (!publishedOnly) return rows;
-  return rows
+  const slugs = new Set(rows.map((post) => post.slug));
+  return [...rows, ...codePosts.filter((post) => !slugs.has(post.slug))]
     .filter((post) => isLive(post))
     .sort((a, b) => Date.parse(b.publish_at || b.created_at) - Date.parse(a.publish_at || a.created_at));
 }
