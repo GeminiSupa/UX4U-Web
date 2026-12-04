@@ -36,6 +36,17 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: securityHeaders },
       // The service worker must always be re-checked so app updates reach phones quickly.
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] },
+      // Home Cam camera page: the only page allowed to open the camera (microphone stays off).
+      // Listed after the site-wide rule so this Permissions-Policy replaces it.
+      {
+        source: "/cam",
+        headers: [
+          {
+            key: "Permissions-Policy",
+            value: "camera=(self), microphone=(), payment=(), usb=(), geolocation=(self)"
+          }
+        ]
+      },
       { source: "/dashboard/:path*", headers: deskHeaders },
       { source: "/dashboard", headers: deskHeaders }
     ];
