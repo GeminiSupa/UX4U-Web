@@ -1,11 +1,13 @@
 import { LegalDoc, LegalSection } from "@/components/LegalDoc";
 import { pageMeta } from "@/lib/seo";
 import {
-  COMPANY_CITY,
+  COMPANY_ADDRESS,
   COMPANY_COUNTRY,
   COMPANY_EMAIL,
   COMPANY_JURISDICTION,
+  COMPANY_LEGAL_NAME,
   COMPANY_NAME,
+  SECP_INCORPORATION_NO,
   SITE_NAME,
   SITE_URL
 } from "@/lib/site";
@@ -18,11 +20,12 @@ export const metadata = pageMeta({
 
 export default function PrivacyPage() {
   return (
-    <LegalDoc eyebrow="Legal" title="Privacy Policy" updated="14 October 2026">
+    <LegalDoc eyebrow="Legal" title="Privacy Policy" updated="4 December 2026">
       <LegalSection title="Who we are">
         <p>
-          {COMPANY_NAME} (“we”, “us”) is a software and growth studio registered in {COMPANY_CITY},{" "}
-          {COMPANY_COUNTRY}. Controllers for personal data processed through {SITE_URL} and our related
+          {COMPANY_LEGAL_NAME} (“{COMPANY_NAME}”, “we”, “us”) is a software and growth studio
+          incorporated in {COMPANY_COUNTRY} (SECP incorporation no. {SECP_INCORPORATION_NO}) and based
+          in {COMPANY_ADDRESS}. Controllers for personal data processed through {SITE_URL} and our related
           products are contacted at{" "}
           <a className="underline" href={`mailto:${COMPANY_EMAIL}`}>
             {COMPANY_EMAIL}

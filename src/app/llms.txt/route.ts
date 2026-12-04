@@ -1,6 +1,17 @@
 import { getPosts } from "@/lib/data";
 import { indexedServices } from "@/lib/services";
-import { COMPANY_CITY, COMPANY_COUNTRY, COMPANY_EMAIL, RESPONSE_TIME, SITE_URL, SOCIAL_PROFILES, WHATSAPP } from "@/lib/site";
+import {
+  COMPANY_ADDRESS,
+  COMPANY_CITY,
+  COMPANY_COUNTRY,
+  COMPANY_EMAIL,
+  COMPANY_LEGAL_NAME,
+  COMPANY_REGISTRATION_LINE,
+  RESPONSE_TIME,
+  SITE_URL,
+  SOCIAL_PROFILES,
+  WHATSAPP
+} from "@/lib/site";
 
 // A plain-text guide for AI assistants (https://llmstxt.org): who UX4U is, what it does, and which pages to read.
 // Built from the same data as the site so it never drifts. Refreshed hourly for new journal posts.
@@ -14,6 +25,7 @@ export async function GET() {
     "",
     `> UX4U is a software and growth studio in ${COMPANY_CITY}, ${COMPANY_COUNTRY}. It builds AI agents, LLM apps and computer vision systems, plus product software and websites, and runs the SEO, Meta ads and business automation around them. It is open to joint ventures (co-build, revenue share, white-label) in AI and computer vision, and works with clients in ${COMPANY_COUNTRY} and abroad.`,
     "",
+    `Legal entity: ${COMPANY_LEGAL_NAME}, ${COMPANY_ADDRESS} (${COMPANY_REGISTRATION_LINE})`,
     `Contact: ${COMPANY_EMAIL}${WHATSAPP ? ` · WhatsApp +${WHATSAPP}` : ""} · ${RESPONSE_TIME}`,
     `Start a project: ${SITE_URL}/contact`,
     "",

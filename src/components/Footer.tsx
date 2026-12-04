@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { WhatsAppLink } from "@/components/WhatsAppButton";
 import { indexedServices, serviceName } from "@/lib/services";
-import { COMPANY_EMAIL, SOCIAL_PROFILES } from "@/lib/site";
+import { COMPANY_ADDRESS, COMPANY_EMAIL, COMPANY_LEGAL_NAME, COMPANY_REGISTRATION_LINE, SOCIAL_PROFILES } from "@/lib/site";
 
 const nav = [
   ["Projects", "/work"],
@@ -76,7 +76,7 @@ export function Footer() {
         </nav>
       </div>
       <p className="mx-auto max-w-6xl border-t border-ink/10 px-4 py-4 text-xs text-ink/50 sm:px-5">
-        © {new Date().getFullYear()} UX4U · Registered in Islamabad, Pakistan
+        © {new Date().getFullYear()} {COMPANY_LEGAL_NAME} · {COMPANY_REGISTRATION_LINE} · {COMPANY_ADDRESS}
       </p>
     </footer>
   );

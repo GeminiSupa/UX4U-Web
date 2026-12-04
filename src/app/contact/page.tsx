@@ -5,7 +5,7 @@ import { InquiryContactFields } from "@/components/InquiryContactFields";
 import { WhatsAppLink } from "@/components/WhatsAppButton";
 import { sendInquiry } from "@/lib/actions";
 import { pageMeta } from "@/lib/seo";
-import { RESPONSE_TIME } from "@/lib/site";
+import { COMPANY_ADDRESS, COMPANY_LEGAL_NAME, RESPONSE_TIME, SECP_INCORPORATION_NO } from "@/lib/site";
 
 export const metadata = pageMeta({
   title: "Contact UX4U: Start a Project in Islamabad",
@@ -72,7 +72,13 @@ export default async function ContactPage({
             </div>
             <div>
               <dt className="text-ink/45">Studio</dt>
-              <dd>Islamabad, Pakistan (registered)</dd>
+              <dd>{COMPANY_ADDRESS}</dd>
+            </div>
+            <div>
+              <dt className="text-ink/45">Company</dt>
+              <dd>
+                {COMPANY_LEGAL_NAME} · SECP Inc. No. {SECP_INCORPORATION_NO}
+              </dd>
             </div>
           </dl>
           <p className="mt-8 text-sm leading-relaxed text-ink/70">

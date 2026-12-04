@@ -1,11 +1,14 @@
 import { LegalDoc, LegalSection } from "@/components/LegalDoc";
 import { pageMeta } from "@/lib/seo";
 import {
-  COMPANY_CITY,
+  COMPANY_ADDRESS,
   COMPANY_COUNTRY,
   COMPANY_EMAIL,
   COMPANY_JURISDICTION,
+  COMPANY_LEGAL_NAME,
   COMPANY_NAME,
+  FBR_REGISTRATION_NO,
+  SECP_INCORPORATION_NO,
   SITE_NAME,
   SITE_URL
 } from "@/lib/site";
@@ -18,11 +21,13 @@ export const metadata = pageMeta({
 
 export default function TermsPage() {
   return (
-    <LegalDoc eyebrow="Legal" title="Terms and Conditions" updated="14 October 2026">
+    <LegalDoc eyebrow="Legal" title="Terms and Conditions" updated="4 December 2026">
       <LegalSection title="Agreement">
         <p>
           These Terms govern access to {SITE_URL}, related dashboards, and studio services offered by{" "}
-          {COMPANY_NAME}, a company registered in {COMPANY_CITY}, {COMPANY_COUNTRY}. By using the
+          {COMPANY_LEGAL_NAME} (“{COMPANY_NAME}”), a private limited company incorporated in{" "}
+          {COMPANY_COUNTRY} (SECP incorporation no. {SECP_INCORPORATION_NO}, FBR registration no.{" "}
+          {FBR_REGISTRATION_NO}) and based in {COMPANY_ADDRESS}. By using the
           site or products you agree to these Terms and our{" "}
           <a className="underline" href="/privacy">
             Privacy Policy
@@ -131,7 +136,7 @@ export default function TermsPage() {
           <a className="underline" href={`mailto:${COMPANY_EMAIL}`}>
             {COMPANY_EMAIL}
           </a>
-          . {COMPANY_NAME}, {COMPANY_CITY}, {COMPANY_COUNTRY}.
+          . {COMPANY_LEGAL_NAME}, {COMPANY_ADDRESS}.
         </p>
       </LegalSection>
     </LegalDoc>

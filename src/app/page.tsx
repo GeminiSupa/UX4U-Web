@@ -10,7 +10,7 @@ import { TiltCard } from "@/components/TiltCard";
 import { hostLabel, lines, method } from "@/lib/content";
 import { ensureSeed, getOffers, getPosts, getProjects, getTeam } from "@/lib/data";
 import { serviceBlurb, serviceName, servicesCatalog } from "@/lib/services";
-import { COMPANY_EMAIL, RESPONSE_TIME, SITE_NAME, SITE_URL } from "@/lib/site";
+import { COMPANY_ADDRESS, COMPANY_EMAIL, COMPANY_LEGAL_NAME, RESPONSE_TIME, SECP_INCORPORATION_NO, SITE_NAME, SITE_URL } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
@@ -69,7 +69,7 @@ const faqSchema = {
       name: "Where is UX4U based?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "UX4U is registered in Islamabad, Pakistan, and works with clients and partners locally and internationally."
+        text: `UX4U is ${COMPANY_LEGAL_NAME}, a private limited company incorporated in Pakistan (SECP incorporation no. ${SECP_INCORPORATION_NO}) and based in ${COMPANY_ADDRESS}. It works with clients and partners locally and internationally.`
       }
     },
     {

@@ -7,8 +7,12 @@ import { SiteAnalytics } from "@/components/SiteAnalytics";
 import { WhatsAppFab } from "@/components/WhatsAppButton";
 import {
   COMPANY_CITY,
-  COMPANY_COUNTRY,
   COMPANY_EMAIL,
+  COMPANY_LEGAL_NAME,
+  COMPANY_SECTOR,
+  FBR_REGISTRATION_NO,
+  FOUNDING_DATE,
+  SECP_INCORPORATION_NO,
   SITE_NAME,
   SITE_URL,
   SOCIAL_PROFILES,
@@ -91,16 +95,24 @@ const organization = {
   "@context": "https://schema.org",
   "@type": "Organization",
   name: "UX4U",
+  legalName: COMPANY_LEGAL_NAME,
+  foundingDate: FOUNDING_DATE,
   url: SITE_URL,
   logo: `${SITE_URL}/logo.png`,
   email: COMPANY_EMAIL,
   ...(WHATSAPP ? { telephone: `+${WHATSAPP.replace(/\D/g, "")}` } : {}),
+  // Sector only: the street address is deliberately not published.
   address: {
     "@type": "PostalAddress",
+    streetAddress: `Sector ${COMPANY_SECTOR}`,
     addressLocality: COMPANY_CITY,
-    addressCountry: "PK",
-    addressRegion: COMPANY_COUNTRY
+    addressRegion: "Islamabad Capital Territory",
+    addressCountry: "PK"
   },
+  identifier: [
+    { "@type": "PropertyValue", propertyID: "SECP incorporation number", value: SECP_INCORPORATION_NO },
+    { "@type": "PropertyValue", propertyID: "FBR registration number", value: FBR_REGISTRATION_NO }
+  ],
   ...(SOCIAL_PROFILES.length ? { sameAs: SOCIAL_PROFILES } : {})
 };
 

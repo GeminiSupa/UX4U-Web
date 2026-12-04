@@ -11,7 +11,7 @@
 | 7 | Team photos / profile URLs | Upload in Dashboard → Team |
 | 8 | Work order | Done — peptides after RestroManage, Vakeel Diary, UniMondo |
 | 9 | Enable Vercel Web Analytics in the Vercel project dashboard | Required for live visit charts |
-| 10 | Company registration number / full legal name if different from UX4U | Optional — add to Terms/Privacy when ready |
+| 10 | Company registration number / full legal name | Done — UX4U (Private) Limited, SECP 0368503, FBR K719132, I-16/3 Islamabad (`src/lib/site.ts`). Street address and directors' CNICs are deliberately not published |
 | 11 | Lawyer review of Terms + Privacy | Recommended before heavy product marketing |
 | 12 | Run `supabase/users.sql`, then `supabase/growth.sql` in the Supabase SQL editor | Needed for people & access, editor, analytics, tasks, chat, trends |
 | 13 | Vercel env: `KIE_API_KEY`, optional `KIE_MODEL` | Needed for AI writer and trend watch |
