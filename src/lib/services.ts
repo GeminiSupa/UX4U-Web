@@ -62,10 +62,12 @@ export const servicesCatalog: Service[] = [
       "UX4U builds computer vision systems that detect, count, read and inspect from cameras and images — from prototype to edge deployment.",
     h1: "Computer vision that sees what your team checks by hand",
     intro:
-      "We turn cameras and images into data: detecting objects and people, counting stock, reading documents and number plates, and spotting defects — running in the cloud or on devices on site.",
+      "We turn cameras and images into data: detecting objects and people, counting stock, reading documents and number plates, and spotting defects — running in the cloud or on devices on site. That includes CCTV you already have: we add AI to existing Hikvision, Dahua and ONVIF systems instead of replacing the cameras.",
     whatYouGet: [
       "Feasibility check on your images or video",
       "Object detection, tracking and counting",
+      "AI for existing CCTV: person and vehicle alerts, intrusion zones and number plate recognition on Hikvision, Dahua and ONVIF recorders",
+      "Camera health monitoring: alerts when a camera goes offline, is covered, moved or out of focus, or stops recording",
       "OCR for documents, receipts, IDs and plates",
       "Defect and quality inspection",
       "Dataset labelling and model training",
@@ -82,6 +84,10 @@ export const servicesCatalog: Service[] = [
     ],
     faqs: [
       { q: "Do we need new cameras?", a: "Often not. Many projects work with existing CCTV or phone cameras; we confirm in the feasibility check." },
+      {
+        q: "Can you add AI to our existing CCTV system?",
+        a: "Usually, yes. A small computer on site, or a cloud service, reads the video from your current Hikvision, Dahua or ONVIF recorder and adds person and vehicle alerts, number plate recognition and camera health checks. The cameras and recorder stay as they are; we check your models and footage first."
+      },
       { q: "How much data do you need?", a: "It depends on the task. Some problems start with a few hundred labelled images using pre-trained models; harder ones need more, which we help collect and label." },
       { q: "Can it run without the internet?", a: "Yes. Models can run on edge devices on site and sync results when a connection is available." }
     ],
