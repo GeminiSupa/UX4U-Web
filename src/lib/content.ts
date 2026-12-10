@@ -46,6 +46,20 @@ export const PROJECT_ORDER = [
   "battle-born"
 ] as const;
 
+/** Client sites that moved domain. The old address may still be stored in the database. */
+const MOVED_SITES: Record<string, string> = {
+  "battlebornpeptide.com": "https://battlebornresearch.com"
+};
+
+/** The current address for a project site, following any domain move. */
+export function currentSiteUrl(url: string) {
+  try {
+    return MOVED_SITES[new URL(url).hostname.replace(/^www\./, "")] || url;
+  } catch {
+    return url;
+  }
+}
+
 const SLUG_BY_NAME: Record<string, string> = {
   RestroManage: "restromanage",
   UniMondo: "unimondo",
@@ -291,7 +305,7 @@ export const seedProjects: Project[] = [
     id: "seed-bb",
     name: "Battle Born Peptide",
     slug: "battle-born",
-    url: "https://battlebornpeptide.com",
+    url: "https://battlebornresearch.com",
     summary: "Another branded catalogue and checkout, with its own name, offer, and product pages.",
     features: [
       "Brand-specific storefront",
@@ -301,7 +315,7 @@ export const seedProjects: Project[] = [
     services: "Web, marketing",
     image_url: "/work/battle-born.jpg",
     image_alt:
-      "Battle Born Peptide homepage: desert dusk landscape with a black pump bottle and the headline Built for the high desert",
+      "Battle Born Peptides homepage: High-purity research peptides, beside BPC-157 and TB500 vials",
     sort_order: 6,
     published: true
   }

@@ -1,5 +1,6 @@
 import "server-only";
 import {
+  currentSiteUrl,
   projectSlug,
   seedOffers,
   seedPosts,
@@ -40,6 +41,7 @@ function enrichProject(partial: Omit<Project, "slug" | "image_alt"> & { slug?: s
   const slug = partial.slug || seed?.slug || projectSlug(partial.name, partial.url);
   return {
     ...partial,
+    url: currentSiteUrl(partial.url),
     slug,
     image_alt: partial.image_alt || seed?.image_alt || `${partial.name} homepage`,
     challenge: partial.challenge ?? seed?.challenge,
