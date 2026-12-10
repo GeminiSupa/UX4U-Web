@@ -44,7 +44,9 @@ function enrichProject(partial: Omit<Project, "slug" | "image_alt"> & { slug?: s
     image_alt: partial.image_alt || seed?.image_alt || `${partial.name} homepage`,
     challenge: partial.challenge ?? seed?.challenge,
     result: partial.result ?? seed?.result,
-    quote: partial.quote ?? seed?.quote
+    quote: partial.quote ?? seed?.quote,
+    scope: partial.scope ?? seed?.scope,
+    operations: partial.operations ?? seed?.operations
   };
 }
 
@@ -147,7 +149,7 @@ export async function ensureSeed() {
 
   const withoutId = <T extends { id: string }>(rows: T[]) => rows.map(({ id: _id, ...row }) => row);
   const projectRows = seedProjects.map(
-    ({ id: _id, slug: _slug, image_alt: _alt, challenge: _c, result: _r, quote: _q, ...row }) => row
+    ({ id: _id, slug: _slug, image_alt: _alt, challenge: _c, result: _r, quote: _q, scope: _s, operations: _o, ...row }) => row
   );
   const problems = await Promise.all([
     fillIfEmpty("team_members", withoutId(seedTeam)),

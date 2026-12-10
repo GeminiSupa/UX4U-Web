@@ -28,6 +28,10 @@ export type Project = {
   challenge?: string;
   result?: ProjectResult;
   quote?: { text: string; name: string; role: string };
+  /** Code-owned: what UX4U does for this client, shown instead of `services` when set. */
+  scope?: string;
+  /** Code-owned: what UX4U runs day to day, one item per line. */
+  operations?: string;
   sort_order: number;
   published: boolean;
 };
@@ -242,18 +246,26 @@ export const seedProjects: Project[] = [
     slug: "usa-peptide-depot",
     url: "https://www.usapeptidedepot.com",
     summary:
-      "HPLC-tested research peptides shipped from the USA, with lot paperwork, domestic fulfillment, and a reconstitution calculator.",
+      "HPLC-tested research peptides shipped from the USA. UX4U builds and runs the whole store: storefront, AI automation, integrations and 24/7 operations.",
     features: [
-      "Product catalogue with independent HPLC testing where available",
-      "Lot-specific chromatograms on the product pages",
-      "US fulfillment, tracking, and free shipping over $100",
-      "A reconstitution calculator for laboratory volumes",
-      "Account, order, and support paths"
+      "Catalogue with independent HPLC testing and lot-matched COAs",
+      "COA database and a concentration tool for laboratory volumes",
+      "Volume pricing, deal of the week and discount flows applied in the cart",
+      "US fulfillment with tracked shipping",
+      "Account, order and support paths"
     ].join("\n"),
-    services: "Web, full stack, SEO",
+    services: "Full stack, AI automation, integrations, operations",
+    scope: "Full stack · AI automation · Integrations & APIs · 24/7 operations",
+    operations: [
+      "Full-stack build and hosting of the storefront, catalogue and checkout",
+      "AI automation across support, orders and day-to-day workflows",
+      "Payment, shipping and messaging integrations through APIs",
+      "24/7 monitoring and service operations",
+      "Ongoing SEO, content and conversion work"
+    ].join("\n"),
     image_url: "/work/usa-peptide-depot.jpg",
     image_alt:
-      "USA Peptide Depot homepage: research catalogue headline beside a cluster of frosted vials",
+      "USA Peptide Depot homepage: Research peptides proven by an outside lab, with volume pricing and the UPD logo",
     sort_order: 4,
     published: true
   },

@@ -275,7 +275,7 @@ export default async function HomePage() {
                     <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink/45">{hostLabel(project.url)}</p>
                     <h3 className="mt-2 font-display text-2xl font-semibold">{project.name}</h3>
                     <p className="mt-2 text-sm leading-relaxed text-ink/65">{project.summary}</p>
-                    <p className="mt-auto pt-5 font-mono text-[11px] uppercase tracking-[0.14em] text-cyan">{project.services}</p>
+                    <p className="mt-auto pt-5 font-mono text-[11px] uppercase tracking-[0.14em] text-cyan">{project.scope || project.services}</p>
                   </div>
                 </TiltCard>
               </Reveal>

@@ -20,6 +20,10 @@ function relatedServiceLinks(services: string) {
     add("product-development", "Product development");
   }
   if (hay.includes("web") || hay.includes("design")) add("web-development", "Web development");
+  if (hay.includes("ai automation") || hay.includes("ai ")) add("ai-agents", "AI agents");
+  if (hay.includes("automation") || hay.includes("integration") || hay.includes("operations")) {
+    add("business-automation", "Business automation");
+  }
   if (hay.includes("seo")) add("seo", "SEO");
   if (hay.includes("meta") || hay.includes("marketing") || hay.includes("ads")) {
     add("meta-ads", "Meta ads");
@@ -55,7 +59,7 @@ export default async function CaseStudyPage({ params }: { params: Promise<{ slug
   if (!project) notFound();
 
   const related = (await getProjects(true)).filter((item) => item.slug !== slug).slice(0, 2);
-  const serviceLinks = relatedServiceLinks(project.services);
+  const serviceLinks = relatedServiceLinks(`${project.services} ${project.scope || ""}`);
 
   const breadcrumb = {
     "@context": "https://schema.org",
@@ -87,18 +91,41 @@ export default async function CaseStudyPage({ params }: { params: Promise<{ slug
           {" / "}
           {project.name}
         </p>
-        <p className="mt-4 text-xs uppercase tracking-[0.14em] text-moss">{project.services}</p>
+        <p className="mt-4 text-xs uppercase tracking-[0.14em] text-moss">{project.scope || project.services}</p>
         <h1 className="display mt-4 text-4xl sm:text-6xl">{project.name}</h1>
         <p className="mt-6 text-lg leading-relaxed text-ink/75">{project.summary}</p>
+        <a
+          href={project.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-6 inline-flex items-center gap-1.5 rounded-full bg-lime px-5 py-3 text-sm font-medium transition hover:brightness-105"
+        >
+          Visit {hostLabel(project.url)} <span aria-hidden="true">↗</span>
+        </a>
 
         {project.image_url ? (
-          <img
-            src={project.image_url}
-            alt={project.image_alt}
-            width={1200}
-            height={640}
-            className="mt-10 w-full border border-ink/10 object-cover object-top"
-          />
+          <a href={project.url} target="_blank" rel="noopener noreferrer" className="mt-10 block overflow-hidden rounded-2xl border border-ink/10" aria-label={`Open ${hostLabel(project.url)}`}>
+            <img
+              src={project.image_url}
+              alt={project.image_alt}
+              width={1280}
+              height={720}
+              className="w-full object-cover object-top transition duration-700 hover:scale-[1.02]"
+            />
+          </a>
+        ) : null}
+
+        {project.operations ? (
+          <section className="mt-10">
+            <h2 className="font-serif text-3xl">What we run for them</h2>
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+              {lines(project.operations).map((item) => (
+                <li key={item} className="rounded-xl border border-ink/10 bg-white/40 px-4 py-3 text-sm leading-relaxed text-ink/80">
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </section>
         ) : null}
 
         <section className="mt-10">

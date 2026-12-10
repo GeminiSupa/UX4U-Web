@@ -60,7 +60,7 @@ export default async function WorkPage() {
                     >
                       {hostLabel(project.url)}
                     </a>
-                    <p className="mt-4 text-xs uppercase tracking-[0.14em] text-ink/50">{project.services}</p>
+                    <p className="mt-4 text-xs uppercase tracking-[0.14em] text-ink/50">{project.scope || project.services}</p>
                   </div>
                   <div>
                     <p className={`${cardBody} !mt-0 text-base text-ink/80`}>{project.summary}</p>
@@ -71,9 +71,19 @@ export default async function WorkPage() {
                         </li>
                       ))}
                     </ul>
-                    <Link href={`/work/${project.slug}`} className="mt-5 inline-block text-sm underline">
-                      Case study
-                    </Link>
+                    <div className="mt-5 flex flex-wrap items-center gap-3">
+                      <a
+                        href={project.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-lime px-4 py-2 text-sm font-medium transition hover:brightness-105"
+                      >
+                        Visit live site <span aria-hidden="true">↗</span>
+                      </a>
+                      <Link href={`/work/${project.slug}`} className="rounded-full border border-ink/15 px-4 py-2 text-sm transition hover:bg-ink/5">
+                        Case study
+                      </Link>
+                    </div>
                   </div>
                 </div>
               </TiltCard>
