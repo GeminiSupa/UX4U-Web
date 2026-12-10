@@ -62,7 +62,7 @@ export function projectSlug(name: string, url = "") {
     if (host.includes("restromanage")) return "restromanage";
     if (host.includes("unimondo")) return "unimondo";
     if (host.includes("usapeptidedepot")) return "usa-peptide-depot";
-    if (host.includes("peptidecostarica")) return "peptide-costa-rica";
+    if (host.includes("peptidecostarica") || host.includes("peptidescostarica")) return "peptide-costa-rica";
     if (host.includes("vakeeldiary")) return "vakeel-diary";
     if (host.includes("battleborn")) return "battle-born";
   } catch {
@@ -196,7 +196,7 @@ export const seedProjects: Project[] = [
     services: "Product, full stack, SEO",
     image_url: "/work/restromanage.jpg",
     image_alt:
-      "RestroManage homepage: restaurant interior behind a tablet showing a floor plan, new order for table 7, and ticket list",
+      "RestroManage homepage: restaurant management software for phones, tablets and browsers, no POS hardware required",
     sort_order: 1,
     published: true
   },
@@ -216,7 +216,7 @@ export const seedProjects: Project[] = [
     services: "Product, full stack, design",
     image_url: "/work/vakeel-diary.jpg",
     image_alt:
-      "Vakeel Diary homepage: laptop on a desk showing a dark dashboard with hearing calendar, matters, and PKR invoices",
+      "Vakeel Diary homepage: Run your legal practice with less admin, beside a laptop showing the matters dashboard",
     sort_order: 2,
     published: true
   },
@@ -236,7 +236,7 @@ export const seedProjects: Project[] = [
     services: "Web, design, marketing",
     image_url: "/work/unimondo.jpg",
     image_alt:
-      "UniMondo homepage: university courtyard photo under the headline Your future knows no borders and a Get Started button",
+      "UniMondo homepage: Your future knows no borders, European admissions consultancy, over students in a library",
     sort_order: 3,
     published: true
   },
@@ -273,7 +273,7 @@ export const seedProjects: Project[] = [
     id: "seed-cr",
     name: "Peptide Costa Rica",
     slug: "peptide-costa-rica",
-    url: "https://peptidecostarica.net",
+    url: "https://peptidescostarica.net",
     summary: "A regional storefront for the same kind of catalogue, written and shipped for Costa Rica.",
     features: [
       "Local catalogue and product pages",
@@ -283,7 +283,7 @@ export const seedProjects: Project[] = [
     services: "Web, design",
     image_url: "/work/peptide-costa-rica.jpg",
     image_alt:
-      "Peptide Costa Rica homepage: tropical hillside building over water with the headline A catalogue written for Costa Rica",
+      "Peptide Costa Rica homepage: Premium peptides in Costa Rica, with the deal of the week and review ratings",
     sort_order: 5,
     published: true
   },
