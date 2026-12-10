@@ -188,7 +188,8 @@ const PUSH_TITLES: Record<string, string> = {
   trends: "Trend watch",
   like: "New like",
   reblog: "Reblogged",
-  feed: "Team feed"
+  feed: "Team feed",
+  application: "New job application"
 };
 
 /** In-app notification, a phone push when the person turned it on, plus an email when Resend is configured and `email` is set. */

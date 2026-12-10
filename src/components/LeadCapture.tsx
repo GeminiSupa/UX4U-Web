@@ -47,7 +47,8 @@ export function LeadCapture() {
   const [nudge, setNudge] = useState(false);
 
   useEffect(() => {
-    if (pathname?.startsWith("/dashboard") || pathname === "/contact") return;
+    // Job seekers on /careers are not prospects: no sales pop-up there.
+    if (pathname?.startsWith("/dashboard") || pathname === "/contact" || pathname?.startsWith("/careers")) return;
     if (recentlySeen()) return;
     const phone = window.matchMedia("(max-width: 767px), (hover: none)").matches;
 

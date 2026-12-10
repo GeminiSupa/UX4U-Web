@@ -41,6 +41,7 @@ export async function GET() {
     `- [Projects](${SITE_URL}/work): Products and sites UX4U has built and taken to market`,
     `- [Privacy Blur, free Windows app](${SITE_URL}/downloads/privacy-blur): Finds faces in photos and videos and blurs, pixelates or blocks them, offline on the user's PC with nothing uploaded`,
     `- [Contact](${SITE_URL}/contact): Project brief form, email and WhatsApp`,
+    `- [Careers](${SITE_URL}/careers): Open jobs at UX4U in Islamabad and a form to send a CV`,
     ...(posts.length
       ? ["", "## Journal", "", ...posts.slice(0, 20).map((post) => `- [${post.title}](${SITE_URL}/blog/${post.slug})${post.excerpt ? `: ${post.excerpt.replace(/\s+/g, " ").trim()}` : ""}`)]
       : []),

@@ -9,7 +9,8 @@ const links = [
   ["AI & vision", "/services/ai-agents"],
   ["Joint ventures", "/partners"],
   ["Projects", "/work"],
-  ["Journal", "/blog"]
+  ["Journal", "/blog"],
+  ["Careers", "/careers"]
 ];
 
 export function Header() {

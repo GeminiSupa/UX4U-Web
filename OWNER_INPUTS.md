@@ -21,3 +21,6 @@
 | 17 | Run `supabase/workspace.sql` in the Supabase SQL editor (after growth.sql) | Needed for projects, task steps, review/approval, points and weekly updates |
 | 18 | Run `supabase/feed.sql` in the Supabase SQL editor (after workspace.sql) | Needed for the team feed and phone notifications |
 | 19 | Vercel env: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (generate with `npx web-push generate-vapid-keys`) | Needed for phone push notifications; without them alerts stay in-app/email |
+| 20 | Run `supabase/careers.sql` in the Supabase SQL editor (after storage.sql) | Needed for the careers page, job posts and CV uploads (private `cvs` bucket) |
+| 21 | Check the "Why UX4U" points and hiring steps on `/careers` (`src/app/careers/page.tsx`) | Keep them true; edit before posting the first job |
+| 22 | Update the Privacy page to cover job applications (CVs kept up to 12 months, deletion on request) | Recommended before collecting CVs |

@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { getOpenJobs } from "@/lib/careers";
 import { getPosts } from "@/lib/data";
 import { SITE_URL } from "@/lib/site";
 import { indexedServices } from "@/lib/services";
@@ -16,6 +17,8 @@ const pages: { path: string; priority: number }[] = [
   { path: "/contact", priority: 0.8 },
   { path: "/downloads/privacy-blur", priority: 0.8 },
   { path: "/blog", priority: 0.7 },
+  { path: "/careers", priority: 0.7 },
+  { path: "/careers/apply", priority: 0.4 },
   { path: "/privacy", priority: 0.2 },
   { path: "/terms", priority: 0.2 }
 ];
@@ -23,7 +26,7 @@ const pages: { path: string; priority: number }[] = [
 const url = (path: string) => (path === "/" ? SITE_URL : `${SITE_URL}${path}`);
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const posts = await getPosts(true).catch(() => []);
+  const [posts, jobs] = await Promise.all([getPosts(true).catch(() => []), getOpenJobs()]);
   return [
     ...pages.map((page) => ({ url: url(page.path), priority: page.priority })),
     ...indexedServices().map((service) => ({ url: url(`/services/${service.slug}`), priority: 0.9 })),
@@ -31,6 +34,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: url(`/blog/${post.slug}`),
       lastModified: post.updated_at || post.publish_at || post.created_at || undefined,
       priority: 0.6
-    }))
+    })),
+    ...jobs.map((job) => ({ url: url(`/careers/${job.slug}`), lastModified: job.updatedAt || undefined, priority: 0.6 }))
   ];
 }

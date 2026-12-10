@@ -1,0 +1,135 @@
+import Link from "next/link";
+import { requireArea } from "@/lib/auth";
+import { applicationCounts, getAllJobs, getApplications } from "@/lib/careers";
+import { APPLICATION_STATUSES, applicationStatus, dateLabel } from "@/lib/careers-shared";
+
+export const dynamic = "force-dynamic";
+
+function Stars({ value }: { value: number }) {
+  if (!value) return <span className="text-ink/25">—</span>;
+  return (
+    <span className="text-amber-600" aria-label={`${value} of 5`}>
+      {"★".repeat(value)}
+      <span className="text-ink/15">{"★".repeat(5 - value)}</span>
+    </span>
+  );
+}
+
+export default async function ApplicantsPage({
+  searchParams
+}: {
+  searchParams: Promise<{ job?: string; status?: string; q?: string; deleted?: string }>;
+}) {
+  await requireArea("careers", "view");
+  const query = await searchParams;
+  const [jobs, counts, rows] = await Promise.all([
+    getAllJobs(),
+    applicationCounts(),
+    getApplications({ jobId: query.job, status: query.status, q: query.q })
+  ]);
+  const jobName = query.job === "general" ? "General applications" : jobs.find((job) => job.id === query.job)?.title;
+  const link = (patch: Record<string, string | undefined>) => {
+    const params = new URLSearchParams();
+    const next = { job: query.job, status: query.status, q: query.q, ...patch };
+    Object.entries(next).forEach(([key, value]) => value && params.set(key, value));
+    const text = params.toString();
+    return `/dashboard/careers/applicants${text ? `?${text}` : ""}`;
+  };
+
+  return (
+    <div className="max-w-6xl">
+      <Link href="/dashboard/careers" className="text-sm text-ink/60 hover:text-ink">← Careers</Link>
+      <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-serif text-4xl">Applicants</h1>
+          <p className="mt-2 text-sm text-ink/65">{jobName ? `For ${jobName}.` : "Everyone who applied, newest first."}</p>
+        </div>
+      </div>
+      {query.deleted ? <p className="mt-4 rounded-lg bg-moss/10 px-4 py-2 text-sm text-moss">Application and CV deleted.</p> : null}
+
+      <form className="mt-6 flex flex-wrap gap-2" action="/dashboard/careers/applicants">
+        {query.status ? <input type="hidden" name="status" value={query.status} /> : null}
+        <select name="job" defaultValue={query.job || ""} className="rounded-full border border-ink/15 bg-white px-3 py-2 text-sm">
+          <option value="">All jobs</option>
+          {jobs.map((job) => (
+            <option key={job.id} value={job.id}>
+              {job.title} ({counts.byJob[job.id] || 0})
+            </option>
+          ))}
+          <option value="general">General applications ({counts.byJob.general || 0})</option>
+        </select>
+        <input
+          name="q"
+          defaultValue={query.q || ""}
+          placeholder="Search name, email, title, city"
+          className="min-w-[14rem] flex-1 rounded-full border border-ink/15 bg-white px-4 py-2 text-sm"
+        />
+        <button type="submit" className="rounded-full bg-ink px-4 py-2 text-sm text-paper">Filter</button>
+        {query.job || query.q || query.status ? (
+          <Link href="/dashboard/careers/applicants" className="rounded-full px-3 py-2 text-sm text-ink/60">Clear</Link>
+        ) : null}
+      </form>
+
+      <nav className="mt-4 flex flex-wrap gap-2 text-sm" aria-label="Stage">
+        <Link href={link({ status: undefined })} className={`rounded-full px-3 py-1 ${!query.status ? "bg-ink text-paper" : "border border-ink/15"}`}>
+          All {counts.total}
+        </Link>
+        {APPLICATION_STATUSES.map((status) => (
+          <Link
+            key={status.id}
+            href={link({ status: status.id })}
+            className={`rounded-full px-3 py-1 ${query.status === status.id ? "bg-ink text-paper" : "border border-ink/15"}`}
+          >
+            {status.label} {counts.byStatus[status.id] || 0}
+          </Link>
+        ))}
+      </nav>
+
+      <div className="mt-4 overflow-x-auto rounded-xl border border-ink/10 bg-white">
+        <table className="w-full min-w-[820px] text-left text-sm">
+          <thead className="border-b border-ink/10 text-xs uppercase tracking-[0.12em] text-ink/45">
+            <tr>
+              <th className="px-4 py-3 font-medium">Applicant</th>
+              <th className="px-4 py-3 font-medium">Role</th>
+              <th className="px-4 py-3 font-medium">Experience</th>
+              <th className="px-4 py-3 font-medium">Stage</th>
+              <th className="px-4 py-3 font-medium">Rating</th>
+              <th className="px-4 py-3 font-medium">Applied</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((item) => {
+              const stage = applicationStatus(item.status);
+              return (
+                <tr key={item.id} className={`border-b border-ink/5 align-top ${item.status === "new" ? "bg-cyan/[0.04]" : ""}`}>
+                  <td className="px-4 py-3">
+                    <Link href={`/dashboard/careers/applicants/${item.id}`} className="font-medium hover:underline">
+                      {item.name}
+                    </Link>
+                    <span className="block text-xs text-ink/50">
+                      {item.email}
+                      {item.city ? ` · ${item.city}` : ""}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-ink/75">{item.jobTitle}</td>
+                  <td className="px-4 py-3 text-xs text-ink/60">
+                    {item.currentTitle || "—"}
+                    {item.experienceYears ? <span className="block">{item.experienceYears}</span> : null}
+                  </td>
+                  <td className="px-4 py-3"><span className={`rounded-full px-2 py-0.5 text-xs ${stage.tone}`}>{stage.label}</span></td>
+                  <td className="px-4 py-3 text-sm"><Stars value={item.rating} /></td>
+                  <td className="px-4 py-3 text-xs text-ink/55">{dateLabel(item.createdAt)}</td>
+                </tr>
+              );
+            })}
+            {!rows.length ? (
+              <tr>
+                <td colSpan={6} className="px-4 py-10 text-center text-ink/50">No applicants match.</td>
+              </tr>
+            ) : null}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

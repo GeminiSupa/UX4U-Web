@@ -8,6 +8,7 @@ const nav = [
   ["Journal", "/blog"],
   ["Services", "/services"],
   ["Joint ventures", "/partners"],
+  ["Careers", "/careers"],
   ["Free app: Privacy Blur", "/downloads/privacy-blur"],
   ["Contact", "/contact"],
   ["Privacy", "/privacy"],
