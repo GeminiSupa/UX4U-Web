@@ -98,7 +98,14 @@ const organization = {
   legalName: COMPANY_LEGAL_NAME,
   foundingDate: FOUNDING_DATE,
   url: SITE_URL,
-  logo: `${SITE_URL}/logo.png`,
+  // Square mark: Google wants a square logo (112px or larger) that reads on white.
+  logo: {
+    "@type": "ImageObject",
+    url: `${SITE_URL}/logo-square.png`,
+    width: 512,
+    height: 512
+  },
+  image: `${SITE_URL}/logo-square.png`,
   email: COMPANY_EMAIL,
   ...(WHATSAPP ? { telephone: `+${WHATSAPP.replace(/\D/g, "")}` } : {}),
   // Sector only: the street address is deliberately not published.

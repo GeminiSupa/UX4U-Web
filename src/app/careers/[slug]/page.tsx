@@ -50,7 +50,7 @@ function jobPostingSchema(job: Job) {
     description: descriptionHtml(job),
     datePosted: (job.publishedAt || job.createdAt).slice(0, 10),
     employmentType: EMPLOYMENT_TYPES.find((type) => type.id === job.employmentType)?.schema,
-    hiringOrganization: { "@type": "Organization", name: COMPANY_LEGAL_NAME, sameAs: SITE_URL, logo: `${SITE_URL}/icon.png` },
+    hiringOrganization: { "@type": "Organization", name: COMPANY_LEGAL_NAME, sameAs: SITE_URL, logo: `${SITE_URL}/logo-square.png` },
     identifier: { "@type": "PropertyValue", name: "UX4U", value: job.id },
     directApply: true,
     url: `${SITE_URL}/careers/${job.slug}`
