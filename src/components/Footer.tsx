@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { WhatsAppLink } from "@/components/WhatsAppButton";
+import { regions } from "@/lib/regions";
 import { indexedServices, serviceName } from "@/lib/services";
 import { COMPANY_ADDRESS, COMPANY_EMAIL, COMPANY_LEGAL_NAME, COMPANY_REGISTRATION_LINE, SOCIAL_PROFILES } from "@/lib/site";
 
@@ -21,7 +22,7 @@ const link = "inline-block py-1.5 text-ink/70 hover:text-ink hover:underline";
 export function Footer() {
   return (
     <footer className="border-t border-ink/10 bg-paper/60 backdrop-blur-sm">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-5 md:grid-cols-[1.4fr_1fr_1fr]">
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-5 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
           <img src="/logo-on-dark.png" alt="UX4U" className="h-8 w-auto" />
           <p className="mt-3 max-w-sm text-sm text-ink/70">
@@ -56,6 +57,23 @@ export function Footer() {
                 </Link>
               </li>
             ))}
+          </ul>
+        </nav>
+        <nav aria-label="Where we work">
+          <h2 className="text-xs uppercase tracking-[0.16em] text-ink/45">Where we work</h2>
+          <ul className="mt-2 text-sm">
+            {regions.map((region) => (
+              <li key={region.slug}>
+                <Link href={`/regions/${region.slug}`} className={link}>
+                  {region.name}
+                </Link>
+              </li>
+            ))}
+            <li>
+              <Link href="/regions" className={link}>
+                All regions
+              </Link>
+            </li>
           </ul>
         </nav>
         <nav aria-label="Studio">

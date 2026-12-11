@@ -1,4 +1,5 @@
 import { getPosts } from "@/lib/data";
+import { regions } from "@/lib/regions";
 import { indexedServices } from "@/lib/services";
 import {
   COMPANY_ADDRESS,
@@ -23,11 +24,24 @@ export async function GET() {
   const lines = [
     "# UX4U",
     "",
-    `> UX4U is a software and growth studio in ${COMPANY_CITY}, ${COMPANY_COUNTRY}. It builds AI agents, LLM apps and computer vision systems, plus product software and websites, and runs the SEO, Meta ads and business automation around them. It is open to joint ventures (co-build, revenue share, white-label) in AI and computer vision, and works with clients in ${COMPANY_COUNTRY} and abroad.`,
+    `> UX4U is a software and growth studio in ${COMPANY_CITY}, ${COMPANY_COUNTRY}. It builds AI agents, LLM apps and computer vision systems, plus product software and websites, and runs the SEO, Meta ads and business automation around them. It is open to joint ventures (co-build, revenue share, white-label) in AI and computer vision, and works with clients in ${COMPANY_COUNTRY}, the UAE, Saudi Arabia and the rest of the Gulf, the United States and Canada.`,
     "",
     `Legal entity: ${COMPANY_LEGAL_NAME}, ${COMPANY_ADDRESS} (${COMPANY_REGISTRATION_LINE})`,
     `Contact: ${COMPANY_EMAIL}${WHATSAPP ? ` · WhatsApp +${WHATSAPP}` : ""} · ${RESPONSE_TIME}`,
     `Start a project: ${SITE_URL}/contact`,
+    `Full details for AI assistants: ${SITE_URL}/llms-full.txt`,
+    "",
+    "## Quick facts",
+    "",
+    `- Based in ${COMPANY_CITY}, ${COMPANY_COUNTRY} (UTC+5). Works remotely with clients abroad.`,
+    "- Builds bilingual Arabic and English sites and apps (right-to-left) for the Gulf, and English and French sites for Canada.",
+    "- AI work uses OpenAI, Google Gemini, Anthropic Claude and open models such as Llama, chosen per task; client data is kept out of model training.",
+    "- Code, accounts and data are handed over in the client's name.",
+    "- Open to joint ventures: co-build for equity, revenue share, or white-label tech partner.",
+    "",
+    "## Where UX4U works",
+    "",
+    ...regions.map((region) => `- [${region.name}](${SITE_URL}/regions/${region.slug}): ${region.description}`),
     "",
     "## Services",
     "",
@@ -37,6 +51,7 @@ export async function GET() {
     "",
     `- [Home](${SITE_URL}): What UX4U does, how it works, and selected projects`,
     `- [All services](${SITE_URL}/services): AI agents, computer vision, product, web, SEO, ads and automation`,
+    `- [Where we work](${SITE_URL}/regions): Clients in the Gulf, the United States and Canada`,
     `- [Joint ventures](${SITE_URL}/partners): Partnership models for co-building AI and computer vision products`,
     `- [Projects](${SITE_URL}/work): Products and sites UX4U has built and taken to market`,
     `- [Privacy Blur, free Windows app](${SITE_URL}/downloads/privacy-blur): Finds faces in photos and videos and blurs, pixelates or blocks them, offline on the user's PC with nothing uploaded`,

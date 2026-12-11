@@ -9,6 +9,7 @@ import { SiteChrome } from "@/components/SiteChrome";
 import { TiltCard } from "@/components/TiltCard";
 import { hostLabel, lines, method } from "@/lib/content";
 import { ensureSeed, getOffers, getPosts, getProjects, getTeam } from "@/lib/data";
+import { AREA_SERVED, regions } from "@/lib/regions";
 import { serviceBlurb, serviceName, servicesCatalog } from "@/lib/services";
 import { COMPANY_ADDRESS, COMPANY_EMAIL, COMPANY_LEGAL_NAME, RESPONSE_TIME, SECP_INCORPORATION_NO, SITE_NAME, SITE_URL } from "@/lib/site";
 
@@ -44,43 +45,38 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true }
 };
 
+const FAQS: { q: string; a: string }[] = [
+  {
+    q: "What does UX4U build?",
+    a: "AI agents and LLM apps, computer vision systems, product software and websites, plus the SEO, ads and automation that bring in and serve customers."
+  },
+  {
+    q: "Does UX4U work with clients outside Pakistan?",
+    a: "Yes. UX4U works with companies in the UAE, Saudi Arabia and the rest of the Gulf, the United States and Canada. Gulf clients share most of our working day; for North America, calls sit in your morning and the work moves while you sleep."
+  },
+  {
+    q: "Can UX4U build Arabic or French websites and apps?",
+    a: "Yes. We build bilingual Arabic and English sites with right-to-left layouts, and English and French sites for Canada, each language on its own indexable pages. Copy in Arabic or French comes from your team or a native writer."
+  },
+  {
+    q: "Does UX4U take on joint ventures?",
+    a: "Yes. UX4U partners with founders, domain experts and companies to co-build AI and computer vision products, through equity, revenue share or white-label arrangements."
+  },
+  {
+    q: "Where is UX4U based?",
+    a: `UX4U is ${COMPANY_LEGAL_NAME}, a private limited company incorporated in Pakistan (SECP incorporation no. ${SECP_INCORPORATION_NO}) and based in ${COMPANY_ADDRESS}. It works with clients and partners locally and internationally.`
+  },
+  {
+    q: "How do I start a project?",
+    a: `Write to ${COMPANY_EMAIL} or use the contact form. We reply within one working day with a clear next step.`
+  }
+];
+
+// Mirrors the visible Questions section: Google only uses FAQ markup for questions shown on the page.
 const faqSchema = {
   "@context": "https://schema.org",
   "@type": "FAQPage",
-  mainEntity: [
-    {
-      "@type": "Question",
-      name: "What does UX4U build?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "AI agents and LLM apps, computer vision systems, product software and websites, plus the SEO, ads and automation that bring in and serve customers."
-      }
-    },
-    {
-      "@type": "Question",
-      name: "Does UX4U take on joint ventures?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "Yes. UX4U partners with founders, domain experts and companies to co-build AI and computer vision products, through equity, revenue share or white-label arrangements."
-      }
-    },
-    {
-      "@type": "Question",
-      name: "Where is UX4U based?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: `UX4U is ${COMPANY_LEGAL_NAME}, a private limited company incorporated in Pakistan (SECP incorporation no. ${SECP_INCORPORATION_NO}) and based in ${COMPANY_ADDRESS}. It works with clients and partners locally and internationally.`
-      }
-    },
-    {
-      "@type": "Question",
-      name: "How do I start a project?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: `Write to ${COMPANY_EMAIL} or use the contact form. We reply within one working day with a clear next step.`
-      }
-    }
-  ]
+  mainEntity: FAQS.map((faq) => ({ "@type": "Question", name: faq.q, acceptedAnswer: { "@type": "Answer", text: faq.a } }))
 };
 
 const professionalService = {
@@ -88,9 +84,10 @@ const professionalService = {
   "@type": "ProfessionalService",
   name: SITE_NAME,
   url: SITE_URL,
-  image: `${SITE_URL}/logo.png`,
-  description: "AI agents, LLM apps, computer vision, product software, web development, SEO and business automation from Islamabad.",
-  areaServed: ["Pakistan", "United States", "United Kingdom", "Worldwide"],
+  image: `${SITE_URL}/logo-square.png`,
+  description:
+    "AI agents, LLM apps, computer vision, product software, web development, SEO and business automation from Islamabad, for clients in the Gulf, the United States and Canada.",
+  areaServed: AREA_SERVED,
   knowsAbout: ["AI agents", "Large language models", "Computer vision", "Web development", "SEO", "Business automation"],
   priceRange: "$$",
   address: { "@type": "PostalAddress", addressLocality: "Islamabad", addressCountry: "PK" }
@@ -283,6 +280,31 @@ export default async function HomePage() {
           </div>
         </section>
 
+        {/* ———————————— Where we work ———————————— */}
+        <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-5 sm:pb-24">
+          <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="chip text-cyan">Where we work</p>
+              <h2 className="display mt-4 text-4xl sm:text-5xl">Built in Islamabad, for the Gulf, the US and Canada.</h2>
+            </div>
+            <Link href="/regions" className="text-sm text-ink/70 underline-offset-4 hover:text-ink hover:underline">All regions →</Link>
+          </div>
+          <div className="mt-10 grid gap-5 md:grid-cols-3">
+            {regions.map((region, position) => (
+              <Reveal key={region.slug} delay={position * 90} className="h-full">
+                <TiltCard as="a" href={`/regions/${region.slug}`} className="neo-card min-h-[14rem]">
+                  <div className="flex h-full flex-col p-5 sm:p-6">
+                    <h3 className="font-display text-2xl font-semibold">{region.name}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-ink/65">{region.clockNote}</p>
+                    <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.14em] text-ink/45">{region.clock[0].gap}</p>
+                    <span className="mt-auto pt-5 font-mono text-[11px] uppercase tracking-[0.16em] text-cyan">Explore →</span>
+                  </div>
+                </TiltCard>
+              </Reveal>
+            ))}
+          </div>
+        </section>
+
         {/* ———————————— Joint ventures ———————————— */}
         <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-5 sm:pb-24">
           <div className="slab relative overflow-hidden rounded-[1.75rem] p-6 sm:p-10">
@@ -407,6 +429,23 @@ export default async function HomePage() {
             </div>
           </section>
         ) : null}
+
+        {/* ———————————— Questions ———————————— */}
+        <section className="mx-auto max-w-4xl px-4 pb-16 sm:px-5 sm:pb-24">
+          <p className="chip text-cyan">Questions</p>
+          <h2 className="display mt-4 text-4xl">What clients ask first</h2>
+          <div className="mt-8 divide-y divide-ink/10 border-y border-ink/10">
+            {FAQS.map((faq) => (
+              <details key={faq.q} className="group py-4">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium [&::-webkit-details-marker]:hidden">
+                  {faq.q}
+                  <span aria-hidden className="text-xl text-cyan transition group-open:rotate-45">+</span>
+                </summary>
+                <p className="mt-3 text-sm leading-relaxed text-ink/70">{faq.a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
 
         {/* ———————————— CTA ———————————— */}
         <section className="mx-auto max-w-6xl px-4 pb-20 sm:px-5 sm:pb-28">

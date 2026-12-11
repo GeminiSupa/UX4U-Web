@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Instrument_Sans, Instrument_Serif, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import { CookieConsent } from "@/components/CookieConsent";
 import { JsonLd } from "@/components/JsonLd";
+import { AREA_SERVED } from "@/lib/regions";
 import { PublicOnly } from "@/components/PublicOnly";
 import { SiteAnalytics } from "@/components/SiteAnalytics";
 import { WhatsAppFab } from "@/components/WhatsAppButton";
@@ -98,6 +99,28 @@ const organization = {
   legalName: COMPANY_LEGAL_NAME,
   foundingDate: FOUNDING_DATE,
   url: SITE_URL,
+  description:
+    "UX4U is a software and growth studio in Islamabad, Pakistan. It builds AI agents, LLM apps, computer vision systems, product software and websites, and runs SEO, Meta ads and business automation for clients in Pakistan, the UAE, Saudi Arabia and the Gulf, the United States and Canada.",
+  areaServed: AREA_SERVED,
+  knowsAbout: [
+    "AI agents",
+    "Large language models",
+    "Retrieval-augmented generation",
+    "Computer vision",
+    "Product development",
+    "Web development",
+    "Arabic and right-to-left websites",
+    "Search engine optimization",
+    "Meta ads",
+    "Business automation"
+  ],
+  contactPoint: {
+    "@type": "ContactPoint",
+    contactType: "sales",
+    email: COMPANY_EMAIL,
+    areaServed: AREA_SERVED,
+    availableLanguage: ["English"]
+  },
   // Square mark: Google wants a square logo (112px or larger) that reads on white.
   logo: {
     "@type": "ImageObject",
@@ -127,7 +150,9 @@ const website = {
   "@context": "https://schema.org",
   "@type": "WebSite",
   name: "UX4U",
-  url: SITE_URL
+  url: SITE_URL,
+  inLanguage: "en",
+  publisher: { "@type": "Organization", name: "UX4U", url: SITE_URL }
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

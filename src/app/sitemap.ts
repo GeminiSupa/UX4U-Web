@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { getOpenJobs } from "@/lib/careers";
 import { getPosts } from "@/lib/data";
 import { SITE_URL } from "@/lib/site";
+import { regions } from "@/lib/regions";
 import { indexedServices } from "@/lib/services";
 
 // Rebuilt hourly so posts published from the journal editor appear without a deploy.
@@ -12,6 +13,7 @@ export const revalidate = 3600;
 const pages: { path: string; priority: number }[] = [
   { path: "/", priority: 1 },
   { path: "/services", priority: 0.9 },
+  { path: "/regions", priority: 0.8 },
   { path: "/partners", priority: 0.8 },
   { path: "/work", priority: 0.8 },
   { path: "/contact", priority: 0.8 },
@@ -30,6 +32,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     ...pages.map((page) => ({ url: url(page.path), priority: page.priority })),
     ...indexedServices().map((service) => ({ url: url(`/services/${service.slug}`), priority: 0.9 })),
+    ...regions.map((region) => ({ url: url(`/regions/${region.slug}`), priority: 0.9 })),
     ...posts.map((post) => ({
       url: url(`/blog/${post.slug}`),
       lastModified: post.updated_at || post.publish_at || post.created_at || undefined,

@@ -5,6 +5,7 @@ import { ServiceIcon } from "@/components/ServiceIcon";
 import { SiteChrome } from "@/components/SiteChrome";
 import { WhatsAppLink } from "@/components/WhatsAppButton";
 import { ensureSeed, getProjects } from "@/lib/data";
+import { AREA_SERVED } from "@/lib/regions";
 import { pageMeta } from "@/lib/seo";
 import { COMPANY_CITY, RESPONSE_TIME, SITE_NAME, SITE_URL } from "@/lib/site";
 import { getService, servicesCatalog } from "@/lib/services";
@@ -46,7 +47,7 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
       serviceType: service.title,
       description: service.description,
       provider: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
-      areaServed: ["Pakistan", "Worldwide"],
+      areaServed: AREA_SERVED,
       url
     },
     {
