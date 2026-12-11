@@ -2,6 +2,7 @@ import { BlockView } from "@/components/BlockView";
 import { JsonLd } from "@/components/JsonLd";
 import { blocksFromBody, blocksToText, cleanBlocks, stripInline, wordCount, type Block } from "@/lib/blocks";
 import { SiteChrome } from "@/components/SiteChrome";
+import { authorByName, authorPerson } from "@/lib/authors";
 import { ensureSeed, getPost, getPosts } from "@/lib/data";
 import { pageMeta } from "@/lib/seo";
 import { POST_BYLINES, SITE_URL } from "@/lib/site";
@@ -31,7 +32,7 @@ const POST_META: Record<string, { title: string; description: string }> = {
 
 const RELATED: Record<
   string,
-  { service: { href: string; label: string }; work: { href: string; label: string } }
+  { service: { href: string; label: string }; work?: { href: string; label: string } }
 > = {
   "launch-is-the-start": {
     service: { href: "/services/business-automation", label: "Business process automation" },
@@ -44,6 +45,14 @@ const RELATED: Record<
   "concept-is-not-a-business": {
     service: { href: "/services/product-development", label: "Custom product development" },
     work: { href: "/work/vakeel-diary", label: "Vakeel Diary case study" }
+  },
+  "website-usability-checklist-2026": {
+    service: { href: "/services/web-development", label: "Web development" },
+    work: { href: "/work", label: "Sites we have shipped" }
+  },
+  "mobile-app-usability-2026": {
+    service: { href: "/services/product-development", label: "Custom product development" },
+    work: { href: "/work", label: "Products we have shipped" }
   }
 };
 
@@ -86,6 +95,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
   const related = RELATED[slug];
   const legacy = POST_BYLINES[slug];
   const author = post.author_name || legacy?.author || "";
+  const profile = author ? authorByName(author) : null;
   const published = (post.publish_at || legacy?.date || post.created_at || "").slice(0, 10);
   const modified = (post.updated_at || "").slice(0, 10);
   const stored = cleanBlocks(post.blocks);
@@ -102,7 +112,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
         "@type": "BlogPosting",
         headline: post.seo_title || post.title,
         description: post.seo_description || post.excerpt,
-        author: { "@type": "Person", name: author },
+        author: profile ? authorPerson(profile) : { "@type": "Person", name: author },
         publisher: { "@type": "Organization", name: "UX4U", url: SITE_URL },
         datePublished: published || undefined,
         dateModified: modified || published || undefined,
@@ -136,7 +146,11 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
             <h1 className="display mt-6 break-words text-4xl leading-[0.98] sm:text-6xl lg:text-7xl">{post.title}</h1>
             <p className="mt-6 max-w-3xl text-lg leading-8 text-ink/70 sm:text-xl">{post.excerpt}</p>
             <div className="mt-7 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-ink/55">
-              {author ? <span className="font-medium text-ink">By {author}</span> : null}
+              {author ? (
+                <span className="font-medium text-ink">
+                  By {profile ? <Link href={`/authors/${profile.slug}`} rel="author" className="underline-offset-4 hover:underline">{author}</Link> : author}
+                </span>
+              ) : null}
               {author && published ? <span aria-hidden="true">•</span> : null}
               {published ? <time dateTime={published}>{publishedLabel}</time> : null}
               {(author || published) ? <span aria-hidden="true">•</span> : null}
@@ -156,6 +170,29 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
         <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_250px] lg:items-start">
           <article className="rounded-[2rem] border border-white/70 bg-white/55 p-5 shadow-lift backdrop-blur-sm sm:p-9 lg:p-12">
             <BlockView blocks={blocks} />
+            {profile ? (
+              <section aria-label="About the author" className="mt-12 flex gap-4 rounded-2xl border border-ink/10 bg-ink/[0.03] p-5 sm:p-6">
+                <span aria-hidden className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-gradient-to-br from-lime to-cyan font-display text-xl font-semibold text-[#05080a]">
+                  {profile.name.slice(0, 1)}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-[0.17em] text-moss">About the author</p>
+                  <p className="mt-1 font-display text-xl font-semibold">
+                    <Link href={`/authors/${profile.slug}`} rel="author" className="hover:underline">{profile.name}</Link>
+                  </p>
+                  <p className="text-sm text-ink/55">{profile.jobTitle}</p>
+                  <p className="mt-3 text-sm leading-6 text-ink/70">{profile.bio}</p>
+                  <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                    {profile.profiles.map((item) => (
+                      <a key={item.url} href={item.url} target="_blank" rel="noopener noreferrer" className="font-medium text-moss hover:underline">
+                        {item.label} ↗
+                      </a>
+                    ))}
+                    <Link href={`/authors/${profile.slug}`} className="font-medium text-moss hover:underline">More articles →</Link>
+                  </p>
+                </div>
+              </section>
+            ) : null}
             <section className="cta-slab mt-12 px-6 py-8 text-ink sm:px-8">
               <div className="relative z-[1] max-w-xl">
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-lime">Ready for the next step?</p>
@@ -193,7 +230,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
               <div className="rounded-2xl border border-moss/15 bg-lime/15 p-5">
                 <p className="text-xs font-semibold uppercase tracking-[0.17em] text-moss">Keep reading</p>
                 <Link href={related.service.href} className="mt-3 block text-sm font-medium hover:text-moss">{related.service.label} →</Link>
-                <Link href={related.work.href} className="mt-2 block text-sm font-medium hover:text-moss">{related.work.label} →</Link>
+                {related.work ? <Link href={related.work.href} className="mt-2 block text-sm font-medium hover:text-moss">{related.work.label} →</Link> : null}
               </div>
             ) : null}
           </aside>

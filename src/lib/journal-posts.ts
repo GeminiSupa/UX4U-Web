@@ -1,4 +1,5 @@
 import type { Post } from "./content";
+import { uxPosts } from "./journal-posts-ux";
 
 /**
  * Journal posts shipped with the code instead of written in the dashboard editor.
@@ -101,5 +102,6 @@ export const codePosts: Post[] = [
         text: "**Sources:** [Threat actors use AI-assisted framework to target Linux systems](https://www.microsoft.com/en-us/security/blog/2026/12/01/threat-actors-use-ai-assisted-framework-to-target-linux-systems-cyberstrike/) (Microsoft Security Blog, 1 December 2026) and [What defenders need to know about ARTEX](https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/) (Microsoft Security Blog, 25 November 2026)."
       }
     ]
-  }
+  },
+  ...uxPosts
 ];

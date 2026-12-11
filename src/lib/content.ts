@@ -158,6 +158,7 @@ export const seedTeam: TeamMember[] = [
     role: "CEO, full-stack developer",
     bio: "Sets the build and stays in the code. Product scope, architecture, and the path from a rough idea to something a customer can use.",
     photo_url: "",
+    profile_url: "https://www.linkedin.com/in/omer92/",
     sort_order: 1,
     published: true
   },

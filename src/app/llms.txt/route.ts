@@ -1,4 +1,5 @@
 import { getPosts } from "@/lib/data";
+import { authorUrl, authors } from "@/lib/authors";
 import { regions } from "@/lib/regions";
 import { indexedServices } from "@/lib/services";
 import {
@@ -57,6 +58,10 @@ export async function GET() {
     `- [Privacy Blur, free Windows app](${SITE_URL}/downloads/privacy-blur): Finds faces in photos and videos and blurs, pixelates or blocks them, offline on the user's PC with nothing uploaded`,
     `- [Contact](${SITE_URL}/contact): Project brief form, email and WhatsApp`,
     `- [Careers](${SITE_URL}/careers): Open jobs at UX4U in Islamabad and a form to send a CV`,
+    "",
+    "## People",
+    "",
+    ...authors.map((author) => `- [${author.name}](${authorUrl(author)}), ${author.jobTitle}: ${author.profiles.map((profile) => profile.url).join(", ")}`),
     ...(posts.length
       ? ["", "## Journal", "", ...posts.slice(0, 20).map((post) => `- [${post.title}](${SITE_URL}/blog/${post.slug})${post.excerpt ? `: ${post.excerpt.replace(/\s+/g, " ").trim()}` : ""}`)]
       : []),

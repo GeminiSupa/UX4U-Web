@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { getOpenJobs } from "@/lib/careers";
 import { getPosts } from "@/lib/data";
 import { SITE_URL } from "@/lib/site";
+import { authors } from "@/lib/authors";
 import { regions } from "@/lib/regions";
 import { indexedServices } from "@/lib/services";
 
@@ -33,6 +34,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...pages.map((page) => ({ url: url(page.path), priority: page.priority })),
     ...indexedServices().map((service) => ({ url: url(`/services/${service.slug}`), priority: 0.9 })),
     ...regions.map((region) => ({ url: url(`/regions/${region.slug}`), priority: 0.9 })),
+    ...authors.map((author) => ({ url: url(`/authors/${author.slug}`), priority: 0.5 })),
     ...posts.map((post) => ({
       url: url(`/blog/${post.slug}`),
       lastModified: post.updated_at || post.publish_at || post.created_at || undefined,
