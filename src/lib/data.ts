@@ -169,10 +169,18 @@ export async function getTeam(publishedOnly = true) {
   return result.ready ? result.rows.filter((row) => (publishedOnly ? row.published : true)) : seedTeam;
 }
 
+/** Projects added to the seed after the database was first filled. Shown until the database has its own row. */
+const LATE_SEED_SLUGS = ["lubb-al-mandumah"];
+
 export async function getProjects(publishedOnly = true) {
-  const result = await readTable("projects", mapProject, seedProjects, publishedOnly);
-  const rows = result.ready ? result.rows.map((row) => enrichProject(row)) : seedProjects;
-  return sortProjects(rows);
+  const result = await readTable("projects", mapProject, seedProjects, false);
+  if (!result.ready) return sortProjects(seedProjects);
+  const stored = result.rows.map((row) => enrichProject(row));
+  const missing = seedProjects.filter(
+    (seed) => LATE_SEED_SLUGS.includes(seed.slug) && !stored.some((row) => row.slug === seed.slug)
+  );
+  const rows = [...stored, ...missing];
+  return sortProjects(publishedOnly ? rows.filter((row) => row.published) : rows);
 }
 
 export async function getProject(slug: string) {

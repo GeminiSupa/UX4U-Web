@@ -40,6 +40,7 @@ export type Project = {
 export const PROJECT_ORDER = [
   "restromanage",
   "vakeel-diary",
+  "lubb-al-mandumah",
   "unimondo",
   "usa-peptide-depot",
   "peptide-costa-rica",
@@ -66,6 +67,7 @@ const SLUG_BY_NAME: Record<string, string> = {
   "USA Peptide Depot": "usa-peptide-depot",
   "Peptide Costa Rica": "peptide-costa-rica",
   "Vakeel Diary": "vakeel-diary",
+  "Lubb al-Mandumah": "lubb-al-mandumah",
   "Battle Born Peptide": "battle-born"
 };
 
@@ -78,6 +80,7 @@ export function projectSlug(name: string, url = "") {
     if (host.includes("usapeptidedepot")) return "usa-peptide-depot";
     if (host.includes("peptidecostarica") || host.includes("peptidescostarica")) return "peptide-costa-rica";
     if (host.includes("vakeeldiary")) return "vakeel-diary";
+    if (host.includes("lubbalmandumah")) return "lubb-al-mandumah";
     if (host.includes("battleborn")) return "battle-born";
   } catch {
     /* ignore */
@@ -233,6 +236,29 @@ export const seedProjects: Project[] = [
     image_alt:
       "Vakeel Diary homepage: Run your legal practice with less admin, beside a laptop showing the matters dashboard",
     sort_order: 2,
+    published: true
+  },
+  {
+    id: "seed-lam",
+    name: "Lubb al-Mandumah",
+    slug: "lubb-al-mandumah",
+    url: "https://www.lubbalmandumah.com",
+    summary:
+      "LΛM, the parent technology group behind a family of SaaS platforms. UX4U took it from zero to launch: brand, site, platforms and the identity layer that ties them together.",
+    features: [
+      "Group site presenting the ecosystem, solutions, industries and insights",
+      "ATOM, an ERP for inventory, procurement, sales and finance",
+      "NEXORA, a workforce and field operations OS",
+      "PointO point of sale, AMAL finance and investment management, and AimHighSERP SEO intelligence",
+      "MAAMS, an invitation-only administration and access platform for institutions",
+      "LΛM ID: one sign-in and role-based access across every product"
+    ].join("\n"),
+    services: "Brand, product, full stack, design",
+    scope: "Concept to launch · Brand & design · Full stack · Platform architecture",
+    image_url: "/work/lubb-al-mandumah.jpg",
+    image_alt:
+      "Lubb al-Mandumah homepage: Global Operational Command, over the LΛM headquarters with flags and logo",
+    sort_order: 3,
     published: true
   },
   {

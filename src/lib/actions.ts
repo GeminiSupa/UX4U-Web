@@ -177,11 +177,13 @@ export async function saveProject(form: FormData) {
   };
   if (!row.name || !row.url) redirect("/dashboard/projects?error=1");
   const supabase = admin();
-  const result = id
+  // A seed-only project (id "seed-…") has no database row yet: saving it stores one.
+  const stored = id && !id.startsWith("seed-");
+  const result = stored
     ? await supabase.from("projects").update(row).eq("id", id)
     : await supabase.from("projects").insert(row);
   if (result.error) redirect("/dashboard/projects?error=1");
-  await logActivity(user, "projects", id ? "Updated a project" : "Added a project", row.name);
+  await logActivity(user, "projects", stored ? "Updated a project" : "Added a project", row.name);
   await touch(["/", "/work", "/dashboard/projects"]);
   redirect("/dashboard/projects");
 }
