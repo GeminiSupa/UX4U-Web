@@ -1,5 +1,6 @@
 import type { Post } from "./content";
 import { uxPosts } from "./journal-posts-ux";
+import { aiPosts } from "./journal-posts-ai";
 
 /**
  * Journal posts shipped with the code instead of written in the dashboard editor.
@@ -103,5 +104,6 @@ export const codePosts: Post[] = [
       }
     ]
   },
-  ...uxPosts
+  ...uxPosts,
+  ...aiPosts
 ];
