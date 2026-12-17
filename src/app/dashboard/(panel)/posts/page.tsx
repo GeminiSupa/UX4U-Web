@@ -54,7 +54,10 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
           <p className="mt-2 text-sm text-ink/65">Write, schedule and score posts for search and AI answers.</p>
         </div>
         {canEdit ? (
-          <Link href="/dashboard/posts/new" className="rounded-full bg-ink px-5 py-3 text-sm text-paper">+ New post</Link>
+          <div className="flex gap-2">
+            <Link href="/dashboard/posts/autopilot" className="rounded-full border border-ink/15 px-5 py-3 text-sm">✦ Growth Autopilot</Link>
+            <Link href="/dashboard/posts/new" className="rounded-full bg-ink px-5 py-3 text-sm text-paper">+ New post</Link>
+          </div>
         ) : null}
       </div>
       <ViewOnly show={!canEdit} />

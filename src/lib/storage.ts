@@ -18,3 +18,21 @@ export async function storeImage(file: FormDataEntryValue | null, folder: string
   if (error) throw new Error(error.message);
   return supabase.storage.from("studio").getPublicUrl(path).data.publicUrl;
 }
+
+/** Copies a generated remote image into our permanent public bucket. */
+export async function storeRemoteImage(url: string, folder: string) {
+  const parsed = new URL(url);
+  if (parsed.protocol !== "https:") throw new Error("Generated image URL must use HTTPS");
+  const response = await fetch(parsed, { signal: AbortSignal.timeout(20000) });
+  if (!response.ok) throw new Error("Could not download the generated image");
+  const type = (response.headers.get("content-type") || "image/jpeg").split(";")[0];
+  if (!ALLOWED.has(type)) throw new Error("The image service returned an unsupported file");
+  const bytes = await response.arrayBuffer();
+  if (bytes.byteLength > 10 * 1024 * 1024) throw new Error("Generated image is too large");
+  const extension = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" }[type] || "jpg";
+  const path = `${folder}/${crypto.randomUUID()}.${extension}`;
+  const supabase = admin();
+  const { error } = await supabase.storage.from("studio").upload(path, Buffer.from(bytes), { contentType: type, upsert: false });
+  if (error) throw new Error(error.message);
+  return supabase.storage.from("studio").getPublicUrl(path).data.publicUrl;
+}

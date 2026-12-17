@@ -17,6 +17,9 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     if (area.id === "careers") {
       links.push({ href: "/dashboard/careers/applicants", label: "Applicants", child: true });
     }
+    if (area.id === "posts") {
+      links.push({ href: "/dashboard/posts/autopilot", label: "Growth Autopilot", child: true });
+    }
   }
   if (user.role === "owner") links.push({ href: "/dashboard/users", label: "People & access" });
   const [unread, running] = user.bootstrap

@@ -6,6 +6,7 @@ import { getPosts } from "@/lib/data";
 import { pingIndexNow } from "@/lib/indexnow";
 import { notify } from "@/lib/team";
 import { generateTrendReport, listTrendReports, weekOf } from "@/lib/trends";
+import { runGrowthAutopilot } from "@/lib/autopilot";
 
 // Called once a day by Vercel Cron (see vercel.json). Vercel sends "Authorization: Bearer $CRON_SECRET".
 export const dynamic = "force-dynamic";
@@ -55,6 +56,12 @@ export async function GET(request: Request) {
     }
   } catch (error) {
     result.trends = { error: error instanceof Error ? error.message : "failed" };
+  }
+
+  try {
+    result.autopilot = await runGrowthAutopilot("cron");
+  } catch (error) {
+    result.autopilot = { error: error instanceof Error ? error.message : "failed" };
   }
 
   return Response.json(result);
