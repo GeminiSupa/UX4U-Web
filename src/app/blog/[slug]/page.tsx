@@ -5,7 +5,7 @@ import { SiteChrome } from "@/components/SiteChrome";
 import { authorByName, authorPerson } from "@/lib/authors";
 import { ensureSeed, getPost, getPosts } from "@/lib/data";
 import { pageMeta } from "@/lib/seo";
-import { POST_BYLINES, SITE_URL } from "@/lib/site";
+import { POST_BYLINES, SITE_NAME, SITE_URL } from "@/lib/site";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -106,21 +106,29 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
     ? new Intl.DateTimeFormat("en", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${published}T00:00:00Z`))
     : "";
   const faqs = blocks.filter((block) => block.type === "faq" && block.question && block.answer) as Extract<Block, { type: "faq" }>[];
-  const article = author
-    ? ({
+  const article = ({
         "@context": "https://schema.org",
         "@type": "BlogPosting",
+        "@id": `${SITE_URL}/blog/${slug}#article`,
         headline: post.seo_title || post.title,
         description: post.seo_description || post.excerpt,
-        author: profile ? authorPerson(profile) : { "@type": "Person", name: author },
+        author: profile ? authorPerson(profile) : author ? { "@type": "Person", name: author } : { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
         publisher: { "@type": "Organization", name: "UX4U", url: SITE_URL },
         datePublished: published || undefined,
         dateModified: modified || published || undefined,
-        image: post.cover_url || undefined,
+        image: post.cover_url ? [post.cover_url] : [`${SITE_URL}/opengraph-image`],
         keywords: post.focus_keyword || undefined,
         mainEntityOfPage: `${SITE_URL}/blog/${slug}`
-      } as Record<string, unknown>)
-    : null;
+      } as Record<string, unknown>);
+  const breadcrumb = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+      { "@type": "ListItem", position: 2, name: "Journal", item: `${SITE_URL}/blog` },
+      { "@type": "ListItem", position: 3, name: post.title, item: `${SITE_URL}/blog/${slug}` }
+    ]
+  };
   const faqData = faqs.length
     ? {
         "@context": "https://schema.org",
@@ -136,7 +144,8 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
   return (
     <SiteChrome>
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-5 sm:py-12">
-        {article ? <JsonLd data={article} /> : null}
+        <JsonLd data={article} />
+        <JsonLd data={breadcrumb} />
         {faqData ? <JsonLd data={faqData} /> : null}
         <section className={`journal-hero relative overflow-hidden rounded-[2rem] border border-white/60 p-6 shadow-lift sm:p-10 ${post.cover_url ? "lg:grid lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:gap-10" : ""}`}>
           <div className="relative z-[1]">

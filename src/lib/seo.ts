@@ -27,9 +27,10 @@ export function pageMeta({
       siteName: SITE_NAME,
       title: fullTitle,
       description,
-      url: path
+      url: path,
+      images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: `${title} | ${SITE_NAME}` }]
     },
-    twitter: { card: "summary_large_image", title: fullTitle, description },
+    twitter: { card: "summary_large_image", title: fullTitle, description, images: ["/opengraph-image"] },
     robots: noindex
       ? { index: false, follow: true }
       : { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } }
