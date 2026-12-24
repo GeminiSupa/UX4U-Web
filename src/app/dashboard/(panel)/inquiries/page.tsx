@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { can } from "@/lib/access";
 import { requireArea } from "@/lib/auth";
-import { deleteInquiry } from "@/lib/actions";
+import { deleteInquiry, deleteSpam } from "@/lib/actions";
 import type { Inquiry } from "@/lib/data";
 import { emailStatus, isEmailAddress } from "@/lib/email";
 import { inboxReady, listInquiries, sentEmails } from "@/lib/inbox";
-import { setInquiryFlag } from "@/lib/mail-actions";
+import { setInquiryFlag, setInquirySpam } from "@/lib/mail-actions";
 import { COMPANY_NAME } from "@/lib/site";
 import { deskTime, shortTime } from "@/lib/time";
 import { mailboxConfigured } from "@/lib/mailbox";
@@ -27,11 +27,14 @@ const VIEWS = [
   ["unread", "Unread"],
   ["starred", "Starred"],
   ["done", "Done"],
-  ["all", "All"]
+  ["all", "All"],
+  ["spam", "Spam"]
 ] as const;
 type View = (typeof VIEWS)[number][0];
 
 function inView(item: Inquiry, view: View) {
+  if (view === "spam") return Boolean(item.spam);
+  if (item.spam) return false;
   if (view === "all") return true;
   if (view === "done") return Boolean(item.done);
   if (view === "starred") return Boolean(item.starred);
@@ -82,6 +85,7 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
   const query = await searchParams;
   const [{ rows, failed }, ready] = await Promise.all([listInquiries(), inboxReady()]);
   const all = rows.map(withPhone);
+  const spamReady = rows.length > 0 && rows[0].spam !== undefined;
   const view = (ready && VIEWS.find(([id]) => id === query.view)?.[0]) || (ready ? "open" : "all");
   const find = (query.q || "").trim().toLowerCase();
   const shown = all.filter(
@@ -123,9 +127,25 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
         </p>
       ) : null}
 
+      {ready && rows.length && !spamReady ? (
+        <p className="mt-3 rounded-lg border border-amber-800/20 bg-amber-50 px-3 py-2 text-xs text-amber-950">
+          Run <code>supabase/inbox.sql</code> again in the Supabase SQL editor to turn on the Spam tab.
+        </p>
+      ) : null}
+      {view === "spam" ? (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-ink/60">
+          <p>Held without alerting anyone. If a real customer is here, open the message and click Not spam.</p>
+          {canEdit && all.some((item) => item.spam) ? (
+            <form action={deleteSpam}>
+              <ConfirmSubmit label="Delete all spam" question={`Delete all ${all.filter((item) => item.spam).length} spam messages? This cannot be undone.`} className="text-red-800 hover:underline" />
+            </form>
+          ) : null}
+        </div>
+      ) : null}
+
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
         <nav className="flex flex-wrap gap-1.5 text-xs" aria-label="Filter inquiries">
-          {(ready ? VIEWS : VIEWS.slice(-1)).map(([id, label]) => (
+          {(ready ? VIEWS.filter(([id]) => id !== "spam" || spamReady) : VIEWS.filter(([id]) => id === "all")).map(([id, label]) => (
             <Link key={id} href={href({ view: id })} aria-current={view === id ? "page" : undefined} className={`rounded-full px-2.5 py-1 ${view === id ? "bg-ink text-paper" : "border border-ink/15 bg-white"}`}>
               {label} {all.filter((item) => inView(item, id)).length}
             </Link>
@@ -141,7 +161,7 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
       <div className="mt-3 grid gap-3 lg:grid-cols-[270px_minmax(0,1fr)]">
         <ul className={`divide-y divide-ink/5 self-start overflow-y-auto rounded-xl border border-ink/10 bg-white lg:sticky lg:top-4 lg:block lg:max-h-[calc(100vh-2rem)] ${selected ? "hidden" : ""}`}>
           {shown.map((item) => {
-            const unread = ready && !item.read_at && !item.done;
+            const unread = ready && !item.read_at && !item.done && !item.spam;
             return (
               <li key={item.id}>
                 <Link
@@ -195,6 +215,11 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
                     </PillToggle>
                   </>
                 ) : null}
+                {spamReady ? (
+                  <PillToggle action={setInquirySpam} fields={{ id: current.id }} on={Boolean(current.spam)} disabled={!canEdit} label={current.spam ? "Not spam" : "Mark as spam"}>
+                    {current.spam ? "Not spam" : "Spam"}
+                  </PillToggle>
+                ) : null}
                 {canEdit ? (
                   <form action={deleteInquiry} className="ml-auto">
                     <input type="hidden" name="id" value={current.id} />
@@ -202,6 +227,7 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
                   </form>
                 ) : null}
               </div>
+              {current.spam ? <p className="mt-2 text-xs text-amber-900">Spam: {current.spam_reason || "marked by the team"}</p> : null}
               <p className="mt-3 whitespace-pre-wrap break-words border-t border-ink/5 pt-3 text-sm leading-relaxed text-ink/85">{current.message}</p>
             </article>
             <SentEmails emails={emails} />

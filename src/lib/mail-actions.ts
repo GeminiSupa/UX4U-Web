@@ -129,6 +129,23 @@ export async function setInquiryFlag(form: FormData) {
   revalidatePath("/dashboard", "layout");
 }
 
+/** Moves a message in or out of spam. The same sender's messages move with it, and future ones follow. */
+export async function setInquirySpam(form: FormData) {
+  const user = await requireArea("inquiries", "edit");
+  const id = String(form.get("id") || "");
+  const spam = form.get("value") === "1";
+  if (!UUID.test(id)) return;
+  const supabase = admin();
+  const { data } = await supabase.from("inquiries").select("name, email").eq("id", id).maybeSingle();
+  if (!data) return;
+  const patch = { spam, spam_reason: spam ? "marked by the team" : "" };
+  const change = supabase.from("inquiries").update(patch);
+  const { error } = await (data.email ? change.eq("email", data.email) : change.eq("id", id));
+  if (error) redirect("/dashboard/inquiries?error=save");
+  await logActivity(user, "inquiries", spam ? "Marked as spam" : "Marked as not spam", String(data.name || ""));
+  revalidatePath("/dashboard", "layout");
+}
+
 /** Called when a message is opened. */
 export async function markInquiryRead(id: string) {
   await requireArea("inquiries", "edit");

@@ -2,7 +2,18 @@
 
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { HR_SIGNATURE, HR_SIGNER, hrEmailHtml, unfilledGap } from "@/lib/email-brand";
+import { unstable_rethrow } from "next/navigation";
 import { sendReply, type ReplyState } from "@/lib/mail-actions";
+
+/** Keeps the draft on screen when the request itself fails, for example after a site update. */
+async function trySend(previous: ReplyState, form: FormData): Promise<ReplyState> {
+  try {
+    return await sendReply(previous, form);
+  } catch (error) {
+    unstable_rethrow(error);
+    return { ok: false, message: "Could not confirm the send. Copy your text, reload the page and check above whether it went out.", at: Date.now() };
+  }
+}
 
 export type ReplyTemplate = { label: string; subject: string; body: string };
 
@@ -33,7 +44,7 @@ export function ReplyBox({
   const [body, setBody] = useState(start.body);
   const [preview, setPreview] = useState(false);
   const [messageId, setMessageId] = useState("");
-  const [state, send, pending] = useActionState<ReplyState, FormData>(sendReply, null);
+  const [state, send, pending] = useActionState<ReplyState, FormData>(trySend, null);
 
   const sending = useRef(false);
 

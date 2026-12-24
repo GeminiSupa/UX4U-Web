@@ -61,7 +61,8 @@ export default function PrivacyPage() {
         <p>
           <strong className="font-medium text-ink">Contact and project inquiries.</strong> Name,
           email, company, service interest, and message content you submit on /contact, plus any
-          follow-up you send by email or WhatsApp.
+          follow-up you send by email or WhatsApp. To stop spam, we also keep a scrambled code made from your
+          IP address, not the address itself.
         </p>
         <p>
           <strong className="font-medium text-ink">Account / desk access.</strong> Session cookies

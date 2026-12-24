@@ -6,6 +6,7 @@ import { useEffect, useId, useState } from "react";
 import { sendInquiry } from "@/lib/actions";
 import { SubmitButton } from "@/components/SubmitButton";
 import { InquiryContactFields } from "@/components/InquiryContactFields";
+import { SpamGuard } from "@/components/SpamGuard";
 
 const STORAGE_KEY = "ux4u-lead-capture";
 /** After someone closes or sends the brief, leave them alone for a week. */
@@ -141,7 +142,8 @@ export function LeadCapture() {
         <p className="mt-3 text-sm leading-relaxed text-ink/70">
           Thirty seconds. We reply from info@ux4u.site with a clear next step — build, search, ads, or automation.
         </p>
-        <form action={sendInquiry} onSubmit={remember} className="mt-5 grid gap-3">
+        <form action={sendInquiry} onSubmit={remember} className="relative mt-5 grid gap-3">
+          <SpamGuard />
           <input type="hidden" name="next" value="/contact?sent=1" />
           <input type="hidden" name="service" value="Concept to launch" />
           <label className="text-sm">

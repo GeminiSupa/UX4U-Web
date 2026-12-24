@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { InquiryContactFields } from "@/components/InquiryContactFields";
+import { SpamGuard } from "@/components/SpamGuard";
 import { JsonLd } from "@/components/JsonLd";
 import { Reveal } from "@/components/Reveal";
 import { ServiceIcon } from "@/components/ServiceIcon";
@@ -221,7 +222,8 @@ export default async function PartnersPage({ searchParams }: { searchParams: Pro
             {query.error ? (
               <p role="alert" className="rounded-xl border border-red-400/40 bg-red-500/10 px-4 py-3 text-sm">Add your name, a valid email or phone number, and a short note.</p>
             ) : null}
-            <form action={sendInquiry} className="grid gap-4">
+            <form action={sendInquiry} className="relative grid gap-4">
+              <SpamGuard />
               <input type="hidden" name="next" value="/partners?sent=1#propose" />
               <input type="hidden" name="service" value="Joint venture" />
               <label className="text-sm">

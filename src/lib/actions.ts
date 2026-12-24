@@ -18,6 +18,7 @@ import { passwordsMatch, sha256Hex } from "./session";
 import { admin } from "./supabase";
 import { pingIndexNow } from "./indexnow";
 import { alertNewInquiry } from "./inbox";
+import { spamCheck } from "./spam";
 import { storeImage } from "./storage";
 import { externalLinks, parseUrls, scrapeWebsite } from "./scrape";
 import type { MapPlace } from "./maps";
@@ -268,6 +269,24 @@ function safeNextPath(raw: string) {
   return raw;
 }
 
+const INQUIRIES_PER_HOUR = 5;
+
+/** Why this message belongs in the Spam tab, or "" when it looks genuine. */
+async function spamReason(form: FormData, row: { name: string; email: string; company: string; message: string }, ipHash: string) {
+  const elapsed = Number(form.get("elapsed") || NaN);
+  const check = spamCheck({ ...row, trap: text(form, "fax_number"), elapsed: Number.isFinite(elapsed) ? elapsed : null });
+  if (check.spam) return check.reason;
+  const inquiries = () => admin().from("inquiries").select("id", { count: "exact", head: true });
+  const hourAgo = new Date(Date.now() - 3600000).toISOString();
+  const [blocked, flood] = await Promise.all([
+    row.email ? inquiries().eq("email", row.email).eq("spam", true) : null,
+    inquiries().eq("ip_hash", ipHash).gte("created_at", hourAgo)
+  ]);
+  if (blocked?.count) return "sender marked as spam before";
+  if ((flood.count || 0) >= INQUIRIES_PER_HOUR) return "too many messages in an hour";
+  return "";
+}
+
 export async function sendInquiry(form: FormData) {
   const next = safeNextPath(text(form, "next") || "/contact?sent=1");
   const fail = next.includes("?") ? `${next.split("?")[0]}?error=1` : "/contact?error=1";
@@ -291,7 +310,13 @@ export async function sendInquiry(form: FormData) {
     redirect(fail);
   }
   const supabase = admin();
-  let { error } = await supabase.from("inquiries").insert(row);
+  const ipHash = await clientIpHash();
+  const reason = await spamReason(form, row, ipHash).catch(() => "");
+  let { error } = await supabase.from("inquiries").insert({ ...row, ip_hash: ipHash, spam: Boolean(reason), spam_reason: reason });
+  // The sender sees the usual thank-you, so spammers learn nothing. Nobody on the team is alerted.
+  const held = Boolean(reason) && !error;
+  // Until supabase/inbox.sql has been run again there are no spam columns.
+  if (error) ({ error } = await supabase.from("inquiries").insert(row));
   // Keeps submissions working until an existing database runs the phone-column migration.
   if (error) {
     const { phone, ...legacyRow } = row;
@@ -299,7 +324,7 @@ export async function sendInquiry(form: FormData) {
     ({ error } = await supabase.from("inquiries").insert({ ...legacyRow, message: legacyMessage }));
   }
   if (error) redirect(fail);
-  alertNewInquiry(row);
+  if (!held) alertNewInquiry(row);
   redirect(next.includes("sent=") ? next : next.includes("?") ? `${next}&sent=1` : `${next}?sent=1`);
 }
 
@@ -311,6 +336,20 @@ export async function deleteInquiry(form: FormData) {
   if (error) redirect("/dashboard/inquiries?error=delete");
   await admin().from("email_messages").delete().eq("kind", "inquiry").eq("ref_id", id);
   await logActivity(user, "inquiries", "Deleted an inquiry", String(data?.name || ""));
+  await touch(["/dashboard/inquiries"]);
+  redirect("/dashboard/inquiries?deleted=1");
+}
+
+/** Empties the Spam tab. */
+export async function deleteSpam() {
+  const user = await requireArea("inquiries", "edit");
+  const { data, error } = await admin().from("inquiries").delete().eq("spam", true).select("id");
+  if (error) redirect("/dashboard/inquiries?error=delete");
+  const ids = (data || []).map((row) => String(row.id));
+  for (let index = 0; index < ids.length; index += 100) {
+    await admin().from("email_messages").delete().eq("kind", "inquiry").in("ref_id", ids.slice(index, index + 100));
+  }
+  await logActivity(user, "inquiries", "Emptied spam", `${ids.length} messages`);
   await touch(["/dashboard/inquiries"]);
   redirect("/dashboard/inquiries?deleted=1");
 }

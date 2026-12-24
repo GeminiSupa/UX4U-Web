@@ -2,6 +2,7 @@ import Link from "next/link";
 import { SiteChrome } from "@/components/SiteChrome";
 import { SubmitButton } from "@/components/SubmitButton";
 import { InquiryContactFields } from "@/components/InquiryContactFields";
+import { SpamGuard } from "@/components/SpamGuard";
 import { WhatsAppLink } from "@/components/WhatsAppButton";
 import { sendInquiry } from "@/lib/actions";
 import { pageMeta } from "@/lib/seo";
@@ -100,7 +101,8 @@ export default async function ContactPage({
               {RESPONSE_TIME ? ` ${RESPONSE_TIME}` : ""}
             </p>
           ) : (
-            <form action={sendInquiry} className="grid gap-4">
+            <form action={sendInquiry} className="relative grid gap-4">
+              <SpamGuard />
               {query.error ? (
                 <p className="border border-red-900/20 bg-red-50 px-3 py-2 text-sm">
                   Add your name, a valid email or phone number, and a short note. If it still fails, email info@ux4u.site.

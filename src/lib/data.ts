@@ -234,6 +234,8 @@ export type Inquiry = {
   starred?: boolean;
   done?: boolean;
   replied_at?: string | null;
+  spam?: boolean;
+  spam_reason?: string;
 };
 
 export type Lead = {

@@ -47,10 +47,11 @@ async function matcher(headers: Header[]) {
   const threads = new Map<string, { kind: Match["kind"]; refId: string }>();
   for (const emails of chunks([...new Set(headers.map((item) => item.from))])) {
     for (const [table, kind] of [["inquiries", "inquiry"], ["job_applications", "application"]] as const) {
-      const { data, error } = await supabase.from(table).select("id, name, email, created_at").in("email", emails);
+      const { data, error } = await supabase.from(table).select("*").in("email", emails);
       // Careers may not be set up; inquiries always are.
       if (error && kind === "inquiry") throw new Error("database");
       for (const row of data || []) {
+        if (row.spam) continue;
         people.push({ kind, id: String(row.id), name: String(row.name), email: String(row.email).toLowerCase(), created: Date.parse(String(row.created_at)) });
       }
     }

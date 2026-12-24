@@ -60,11 +60,11 @@ export async function sentEmails(kind: MailKind, refId: string): Promise<SentEma
 
 export async function unreadInquiries() {
   try {
-    const { count, error } = await admin()
-      .from("inquiries")
-      .select("id", { count: "exact", head: true })
-      .is("read_at", null)
-      .eq("done", false);
+    const unread = () => admin().from("inquiries").select("id", { count: "exact", head: true }).is("read_at", null).eq("done", false);
+    const clean = await unread().eq("spam", false);
+    if (!clean.error) return clean.count || 0;
+    // Databases without the spam column yet.
+    const { count, error } = await unread();
     return error ? 0 : count || 0;
   } catch {
     return 0;

@@ -55,3 +55,11 @@ create table if not exists mail_sync (
 );
 insert into mail_sync (id) values (1) on conflict (id) do nothing;
 alter table mail_sync enable row level security;
+
+-- Scam and bot messages from the contact forms are kept apart instead of deleted.
+alter table inquiries add column if not exists spam boolean not null default false;
+alter table inquiries add column if not exists spam_reason text not null default '';
+-- Salted hash of the sender's connection, used only to stop floods.
+alter table inquiries add column if not exists ip_hash text not null default '';
+create index if not exists inquiries_ip_idx on inquiries (ip_hash, created_at desc) where ip_hash <> '';
+create index if not exists inquiries_email_idx on inquiries (email) where email <> '';
