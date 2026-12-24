@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { AREAS, levelOf, type StaffUser } from "@/lib/access";
 import { INVITE_FLASH, listUsers, recentActivity, requireOwner, usersReady } from "@/lib/auth";
-import { deleteUser, inviteUser, reissueInvite, signOutEverywhere, updateUser } from "@/lib/user-actions";
+import { deleteUser, inviteUser, reissueInvite, signOutEverywhere, updateEmail, updateUser } from "@/lib/user-actions";
 import { control } from "@/lib/ui";
 import { AccessGrid } from "@/components/AccessGrid";
 import { CopyButton } from "@/components/CopyButton";
@@ -14,6 +14,7 @@ export const dynamic = "force-dynamic";
 const errors: Record<string, string> = {
   setup: "Run supabase/users.sql in the Supabase SQL editor first, then add people.",
   fields: "Add a name and a valid email address.",
+  email: "Enter a valid email address.",
   taken: "Someone already uses that email address.",
   save: "Could not save that change. Try again.",
   missing: "That person no longer exists.",
@@ -74,7 +75,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         </p>
       ) : null}
       {query.error ? <p className="mt-4 text-sm text-red-800">{errors[query.error] || "Something went wrong."}</p> : null}
-      {query.saved ? <p className="mt-4 text-sm text-moss">Saved.</p> : null}
+      {query.saved ? <p className="mt-4 text-sm text-moss">{query.saved === "email" ? "Email changed. Use the new address to sign in, with the same password." : "Saved."}</p> : null}
 
       {flash ? (
         <div className="mt-6 rounded-xl border border-moss/30 bg-moss/5 p-4">
@@ -129,6 +130,14 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
               <span className="flex-1"><Summary user={user} /></span>
               <span className="text-xs text-ink/50">Last sign-in: {when(user.lastLoginAt)}</span>
             </summary>
+            <form action={updateEmail} className="mt-4 border-b border-ink/5 pb-4">
+              <input type="hidden" name="id" value={user.id} />
+              <div className="flex flex-wrap items-end gap-2">
+                <label className="min-w-0 flex-1 text-sm md:max-w-sm">Email<input className={control} name="email" type="email" defaultValue={user.email} required maxLength={200} autoComplete="off" /></label>
+                <SubmitButton label="Save email" pendingLabel="Saving" />
+              </div>
+              <p className="mt-1.5 text-xs text-ink/55">Used to sign in and for alerts. The password stays the same.</p>
+            </form>
             <form action={updateUser} className="mt-4 grid gap-4">
               <input type="hidden" name="id" value={user.id} />
               <div className="grid gap-3 md:grid-cols-3">

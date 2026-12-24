@@ -13,6 +13,7 @@ import {
   startSession,
   usersReady
 } from "./auth";
+import { isEmailAddress } from "./email";
 import { sha256Hex } from "./session";
 import { admin } from "./supabase";
 
@@ -117,6 +118,22 @@ export async function updateUser(form: FormData) {
   if (error) back("error=save");
   await logActivity(actor, "users", "Changed access", `${target!.name}: ${role}${active ? "" : ", deactivated"}`);
   back("saved=1");
+}
+
+/** Changes where a person's alerts go and the address they sign in with. Their password stays the same. */
+export async function updateEmail(form: FormData) {
+  const actor = await requireOwner();
+  const target = await getUserById(text(form, "id"));
+  if (!target) back("error=missing");
+  const email = text(form, "email").toLowerCase();
+  if (!isEmailAddress(email)) back("error=email");
+  if (email === target!.email) back("saved=1");
+  // Sign-in ignores upper and lower case, so two addresses that differ only in case must not coexist.
+  if ((await listUsers()).some((user) => user.id !== target!.id && user.email.toLowerCase() === email)) back("error=taken");
+  const { error } = await admin().from("admins").update({ email }).eq("id", target!.id);
+  if (error) back(error.code === "23505" ? "error=taken" : "error=save");
+  await logActivity(actor, "users", "Changed an email address", `${target!.name || target!.email}: ${target!.email} to ${email}`);
+  back("saved=email");
 }
 
 export async function reissueInvite(form: FormData) {
