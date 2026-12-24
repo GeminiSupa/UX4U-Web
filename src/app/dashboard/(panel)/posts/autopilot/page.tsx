@@ -6,6 +6,7 @@ import { markLeadConsent, runAutomationNow, saveAutomationSettings, sendDraft } 
 import { aiConfigured } from "@/lib/ai";
 import { emailConfigured } from "@/lib/email";
 import { mapCategories } from "@/lib/maps";
+import { deskTime } from "@/lib/time";
 import { SubmitButton } from "@/components/SubmitButton";
 import { control } from "@/lib/ui";
 
@@ -13,7 +14,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 function when(value: string | null | undefined) {
-  return value ? new Date(value).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "Never";
+  return deskTime(value, "Never");
 }
 
 export default async function AutopilotPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -27,7 +28,7 @@ export default async function AutopilotPage({ searchParams }: { searchParams: Pr
   if (!dashboard.ready || !settings) {
     return (
       <div className="max-w-3xl">
-        <h1 className="font-serif text-4xl">Growth Autopilot</h1>
+        <h1 className="font-serif text-2xl">Growth Autopilot</h1>
         <div className="mt-6 rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-950">
           <h2 className="font-medium">One database step is required</h2>
           <p className="mt-2">Run <code>supabase/autopilot.sql</code> in the Supabase SQL editor, then reload this page. It creates the settings, run history, outreach drafts, consent and suppression tables.</p>
@@ -41,7 +42,7 @@ export default async function AutopilotPage({ searchParams }: { searchParams: Pr
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <Link href="/dashboard/posts" className="text-xs text-ink/55">← Journal</Link>
-          <h1 className="mt-2 font-serif text-4xl">Growth Autopilot</h1>
+          <h1 className="mt-2 font-serif text-2xl">Growth Autopilot</h1>
           <p className="mt-2 max-w-2xl text-sm text-ink/65">Researches and drafts useful articles, creates cover art, applies SEO, finds public business listings, and prepares personalised outreach drafts.</p>
         </div>
         {canEdit ? (
@@ -54,7 +55,7 @@ export default async function AutopilotPage({ searchParams }: { searchParams: Pr
       <div className="mt-5 grid gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-ink/10 bg-white p-4"><p className="text-xs text-ink/50">Schedule</p><p className="mt-1 font-medium">{settings.enabled ? `Every ${settings.frequency_days} day${settings.frequency_days === 1 ? "" : "s"}` : "Paused"}</p></div>
         <div className="rounded-xl border border-ink/10 bg-white p-4"><p className="text-xs text-ink/50">AI</p><p className="mt-1 font-medium">{aiConfigured() ? "Connected" : "KIE_API_KEY missing"}</p></div>
-        <div className="rounded-xl border border-ink/10 bg-white p-4"><p className="text-xs text-ink/50">Email</p><p className="mt-1 font-medium">{emailConfigured() ? "Connected; consent gate active" : "Resend not configured"}</p></div>
+        <div className="rounded-xl border border-ink/10 bg-white p-4"><p className="text-xs text-ink/50">Email</p><p className="mt-1 font-medium">{emailConfigured() ? "Connected; consent gate active" : "Not connected"}</p></div>
       </div>
 
       {query.saved ? <p className="mt-4 text-sm text-moss">Automation settings saved.</p> : null}
@@ -67,7 +68,7 @@ export default async function AutopilotPage({ searchParams }: { searchParams: Pr
         <fieldset disabled={!canEdit} className="space-y-6">
           <section className="rounded-2xl border border-ink/10 bg-white p-5">
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <div><h2 className="font-serif text-2xl">Master schedule</h2><p className="mt-1 text-sm text-ink/60">The existing daily cron checks this schedule and skips runs that are not due.</p></div>
+              <div><h2 className="font-serif text-lg">Master schedule</h2><p className="mt-1 text-sm text-ink/60">The existing daily cron checks this schedule and skips runs that are not due.</p></div>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="enabled" defaultChecked={settings.enabled} /> Enable scheduled runs</label>
             </div>
             <label className="mt-4 block max-w-xs text-sm">Run every
@@ -78,7 +79,7 @@ export default async function AutopilotPage({ searchParams }: { searchParams: Pr
           </section>
 
           <section className="rounded-2xl border border-ink/10 bg-white p-5">
-            <div className="flex flex-wrap items-center justify-between gap-4"><div><h2 className="font-serif text-2xl">AI publishing</h2><p className="mt-1 text-sm text-ink/60">Web research, cited article, metadata, FAQs, internal links and optional generated art.</p></div><label className="flex items-center gap-2 text-sm"><input type="checkbox" name="blog_enabled" defaultChecked={settings.blog_enabled} /> Create an article each run</label></div>
+            <div className="flex flex-wrap items-center justify-between gap-4"><div><h2 className="font-serif text-lg">AI publishing</h2><p className="mt-1 text-sm text-ink/60">Web research, cited article, metadata, FAQs, internal links and optional generated art.</p></div><label className="flex items-center gap-2 text-sm"><input type="checkbox" name="blog_enabled" defaultChecked={settings.blog_enabled} /> Create an article each run</label></div>
             <div className="mt-4 grid gap-4 md:grid-cols-2">
               <label className="text-sm">Editorial topics<textarea name="topics" rows={4} className={control} defaultValue={settings.topics} /></label>
               <label className="text-sm">Audience<textarea name="audience" rows={4} className={control} defaultValue={settings.audience} /></label>
@@ -93,7 +94,7 @@ export default async function AutopilotPage({ searchParams }: { searchParams: Pr
           </section>
 
           <section className="rounded-2xl border border-ink/10 bg-white p-5">
-            <div className="flex flex-wrap items-center justify-between gap-4"><div><h2 className="font-serif text-2xl">Prospect discovery</h2><p className="mt-1 text-sm text-ink/60">Finds public OpenStreetMap listings, reads their public websites, deduplicates them and adds new rows to Leads.</p></div><label className="flex items-center gap-2 text-sm"><input type="checkbox" name="prospecting_enabled" defaultChecked={settings.prospecting_enabled} /> Find prospects each run</label></div>
+            <div className="flex flex-wrap items-center justify-between gap-4"><div><h2 className="font-serif text-lg">Prospect discovery</h2><p className="mt-1 text-sm text-ink/60">Finds public OpenStreetMap listings, reads their public websites, deduplicates them and adds new rows to Leads.</p></div><label className="flex items-center gap-2 text-sm"><input type="checkbox" name="prospecting_enabled" defaultChecked={settings.prospecting_enabled} /> Find prospects each run</label></div>
             <div className="mt-4 grid gap-4 md:grid-cols-3">
               <label className="text-sm">Category<select name="lead_category" className={control} defaultValue={settings.lead_category}>{mapCategories.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
               <label className="text-sm">City<input name="lead_city" className={control} defaultValue={settings.lead_city} /></label>
@@ -102,7 +103,7 @@ export default async function AutopilotPage({ searchParams }: { searchParams: Pr
           </section>
 
           <section className="rounded-2xl border border-ink/10 bg-white p-5">
-            <div className="flex flex-wrap items-center justify-between gap-4"><div><h2 className="font-serif text-2xl">Outreach drafts</h2><p className="mt-1 text-sm text-ink/60">Writes factual, personalised drafts when a discovered website publishes an email address.</p></div><label className="flex items-center gap-2 text-sm"><input type="checkbox" name="outreach_enabled" defaultChecked={settings.outreach_enabled} /> Prepare email drafts</label></div>
+            <div className="flex flex-wrap items-center justify-between gap-4"><div><h2 className="font-serif text-lg">Outreach drafts</h2><p className="mt-1 text-sm text-ink/60">Writes factual, personalised drafts when a discovered website publishes an email address.</p></div><label className="flex items-center gap-2 text-sm"><input type="checkbox" name="outreach_enabled" defaultChecked={settings.outreach_enabled} /> Prepare email drafts</label></div>
             <div className="mt-4 grid gap-4 md:grid-cols-2">
               <label className="text-sm">Subject guidance<input name="outreach_subject" className={control} defaultValue={settings.outreach_subject} /></label>
               <label className="text-sm">Valid business postal address<input name="physical_address" className={control} defaultValue={settings.physical_address} placeholder="Required before marketing sends" /></label>
@@ -115,7 +116,7 @@ export default async function AutopilotPage({ searchParams }: { searchParams: Pr
       </form>
 
       <section className="mt-8">
-        <h2 className="font-serif text-2xl">Email draft queue</h2>
+        <h2 className="font-serif text-lg">Email draft queue</h2>
         <div className="mt-3 space-y-3">
           {dashboard.drafts.map((draft) => {
             const lead = Array.isArray(draft.leads) ? draft.leads[0] : draft.leads;
@@ -141,7 +142,7 @@ export default async function AutopilotPage({ searchParams }: { searchParams: Pr
       </section>
 
       <section className="mt-8">
-        <h2 className="font-serif text-2xl">Run history</h2>
+        <h2 className="font-serif text-lg">Run history</h2>
         <div className="mt-3 overflow-x-auto rounded-xl border border-ink/10 bg-white">
           <table className="w-full min-w-[640px] text-left text-sm"><thead className="border-b border-ink/10 text-xs uppercase tracking-wide text-ink/45"><tr><th className="p-3">Started</th><th className="p-3">Trigger</th><th className="p-3">Status</th><th className="p-3">Result</th></tr></thead><tbody>{dashboard.runs.map((run) => <tr key={run.id} className="border-b border-ink/5 align-top"><td className="p-3">{when(run.started_at)}</td><td className="p-3">{run.trigger}</td><td className="p-3">{run.status}</td><td className="p-3 text-xs text-ink/60">{run.error || JSON.stringify(run.summary)}</td></tr>)}</tbody></table>
         </div>

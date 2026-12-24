@@ -2,6 +2,7 @@ import { can } from "@/lib/access";
 import { aiConfigured } from "@/lib/ai";
 import { listUsers } from "@/lib/auth";
 import { runTaskReminders, runWeeklyUpdateReminders } from "@/lib/reminders";
+import { checkMailbox } from "@/lib/mailbox";
 import { getPosts } from "@/lib/data";
 import { pingIndexNow } from "@/lib/indexnow";
 import { notify } from "@/lib/team";
@@ -30,6 +31,9 @@ export async function GET(request: Request) {
   } catch (error) {
     result.weekly = { error: error instanceof Error ? error.message : "failed" };
   }
+
+  // Customers' answers, for days when nobody opens the inbox.
+  result.mailbox = await checkMailbox(60);
 
   // Scheduled posts that went live since yesterday's run: tell IndexNow engines about them.
   try {

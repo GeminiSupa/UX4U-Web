@@ -5,14 +5,13 @@ import { requireArea } from "@/lib/auth";
 import { blocksFromBody, cleanBlocks } from "@/lib/blocks";
 import { getPosts, isLive } from "@/lib/data";
 import { scorePost } from "@/lib/seo-score";
+import { ConfirmSubmit } from "@/components/careers/ConfirmSubmit";
+import { SwitchForm } from "@/components/ToggleForm";
+import { setPublished } from "@/lib/toggle-actions";
+import { deskTime as when } from "@/lib/time";
 import { ViewOnly } from "@/components/ViewOnly";
 
 export const dynamic = "force-dynamic";
-
-function when(value: string | null | undefined) {
-  if (!value) return "";
-  return new Date(value).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
-}
 
 function Pill({ value }: { value: number }) {
   const tone = value >= 80 ? "bg-moss/10 text-moss" : value >= 50 ? "bg-amber-50 text-amber-900" : "bg-red-50 text-red-800";
@@ -50,20 +49,20 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
     <div className="max-w-6xl">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-serif text-4xl">Journal</h1>
+          <h1 className="font-serif text-2xl">Journal</h1>
           <p className="mt-2 text-sm text-ink/65">Write, schedule and score posts for search and AI answers.</p>
         </div>
         {canEdit ? (
           <div className="flex gap-2">
-            <Link href="/dashboard/posts/autopilot" className="rounded-full border border-ink/15 px-5 py-3 text-sm">✦ Growth Autopilot</Link>
-            <Link href="/dashboard/posts/new" className="rounded-full bg-ink px-5 py-3 text-sm text-paper">+ New post</Link>
+            <Link href="/dashboard/posts/autopilot" className="rounded-full border border-ink/15 px-3 py-1.5 text-sm">✦ Growth Autopilot</Link>
+            <Link href="/dashboard/posts/new" className="rounded-full bg-ink px-3 py-1.5 text-sm text-paper">+ New post</Link>
           </div>
         ) : null}
       </div>
       <ViewOnly show={!canEdit} />
       {query.error ? <p className="mt-4 text-sm text-red-800">Could not complete that change.</p> : null}
 
-      <nav className="mt-6 flex flex-wrap gap-2 text-sm">
+      <nav className="mt-3 flex flex-wrap gap-2 text-sm">
         {[["", `All ${all.length}`], ["live", `Live ${counts.live}`], ["scheduled", `Scheduled ${counts.scheduled}`], ["draft", `Drafts ${counts.draft}`]].map(([value, label]) => (
           <Link
             key={value || "all"}
@@ -99,9 +98,18 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
                   <span className="block text-xs text-ink/50">/blog/{post.slug} · {score.words} words{post.author_name ? ` · ${post.author_name}` : ""}</span>
                 </td>
                 <td className="px-4 py-3">
-                  <span className={`rounded-full px-2 py-0.5 text-xs ${status === "live" ? "bg-moss/10 text-moss" : status === "scheduled" ? "bg-amber-50 text-amber-900" : "bg-ink/5"}`}>
-                    {status === "scheduled" ? `Scheduled ${when(post.publish_at)}` : status === "live" ? "Live" : "Draft"}
-                  </span>
+                  {status === "scheduled" ? (
+                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-900">Scheduled {when(post.publish_at)}</span>
+                  ) : (
+                    <SwitchForm
+                      action={setPublished}
+                      fields={{ kind: "posts", id: post.id }}
+                      on={status === "live"}
+                      disabled={!canEdit || post.id.startsWith("seed-")}
+                      label={`${post.title}: show on the site`}
+                      text={status === "live" ? "Live" : "Draft"}
+                    />
+                  )}
                 </td>
                 <td className="px-4 py-3"><Pill value={score.seo} /></td>
                 <td className="px-4 py-3"><Pill value={score.ai} /></td>
@@ -111,7 +119,7 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
                   {canEdit ? (
                     <form action={deletePost} className="inline">
                       <input type="hidden" name="id" value={post.id} />
-                      <button type="submit" className="text-red-800">Delete</button>
+                      <ConfirmSubmit label="Delete" question={`Delete "${post.title}"? This cannot be undone. To take it off the site, switch it to Draft.`} className="text-red-800 hover:underline" />
                     </form>
                   ) : null}
                 </td>

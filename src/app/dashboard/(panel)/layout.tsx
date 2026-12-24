@@ -1,6 +1,7 @@
 import { Desk, type DeskLink } from "@/components/Desk";
 import { can, visibleAreas } from "@/lib/access";
 import { requireUser } from "@/lib/auth";
+import { unreadInquiries } from "@/lib/inbox";
 import { runningEntry, unreadCount } from "@/lib/team";
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
@@ -22,9 +23,13 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     }
   }
   if (user.role === "owner") links.push({ href: "/dashboard/users", label: "People & access" });
-  const [unread, running] = user.bootstrap
-    ? [0, null]
-    : await Promise.all([unreadCount(user.id), can(user, "tasks", "view") ? runningEntry(user.id) : Promise.resolve(null)]);
+  const [unread, running, inquiries] = await Promise.all([
+    user.bootstrap ? 0 : unreadCount(user.id),
+    !user.bootstrap && can(user, "tasks", "view") ? runningEntry(user.id) : null,
+    can(user, "inquiries", "view") ? unreadInquiries() : 0
+  ]);
+  const inbox = links.find((link) => link.href === "/dashboard/inquiries");
+  if (inbox) inbox.badge = inquiries;
   return (
     <Desk
       links={links}

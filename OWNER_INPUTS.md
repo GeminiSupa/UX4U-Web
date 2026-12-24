@@ -16,7 +16,7 @@
 | 12 | Run `supabase/users.sql`, then `supabase/growth.sql` in the Supabase SQL editor | Needed for people & access, editor, analytics, tasks, chat, trends |
 | 13 | Vercel env: `KIE_API_KEY`, optional `KIE_MODEL` | Needed for AI writer and trend watch |
 | 14 | Vercel env: `CRON_SECRET` (long random string) | Needed for daily reminders and the Monday trend report |
-| 15 | Vercel env: `RESEND_API_KEY`, `RESEND_FROM` (verified domain), `APP_URL` | Optional; without them reminders are in-app only |
+| 15 | Vercel env: `SMTP_USER` (`info@ux4u.site`) and `SMTP_PASS` (that mailbox's password), then redeploy. Or `RESEND_API_KEY` + `RESEND_FROM` on a domain verified in Resend. Optional: `APP_URL` | Needed to reply from the dashboard and for email alerts; without them alerts are in-app only |
 | 16 | Update the Privacy page to mention first-party analytics (paths, referrer, device, country; no IPs) | Recommended before collecting visits |
 | 17 | Run `supabase/workspace.sql` in the Supabase SQL editor (after growth.sql) | Needed for projects, task steps, review/approval, points and weekly updates |
 | 18 | Run `supabase/feed.sql` in the Supabase SQL editor (after workspace.sql) | Needed for the team feed and phone notifications |
@@ -24,3 +24,4 @@
 | 20 | Run `supabase/careers.sql` in the Supabase SQL editor (after storage.sql) | Needed for the careers page, job posts and CV uploads (private `cvs` bucket) |
 | 21 | Check the "Why UX4U" points and hiring steps on `/careers` (`src/app/careers/page.tsx`) | Keep them true; edit before posting the first job |
 | 22 | Update the Privacy page to cover job applications (CVs kept up to 12 months, deletion on request) | Recommended before collecting CVs |
+| 23 | Run `supabase/inbox.sql` in the Supabase SQL editor (after users.sql) | Needed for read, star and done on inquiries, to keep sent replies, and to show customers' answers from the mailbox |

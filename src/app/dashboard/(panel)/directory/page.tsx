@@ -19,7 +19,7 @@ function Stat({ label, count, total }: { label: string; count: number; total: nu
   return (
     <div className="border border-ink/10 bg-white p-4">
       <p className="text-xs uppercase tracking-[0.14em] text-ink/45">{label}</p>
-      <p className="mt-2 font-serif text-3xl">{share(count, total)}</p>
+      <p className="mt-1 font-serif text-2xl">{share(count, total)}</p>
       <p className="mt-1 text-sm text-ink/60">{count} of {total}</p>
     </div>
   );
@@ -56,7 +56,7 @@ export default async function DirectoryPage({
 
   return (
     <div>
-      <h1 className="font-serif text-4xl">Directory</h1>
+      <h1 className="font-serif text-2xl">Directory</h1>
       <p className="mt-2 max-w-2xl text-sm text-ink/65">
         A city list from the public map, in the same shape as a business database: name, address, phone, email, and website.
         Save the rows you want and they land in Leads.
@@ -97,7 +97,7 @@ export default async function DirectoryPage({
         <>
           <div className="mt-8">
             <p className="text-xs uppercase tracking-[0.16em] text-moss">{category}</p>
-            <h2 className="mt-2 font-serif text-3xl sm:text-4xl">{category} in {label}</h2>
+            <h2 className="mt-2 font-serif text-xl">{category} in {label}</h2>
             <p className="mt-3 max-w-2xl text-sm text-ink/70">
               {rows.length} listings from the public map. {note} Emails appear only when the business published one. This is not a purchased contact database.
             </p>

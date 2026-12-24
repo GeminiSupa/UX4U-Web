@@ -36,7 +36,7 @@ function Tile({ label, value, now, before, hint }: { label: string; value: strin
   return (
     <div className="rounded-xl border border-ink/10 bg-white p-4">
       <p className="text-xs uppercase tracking-[0.14em] text-ink/45">{label}</p>
-      <p className="mt-2 font-serif text-4xl">{value}</p>
+      <p className="mt-1 font-serif text-2xl">{value}</p>
       <div className="mt-1"><Delta now={now} before={before} /></div>
       {hint ? <p className="mt-1 text-xs text-ink/45">{hint}</p> : null}
     </div>
@@ -142,7 +142,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
     <div className="max-w-6xl">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-serif text-4xl">Analytics</h1>
+          <h1 className="font-serif text-2xl">Analytics</h1>
           <p className="mt-2 max-w-2xl text-sm text-ink/65">
             Your own visitor data, collected only from people who allow analytics. No IP addresses or cross-site cookies are stored.
           </p>

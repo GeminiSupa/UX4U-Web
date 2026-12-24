@@ -1,5 +1,7 @@
 "use server";
 
+import { HR_FROM_NAME, hrEmailHtml, hrEmailText } from "./email-brand";
+import { hrTemplates } from "./hr-templates";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -317,21 +319,13 @@ export async function applyForJob(_previous: ApplyState, form: FormData): Promis
         await sendEmail({ to: COMPANY_EMAIL, subject: `New application: ${input.name}`, text: `${input.name} applied for ${roleName}.\n\n${SITE_URL}${link}` });
       }
       if (emailConfigured()) {
+        const received = hrTemplates({ name: input.name, jobTitle: job?.title || "" })[0];
         await sendEmail({
           to: input.email,
-          subject: `We received your application${job ? ` for ${job.title}` : ""}`,
-          text: [
-            `Hi ${input.name.split(" ")[0]},`,
-            "",
-            `Thanks for applying for ${roleName}. Your CV reached us and a real person will read it.`,
-            "",
-            "If your experience fits, we will contact you by email or WhatsApp to arrange a short call. Because we read every application, this can take up to two weeks.",
-            "",
-            `You can see other open roles at ${SITE_URL}/careers.`,
-            "",
-            "UX4U hiring team",
-            COMPANY_EMAIL
-          ].join("\n")
+          subject: received.subject,
+          text: hrEmailText(received.body),
+          html: hrEmailHtml(received.body),
+          fromName: HR_FROM_NAME
         });
       }
     } catch {
@@ -366,7 +360,7 @@ export async function updateApplication(form: FormData) {
   await logActivity(user, "careers", what, String(data?.name || ""));
   revalidatePath("/dashboard/careers");
   revalidatePath(back);
-  redirect(`${back}?saved=1`);
+  redirect(`${back}?saved=${status ? "stage" : "1"}`);
 }
 
 export async function deleteApplication(form: FormData) {
@@ -378,6 +372,8 @@ export async function deleteApplication(form: FormData) {
   if (data.cv_path) await supabase.storage.from("cvs").remove([String(data.cv_path)]);
   const { error } = await supabase.from("job_applications").delete().eq("id", id);
   if (error) redirect(`/dashboard/careers/applicants/${id}?error=1`);
+  // Emails to the applicant are personal data too.
+  await supabase.from("email_messages").delete().eq("kind", "application").eq("ref_id", id);
   await logActivity(user, "careers", "Deleted an application and its CV", String(data.name || ""));
   revalidatePath("/dashboard/careers");
   redirect("/dashboard/careers/applicants?deleted=1");

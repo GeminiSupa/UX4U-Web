@@ -4,7 +4,7 @@ import { notify } from "./team";
 
 /**
  * Daily reminders: tasks due in the next 24 hours or already overdue (not done) notify their assignee
- * in the app and by email when Resend is configured. One reminder per task per day.
+ * in the app and by email when email is connected. One reminder per task per day.
  */
 export async function runTaskReminders(now = new Date()) {
   const supabase = admin();

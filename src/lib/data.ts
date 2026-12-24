@@ -148,20 +148,26 @@ export async function ensureSeed() {
   const settings = await supabase.from("site_settings").select("seeded").eq("id", 1).maybeSingle();
   if (settings.error) return false;
   if (settings.data?.seeded) return true;
+  // Claim the job first: two page loads at once must not both fill the tables.
+  const claim = settings.data
+    ? await supabase.from("site_settings").update({ seeded: true }).eq("id", 1).eq("seeded", false).select("id")
+    : await supabase.from("site_settings").insert({ id: 1, seeded: true }).select("id");
+  if (claim.error || !claim.data?.length) return false;
 
   const withoutId = <T extends { id: string }>(rows: T[]) => rows.map(({ id: _id, ...row }) => row);
   const projectRows = seedProjects.map(
     ({ id: _id, slug: _slug, image_alt: _alt, challenge: _c, result: _r, quote: _q, scope: _s, operations: _o, ...row }) => row
   );
   const problems = await Promise.all([
-    fillIfEmpty("team_members", withoutId(seedTeam)),
+    // profile_url is not a database column.
+    fillIfEmpty("team_members", seedTeam.map(({ id: _id, profile_url: _profile, ...row }) => row)),
     fillIfEmpty("projects", projectRows),
     fillIfEmpty("offers", withoutId(seedOffers)),
     fillIfEmpty("posts", withoutId(seedPosts))
   ]);
-  if (problems.some(Boolean)) return false;
-  await supabase.from("site_settings").upsert({ id: 1, seeded: true });
-  return true;
+  if (!problems.some(Boolean)) return true;
+  await supabase.from("site_settings").update({ seeded: false }).eq("id", 1);
+  return false;
 }
 
 export async function getTeam(publishedOnly = true) {
@@ -223,6 +229,11 @@ export type Inquiry = {
   service: string;
   message: string;
   created_at: string;
+  /** Desk switches (supabase/inbox.sql); missing until it has run. */
+  read_at?: string | null;
+  starred?: boolean;
+  done?: boolean;
+  replied_at?: string | null;
 };
 
 export type Lead = {
@@ -242,10 +253,14 @@ export type Lead = {
   created_at: string;
 };
 
-export async function getInquiries(): Promise<Inquiry[]> {
-  const { data, error } = await admin().from("inquiries").select("*").order("created_at", { ascending: false }).limit(200);
-  if (error || !data) return [];
-  return data as Inquiry[];
+/** Exact row count; the lists themselves are capped. */
+export async function countRows(table: "leads" | "inquiries") {
+  try {
+    const { count } = await admin().from(table).select("id", { count: "exact", head: true });
+    return count || 0;
+  } catch {
+    return 0;
+  }
 }
 
 export async function getLeads(): Promise<Lead[]> {

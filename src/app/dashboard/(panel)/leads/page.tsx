@@ -4,6 +4,9 @@ import { ViewOnly } from "@/components/ViewOnly";
 import Link from "next/link";
 import { collectLeads, deleteLead, saveMapLeads, updateLead } from "@/lib/actions";
 import { control } from "@/lib/ui";
+import { ConfirmSubmit } from "@/components/careers/ConfirmSubmit";
+import { SwitchForm } from "@/components/ToggleForm";
+import { setLeadContacted } from "@/lib/toggle-actions";
 import { SubmitButton } from "@/components/SubmitButton";
 import { getLeads, type Lead } from "@/lib/data";
 import { ContactLinks } from "@/components/ContactLinks";
@@ -84,7 +87,7 @@ export default async function LeadsPage({
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-serif text-4xl">Leads</h1>
+          <h1 className="font-serif text-2xl">Leads</h1>
           <p className="mt-2 max-w-xl text-sm text-ink/65">
             Search a city or your current location, save the rows you want, then email the ones that published an address. This list is the lead record.
           </p>
@@ -99,14 +102,14 @@ export default async function LeadsPage({
       {mapError ? <p className="mt-4 text-sm text-red-800">{mapError}</p> : null}
       {mapNote ? <p className="mt-4 text-sm text-ink/70">{mapNote}</p> : null}
 
-      <form id="map-search" method="get" className="mt-6 grid gap-3 border border-ink/10 bg-white p-4">
+      <form id="map-search" method="get" className="mt-3 grid gap-2 rounded-xl border border-ink/10 bg-white p-3">
         {nearMe ? (
           <>
             <input type="hidden" name="lat" value={lat} />
             <input type="hidden" name="lon" value={lon} />
           </>
         ) : null}
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-5">
           <label className="text-sm">
             Category
             <select className={control} name="what" defaultValue={what}>
@@ -213,7 +216,7 @@ export default async function LeadsPage({
       ) : null}
 
       {canEdit ? (
-      <details className="mt-6 border border-ink/10 bg-white p-4">
+      <details className="mt-3 rounded-xl border border-ink/10 bg-white px-3 py-2">
         <summary className="cursor-pointer text-sm">Or paste websites you already have</summary>
         <form action={collectLeads} className="mt-4 grid gap-3">
           <label className="text-sm">
@@ -233,7 +236,7 @@ export default async function LeadsPage({
       </details>
       ) : null}
 
-      <form method="get" className="mt-8 flex flex-wrap items-end gap-3">
+      <form method="get" className="mt-4 flex flex-wrap items-end gap-3">
         {where ? <input type="hidden" name="where" value={where} /> : null}
         {what ? <input type="hidden" name="what" value={what} /> : null}
         {keyword ? <input type="hidden" name="keyword" value={keyword} /> : null}
@@ -273,10 +276,10 @@ export default async function LeadsPage({
       <ViewOnly show={!canEdit} />
       <fieldset disabled={!canEdit} className="m-0 min-w-0 border-0 p-0">
       <div className="mt-3 overflow-x-auto border border-ink/10 bg-white">
-        <table className="w-full min-w-[980px] text-left text-sm">
+        <table className="w-full min-w-[760px] text-left text-sm">
           <thead className="border-b border-ink/10 text-xs uppercase tracking-[0.12em] text-ink/45">
             <tr>
-              {["Restaurant", "City", "Owner", "Email", "Phone", "Website", "Current POS", "Contacted", ""].map((heading) => (
+              {["Business", "Email and phone", "Owner and POS", "Website", "Actions"].map((heading) => (
                 <th key={heading || "actions"} className="px-3 py-2 font-medium">{heading}</th>
               ))}
             </tr>
@@ -286,43 +289,36 @@ export default async function LeadsPage({
               const formId = `lead-${lead.id}`;
               return (
                 <tr key={lead.id} className="border-b border-ink/5 align-top">
-                  <td className="min-w-40 px-3 py-3">
+                  <td className="min-w-40 px-2 py-1.5">
                     <form id={formId} action={updateLead}>
                       <input type="hidden" name="id" value={lead.id} />
-                      <input className={control} name="business_name" defaultValue={lead.business_name} placeholder="Name" />
                     </form>
+                    <input className={control} name="business_name" form={formId} defaultValue={lead.business_name} placeholder="Name" aria-label="Name" />
+                    <input className={control} name="city" form={formId} defaultValue={lead.city} placeholder="City" aria-label="City" />
                   </td>
-                  <td className="px-3 py-3">
-                    <input className={control} name="city" form={formId} defaultValue={lead.city} placeholder="City" />
+                  <td className="min-w-44 px-2 py-1.5">
+                    <input className={control} name="emails" form={formId} defaultValue={lead.emails} placeholder="Email" aria-label="Email" />
+                    <input className={control} name="phones" form={formId} defaultValue={lead.phones} placeholder="Phone" aria-label="Phone" />
                   </td>
-                  <td className="px-3 py-3">
-                    <input className={control} name="contact_name" form={formId} defaultValue={lead.contact_name} placeholder="Owner" />
+                  <td className="min-w-32 px-2 py-1.5">
+                    <input className={control} name="contact_name" form={formId} defaultValue={lead.contact_name} placeholder="Owner" aria-label="Owner" />
+                    <input className={control} name="current_pos" form={formId} defaultValue={lead.current_pos || ""} placeholder="Current POS" aria-label="Current POS" />
                   </td>
-                  <td className="px-3 py-3">
-                    <input className={control} name="emails" form={formId} defaultValue={lead.emails} placeholder="Email" />
+                  <td className="min-w-36 px-2 py-1.5">
+                    <input className={control} name="website" form={formId} defaultValue={lead.website} placeholder="Website" aria-label="Website" />
                   </td>
-                  <td className="px-3 py-3">
-                    <input className={control} name="phones" form={formId} defaultValue={lead.phones} placeholder="Phone" />
-                  </td>
-                  <td className="px-3 py-3">
-                    <input className={control} name="website" form={formId} defaultValue={lead.website} placeholder="Website" />
-                  </td>
-                  <td className="px-3 py-3">
-                    <input className={control} name="current_pos" form={formId} defaultValue={lead.current_pos || ""} placeholder="Square, Toast..." />
-                  </td>
-                  <td className="min-w-36 px-3 py-3">
-                    <select className={control} name="contacted" form={formId} defaultValue={lead.contacted ? "yes" : "no"}>
-                      <option value="no">Not yet</option>
-                      <option value="yes">Contacted</option>
-                    </select>
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-3">
-                    <ContactLinks phones={lead.phones} emails={lead.emails} name={lead.business_name} />
-                    <button className="mt-2 block text-xs text-moss" type="submit" form={formId}>Save</button>
-                    <form action={deleteLead} className="mt-2">
-                      <input type="hidden" name="id" value={lead.id} />
-                      <button className="text-xs text-red-800" type="submit">Remove</button>
-                    </form>
+                  <td className="px-2 py-2.5">
+                    <div className="flex flex-col items-start gap-2.5 whitespace-nowrap">
+                      <SwitchForm action={setLeadContacted} fields={{ id: lead.id }} on={lead.contacted} disabled={!canEdit} label={`${lead.business_name || "Lead"}: contacted`} text={lead.contacted ? "Contacted" : "Not contacted"} />
+                      <div className="flex items-center gap-1.5">
+                        <button className="rounded-full bg-moss/10 px-2.5 py-1 text-xs text-moss" type="submit" form={formId}>Save</button>
+                        <ContactLinks phones={lead.phones} emails={lead.emails} name={lead.business_name} />
+                        <form action={deleteLead}>
+                          <input type="hidden" name="id" value={lead.id} />
+                          <ConfirmSubmit label="Remove" question={`Remove ${lead.business_name || "this lead"}? This cannot be undone.`} className="text-xs text-red-800 hover:underline" />
+                        </form>
+                      </div>
+                    </div>
                   </td>
                 </tr>
               );

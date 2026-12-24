@@ -4,6 +4,7 @@ import { requireArea } from "@/lib/auth";
 import { addTimeEntry, deleteTimeEntry } from "@/lib/team-actions";
 import { entriesBetween, formatMinutes, listTasks, minutesOf, staffDirectory } from "@/lib/team";
 import { control } from "@/lib/ui";
+import { ConfirmSubmit } from "@/components/careers/ConfirmSubmit";
 import { SubmitButton } from "@/components/SubmitButton";
 
 export const dynamic = "force-dynamic";
@@ -75,7 +76,7 @@ export default async function WorkPage({ searchParams }: { searchParams: Promise
       <Link href="/dashboard/tasks" className="text-sm text-ink/60">← Tasks</Link>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-serif text-4xl">Timesheets & work reports</h1>
+          <h1 className="font-serif text-2xl">Timesheets & work reports</h1>
           <p className="mt-2 text-sm text-ink/65">{manage ? "Everyone on the team." : "Your own time and tasks."} {label} · {formatMinutes(totalMinutes)} logged.</p>
         </div>
         <nav className="flex flex-wrap items-center gap-2 text-sm">
@@ -194,7 +195,7 @@ export default async function WorkPage({ searchParams }: { searchParams: Promise
                     <form action={deleteTimeEntry}>
                       <input type="hidden" name="id" value={entry.id} />
                       <input type="hidden" name="next" value={link(kind, offset)} />
-                      <button className="text-xs text-red-800" type="submit" aria-label="Delete entry">✕</button>
+                      <ConfirmSubmit label="Delete" question="Delete this time entry? This cannot be undone." className="text-xs text-red-800 hover:underline" />
                     </form>
                   ) : null}
                 </span>

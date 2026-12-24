@@ -23,6 +23,8 @@ const deskHeaders = [
 // Production is www.ux4u.site (Vercel redirects the bare domain there). SITE_URL in lib/site.ts must match it.
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Talks to the mail server over raw sockets; load it from node_modules instead of bundling it.
+  serverExternalPackages: ["imapflow"],
   images: {
     remotePatterns: [{ protocol: "https", hostname: "**" }]
   },

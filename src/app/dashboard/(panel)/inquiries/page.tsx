@@ -1,79 +1,224 @@
+import Link from "next/link";
 import { can } from "@/lib/access";
 import { requireArea } from "@/lib/auth";
 import { deleteInquiry } from "@/lib/actions";
-import { getInquiries } from "@/lib/data";
+import type { Inquiry } from "@/lib/data";
+import { emailStatus, isEmailAddress } from "@/lib/email";
+import { inboxReady, listInquiries, sentEmails } from "@/lib/inbox";
+import { setInquiryFlag } from "@/lib/mail-actions";
+import { COMPANY_NAME } from "@/lib/site";
+import { deskTime, shortTime } from "@/lib/time";
+import { mailboxConfigured } from "@/lib/mailbox";
+import { CheckMail } from "@/components/CheckMail";
+import { ConfirmSubmit } from "@/components/careers/ConfirmSubmit";
+import { EmailStatus } from "@/components/EmailStatus";
+import { MarkRead } from "@/components/MarkRead";
+import { ReplyBox, type ReplyTemplate } from "@/components/ReplyBox";
+import { SentEmails } from "@/components/SentEmails";
+import { PillToggle } from "@/components/ToggleForm";
+import { ViewOnly } from "@/components/ViewOnly";
 
 export const dynamic = "force-dynamic";
+// Leaves room for a slow mail server.
+export const maxDuration = 60;
 
-function replyByEmail(email: string, name: string, service: string) {
-  if (!email.includes("@")) return "";
-  const subject = `Re: ${service || "your UX4U inquiry"}`;
-  const body = `Hi ${name},\n\nThanks for contacting UX4U.\n\n`;
-  return `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+const VIEWS = [
+  ["open", "Open"],
+  ["unread", "Unread"],
+  ["starred", "Starred"],
+  ["done", "Done"],
+  ["all", "All"]
+] as const;
+type View = (typeof VIEWS)[number][0];
+
+function inView(item: Inquiry, view: View) {
+  if (view === "all") return true;
+  if (view === "done") return Boolean(item.done);
+  if (view === "starred") return Boolean(item.starred);
+  if (view === "unread") return !item.done && !item.read_at;
+  return !item.done;
 }
 
-function phoneLinks(phone: string, name: string, service: string) {
-  const dial = phone.replace(/[^\d+]/g, "");
-  const whatsapp = phone.replace(/\D/g, "");
-  const message = `Hi ${name}, thanks for contacting UX4U about ${service || "your inquiry"}.`;
+/** Older rows carry the phone number at the end of the message. */
+function withPhone(item: Inquiry): Inquiry {
+  if (item.phone) return item;
+  const match = item.message.match(/\n\nPhone \/ WhatsApp: ([^\n]+)$/);
+  return match ? { ...item, phone: match[1].trim(), message: item.message.slice(0, match.index).trimEnd() } : { ...item, phone: "" };
+}
+
+function phoneLinks(item: Inquiry) {
+  const dial = item.phone.replace(/[^\d+]/g, "");
+  // Local Pakistani numbers (0349...) need the country code for WhatsApp.
+  const whatsapp = item.phone.replace(/\D/g, "").replace(/^00/, "").replace(/^0/, "92");
+  const message = `Hi ${item.name}, thanks for contacting ${COMPANY_NAME} about ${item.service || "your inquiry"}.`;
   return {
     call: dial ? `tel:${dial}` : "",
-    whatsapp: whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(message)}` : ""
+    whatsapp: whatsapp.length >= 10 ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(message)}` : ""
   };
 }
 
-function inquiryPhone(phone: string | undefined, message: string) {
-  if (phone) return { phone, message };
-  const match = message.match(/\n\nPhone \/ WhatsApp: ([^\n]+)$/);
-  return match ? { phone: match[1].trim(), message: message.slice(0, match.index).trimEnd() } : { phone: "", message };
+function templatesFor(item: Inquiry, sender: string): ReplyTemplate[] {
+  const first = item.name.split(" ")[0];
+  const subject = `Re: ${item.service || `your ${COMPANY_NAME} inquiry`}`;
+  const sign = `Best,\n${sender}`;
+  return [
+    { label: "Blank", subject, body: `Hi ${first},\n\nThanks for contacting ${COMPANY_NAME}.\n\n\n\n${sign}` },
+    {
+      label: "Book a call",
+      subject,
+      body: `Hi ${first},\n\nThanks for contacting ${COMPANY_NAME}. The quickest way to see if we are a good fit is a 20-minute call.\n\nCould you send two or three times that suit you this week, with your time zone?\n\n${sign}`
+    },
+    {
+      label: "Ask for details",
+      subject,
+      body: `Hi ${first},\n\nThanks for contacting ${COMPANY_NAME}. To give you a useful answer, could you tell us:\n\n1. What you have today (a website, a design, an idea)\n2. What you want it to do for you\n3. When you need it, and a rough budget\n\n${sign}`
+    }
+  ];
 }
 
-export default async function InquiriesPage({ searchParams }: { searchParams: Promise<{ deleted?: string; error?: string }> }) {
+export default async function InquiriesPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const user = await requireArea("inquiries", "view");
-  const query = await searchParams;
   const canEdit = can(user, "inquiries", "edit");
-  const inquiries = await getInquiries();
+  const query = await searchParams;
+  const [{ rows, failed }, ready] = await Promise.all([listInquiries(), inboxReady()]);
+  const all = rows.map(withPhone);
+  const view = (ready && VIEWS.find(([id]) => id === query.view)?.[0]) || (ready ? "open" : "all");
+  const find = (query.q || "").trim().toLowerCase();
+  const shown = all.filter(
+    (item) =>
+      inView(item, view) &&
+      (!find || [item.name, item.email, item.phone, item.company, item.service, item.message].join(" ").toLowerCase().includes(find))
+  );
+  // An open message stays open after it leaves the current view, for example when it is marked done.
+  const selected = all.find((item) => item.id === query.id) || null;
+  const current = selected || shown[0] || null;
+  const emails = current && ready ? await sentEmails("inquiry", current.id) : [];
+  const status = emailStatus();
+  const links = current ? phoneLinks(current) : null;
+
+  const href = (next: { view?: string; id?: string }) => {
+    const params = new URLSearchParams();
+    params.set("view", next.view || view);
+    if (query.q) params.set("q", query.q);
+    if (next.id) params.set("id", next.id);
+    return `/dashboard/inquiries?${params}`;
+  };
 
   return (
     <div>
-      <h1 className="font-serif text-4xl">Inquiries</h1>
-      <p className="mt-2 text-sm text-ink/65">Messages from the contact form.</p>
-      {query.deleted ? <p className="mt-4 border border-moss/20 bg-lime/20 px-4 py-2 text-sm">Inquiry deleted.</p> : null}
-      {query.error ? <p className="mt-4 border border-red-900/20 bg-red-50 px-4 py-2 text-sm">The inquiry could not be deleted. Try again.</p> : null}
-      <div className="mt-6 space-y-3">
-        {inquiries.map((item) => {
-          const emailReply = replyByEmail(item.email || "", item.name, item.service);
-          const normalized = inquiryPhone(item.phone, item.message);
-          const phone = phoneLinks(normalized.phone, item.name, item.service);
-          return (
-          <article key={item.id} className="border border-ink/10 bg-white p-4">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="font-medium">{item.name}</h2>
-              <p className="text-xs text-ink/45">{new Date(item.created_at).toLocaleString()}</p>
-            </div>
-            <p className="mt-1 text-sm">
-              {item.email ? <a className="text-moss" href={`mailto:${item.email}`}>{item.email}</a> : null}
-              {item.email && normalized.phone ? " · " : ""}
-              {normalized.phone ? <a className="text-moss" href={phone.call}>{normalized.phone}</a> : null}
-              {item.company ? ` · ${item.company}` : ""}
-              {item.service ? ` · ${item.service}` : ""}
-            </p>
-            <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-ink/80">{normalized.message}</p>
-            <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
-              {emailReply ? <a className="rounded-full bg-ink px-4 py-2 text-paper" href={emailReply}>Reply by email</a> : null}
-              {phone.whatsapp ? <a className="rounded-full bg-moss px-4 py-2 text-white" href={phone.whatsapp} target="_blank" rel="noreferrer">Reply on WhatsApp</a> : null}
-              {phone.call ? <a className="rounded-full border border-ink/15 px-4 py-2" href={phone.call}>Call</a> : null}
-              {canEdit ? (
-                <form action={deleteInquiry} className="ml-auto">
-                  <input type="hidden" name="id" value={item.id} />
-                  <button className="px-2 py-2 text-red-800" type="submit">Delete</button>
-                </form>
-              ) : null}
-            </div>
-          </article>
-          );
-        })}
-        {!inquiries.length ? <p className="text-sm text-ink/50">No messages yet.</p> : null}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-serif text-2xl">Inquiries</h1>
+        <div className="flex flex-wrap items-center gap-2">
+          {ready && mailboxConfigured() ? <CheckMail /> : null}
+          <EmailStatus connected={status.connected} from={status.from} missing={status.missing} owner={user.role === "owner"} />
+        </div>
+      </div>
+      <ViewOnly show={!canEdit} />
+      {query.deleted ? <p className="mt-3 rounded-lg bg-moss/10 px-3 py-1.5 text-sm text-moss">Inquiry deleted.</p> : null}
+      {query.error ? <p className="mt-3 rounded-lg bg-red-50 px-3 py-1.5 text-sm text-red-800">That change could not be saved. Try again.</p> : null}
+      {failed ? <p className="mt-3 rounded-lg bg-red-50 px-3 py-1.5 text-sm text-red-800">Could not load inquiries from the database. This does not mean there are none.</p> : null}
+      {!ready && !failed ? (
+        <p className="mt-3 rounded-lg border border-amber-800/20 bg-amber-50 px-3 py-2 text-xs text-amber-950">
+          Run <code>supabase/inbox.sql</code> in the Supabase SQL editor to turn on read, star, done, saved replies and customers&rsquo; answers.
+        </p>
+      ) : null}
+
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+        <nav className="flex flex-wrap gap-1.5 text-xs" aria-label="Filter inquiries">
+          {(ready ? VIEWS : VIEWS.slice(-1)).map(([id, label]) => (
+            <Link key={id} href={href({ view: id })} aria-current={view === id ? "page" : undefined} className={`rounded-full px-2.5 py-1 ${view === id ? "bg-ink text-paper" : "border border-ink/15 bg-white"}`}>
+              {label} {all.filter((item) => inView(item, id)).length}
+            </Link>
+          ))}
+        </nav>
+        <form method="get" className="flex gap-1.5">
+          <input type="hidden" name="view" value={view} />
+          <input name="q" defaultValue={query.q || ""} aria-label="Search inquiries" placeholder="Search" className="w-40 rounded-full border border-ink/15 bg-white px-3 py-1 text-xs" />
+          <button type="submit" className="rounded-full border border-ink/15 bg-white px-3 py-1 text-xs">Search</button>
+        </form>
+      </div>
+
+      <div className="mt-3 grid gap-3 lg:grid-cols-[270px_minmax(0,1fr)]">
+        <ul className={`divide-y divide-ink/5 self-start overflow-y-auto rounded-xl border border-ink/10 bg-white lg:sticky lg:top-4 lg:block lg:max-h-[calc(100vh-2rem)] ${selected ? "hidden" : ""}`}>
+          {shown.map((item) => {
+            const unread = ready && !item.read_at && !item.done;
+            return (
+              <li key={item.id}>
+                <Link
+                  href={href({ id: item.id })}
+                  aria-current={current?.id === item.id ? "true" : undefined}
+                  className={`block border-l-2 px-3 py-2 text-sm hover:bg-ink/[0.03] ${current?.id === item.id ? "border-moss bg-moss/[0.06]" : "border-transparent"}`}
+                >
+                  <span className="flex items-center gap-2">
+                    {unread ? <span className="relative h-2 w-2 shrink-0 rounded-full bg-moss"><span className="sr-only">Unread</span></span> : null}
+                    <span className={`min-w-0 flex-1 truncate ${unread ? "font-semibold" : ""}`}>{item.name}</span>
+                    {item.starred ? <span className="text-amber-500" aria-label="Starred">★</span> : null}
+                    <span className="shrink-0 text-xs text-ink/45">{shortTime(item.created_at)}</span>
+                  </span>
+                  <span className="mt-0.5 flex items-center gap-2 text-xs text-ink/50">
+                    <span className="min-w-0 flex-1 truncate">{item.service ? `${item.service}: ` : ""}{item.message}</span>
+                    {item.done ? <span className="shrink-0">Done</span> : item.replied_at ? <span className="shrink-0 text-moss">Replied</span> : null}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+          {!shown.length && !failed ? <li className="px-3 py-8 text-center text-sm text-ink/50">{all.length ? "Nothing here." : "No messages yet."}</li> : null}
+        </ul>
+
+        {current && links ? (
+          <section className={`min-w-0 flex-col gap-3 lg:flex ${selected ? "flex" : "hidden"}`} aria-label={`Inquiry from ${current.name}`}>
+            {selected ? <Link href={href({})} className="text-xs text-ink/60 lg:hidden">← All inquiries</Link> : null}
+            {ready && canEdit && selected ? <MarkRead key={selected.id} id={selected.id} needed={!selected.read_at} /> : null}
+            <article className="rounded-xl border border-ink/10 bg-white p-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                <h2 className="font-medium">{current.name}</h2>
+                <p className="text-xs text-ink/45">{deskTime(current.created_at)}</p>
+              </div>
+              <p className="mt-0.5 break-words text-xs text-ink/60">
+                {[current.email, current.phone, current.company, current.service].filter(Boolean).join(" · ")}
+              </p>
+              <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs">
+                {canEdit && isEmailAddress(current.email) ? <a className="inline-flex h-8 items-center rounded-full bg-ink px-3 text-paper" href="#reply">Reply</a> : null}
+                {links.whatsapp ? <a className="inline-flex h-8 items-center rounded-full bg-moss px-3 text-white" href={links.whatsapp} target="_blank" rel="noreferrer">WhatsApp</a> : null}
+                {links.call ? <a className="inline-flex h-8 items-center rounded-full border border-ink/15 px-3" href={links.call}>Call</a> : null}
+                {ready ? (
+                  <>
+                    <PillToggle action={setInquiryFlag} fields={{ id: current.id, flag: "done" }} on={Boolean(current.done)} disabled={!canEdit} label={current.done ? "Reopen" : "Mark done"}>
+                      ✓ Done
+                    </PillToggle>
+                    <PillToggle action={setInquiryFlag} fields={{ id: current.id, flag: "starred" }} on={Boolean(current.starred)} disabled={!canEdit} label={current.starred ? "Remove star" : "Star"}>
+                      ★ Star
+                    </PillToggle>
+                    <PillToggle action={setInquiryFlag} fields={{ id: current.id, flag: "read" }} on={Boolean(current.read_at)} disabled={!canEdit} label={current.read_at ? "Mark unread" : "Mark read"}>
+                      Read
+                    </PillToggle>
+                  </>
+                ) : null}
+                {canEdit ? (
+                  <form action={deleteInquiry} className="ml-auto">
+                    <input type="hidden" name="id" value={current.id} />
+                    <ConfirmSubmit label="Delete" question={`Delete the inquiry from ${current.name} and its replies? This cannot be undone.`} className="h-8 px-2 text-red-800 hover:underline" />
+                  </form>
+                ) : null}
+              </div>
+              <p className="mt-3 whitespace-pre-wrap break-words border-t border-ink/5 pt-3 text-sm leading-relaxed text-ink/85">{current.message}</p>
+            </article>
+            <SentEmails emails={emails} />
+            {canEdit && isEmailAddress(current.email) ? (
+              <ReplyBox
+                key={current.id}
+                kind="inquiry"
+                refId={current.id}
+                to={current.email}
+                from={status.from}
+                connected={status.connected}
+                templates={templatesFor(current, user.bootstrap ? COMPANY_NAME : user.name || COMPANY_NAME)}
+              />
+            ) : null}
+            {!isEmailAddress(current.email) ? <p className="text-xs text-ink/55">No email address was left. Reply by WhatsApp or phone.</p> : null}
+          </section>
+        ) : null}
       </div>
     </div>
   );

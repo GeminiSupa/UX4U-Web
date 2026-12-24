@@ -13,7 +13,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="max-w-2xl">
-      <h1 className="font-serif text-4xl">Your account</h1>
+      <h1 className="font-serif text-2xl">Your account</h1>
       <p className="mt-2 text-sm text-ink/65">
         {user.email || "Setup sign-in"} · {user.role === "owner" ? "Owner" : "Member"}
       </p>

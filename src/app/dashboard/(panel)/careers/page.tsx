@@ -30,7 +30,7 @@ export default async function CareersDeskPage({ searchParams }: { searchParams: 
     <div className="max-w-6xl">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-serif text-4xl">Careers</h1>
+          <h1 className="font-serif text-2xl">Careers</h1>
           <p className="mt-2 text-sm text-ink/65">Post jobs on the public careers page and review the CVs that come in.</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -56,7 +56,7 @@ export default async function CareersDeskPage({ searchParams }: { searchParams: 
         ].map(([label, value, href]) => (
           <Link key={String(label)} href={String(href)} className="rounded-xl border border-ink/10 bg-white p-4 hover:border-ink/25">
             <dt className="text-xs uppercase tracking-[0.12em] text-ink/45">{label}</dt>
-            <dd className="mt-2 font-serif text-3xl">{value}</dd>
+            <dd className="mt-1 font-serif text-2xl">{value}</dd>
           </Link>
         ))}
       </dl>

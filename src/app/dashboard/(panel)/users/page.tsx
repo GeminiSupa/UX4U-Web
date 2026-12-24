@@ -5,6 +5,8 @@ import { deleteUser, inviteUser, reissueInvite, signOutEverywhere, updateUser } 
 import { control } from "@/lib/ui";
 import { AccessGrid } from "@/components/AccessGrid";
 import { CopyButton } from "@/components/CopyButton";
+import { ConfirmSubmit } from "@/components/careers/ConfirmSubmit";
+import { deskTime } from "@/lib/time";
 import { SubmitButton } from "@/components/SubmitButton";
 
 export const dynamic = "force-dynamic";
@@ -20,8 +22,7 @@ const errors: Record<string, string> = {
 };
 
 function when(value: string | null) {
-  if (!value) return "Never";
-  return new Date(value).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
+  return deskTime(value, "Never");
 }
 
 function readFlash(raw: string | undefined) {
@@ -58,7 +59,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="max-w-5xl">
-      <h1 className="font-serif text-4xl">People and access</h1>
+      <h1 className="font-serif text-2xl">People and access</h1>
       <p className="mt-2 max-w-2xl text-sm text-ink/65">
         Invite your team, then choose which desk areas each person can view or edit. Owners can do everything, including managing people.
       </p>
@@ -143,7 +144,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
               </div>
               <AccessGrid idPrefix={user.id} permissions={user.permissions} role={user.role} />
               <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" name="active" defaultChecked={user.active} /> Active (untick to block sign-in immediately)
+                <input type="checkbox" name="active" defaultChecked={user.active} /> Active (switch off and save to block sign-in immediately)
               </label>
               <div><SubmitButton label="Save access" pendingLabel="Saving" dark /></div>
             </form>
@@ -159,7 +160,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
               {user.id !== me.id ? (
                 <form action={deleteUser}>
                   <input type="hidden" name="id" value={user.id} />
-                  <button type="submit" className="text-red-800">Remove person</button>
+                  <ConfirmSubmit label="Remove person" question={`Remove ${user.name || user.email} from the dashboard? This cannot be undone. To block sign-in for now, switch off Active instead.`} className="text-red-800 hover:underline" />
                 </form>
               ) : null}
             </div>
@@ -169,7 +170,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
 
       {ready ? (
         <section className="mt-10">
-          <h2 className="font-serif text-2xl">Recent activity</h2>
+          <h2 className="font-serif text-lg">Recent activity</h2>
           <p className="mt-1 text-sm text-ink/60">Sign-ins and changes made in the desk.</p>
           <ol className="mt-4 divide-y divide-ink/5 rounded-xl border border-ink/10 bg-white">
             {activity.map((item) => (

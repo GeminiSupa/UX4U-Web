@@ -3,6 +3,9 @@ import { requireArea } from "@/lib/auth";
 import { ViewOnly } from "@/components/ViewOnly";
 import { deleteProject, saveProject } from "@/lib/actions";
 import { control } from "@/lib/ui";
+import { ConfirmSubmit } from "@/components/careers/ConfirmSubmit";
+import { SwitchForm } from "@/components/ToggleForm";
+import { setPublished } from "@/lib/toggle-actions";
 import { SubmitButton } from "@/components/SubmitButton";
 import { getProjects } from "@/lib/data";
 
@@ -17,13 +20,16 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
   return (
     <div>
       <fieldset disabled={!canEdit} className="m-0 min-w-0 border-0 p-0">
-      <h1 className="font-serif text-4xl">Projects</h1>
-      <p className="mt-2 max-w-xl text-sm text-ink/65">
+      <h1 className="font-serif text-2xl">Projects</h1>
+      <p className="mt-1 max-w-xl text-sm text-ink/65">
         One feature per line. Paste an image URL when you have a screenshot; it shows on the work page.
       </p>
       <ViewOnly show={!canEdit} />
       {query.error ? <p className="mt-4 text-sm text-red-800">Could not save that project.</p> : null}
-      <form action={saveProject} className="mt-6 grid gap-3 border border-ink/10 bg-white p-4">
+      {canEdit ? (
+        <details className="mt-3 rounded-xl border border-ink/10 bg-white px-3 py-2">
+          <summary className="cursor-pointer text-sm font-medium">+ Add project</summary>
+          <form action={saveProject} className="mt-3 grid gap-3">
         <div className="grid gap-3 md:grid-cols-2">
           <label className="text-sm">Name<input className={control} name="name" required /></label>
           <label className="text-sm">URL<input className={control} name="url" placeholder="https://" required /></label>
@@ -38,11 +44,19 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
           <label className="flex items-end gap-2 text-sm"><input name="published" type="checkbox" defaultChecked /> Published</label>
         </div>
         <SubmitButton label="Add project" pendingLabel="Saving" dark />
-      </form>
-      <div className="mt-6 space-y-3">
+          </form>
+        </details>
+      ) : null}
+      <div className="mt-3 space-y-1.5">
         {projects.map((project) => (
-          <details key={project.id} className="border border-ink/10 bg-white p-4">
-            <summary className="cursor-pointer text-sm font-medium">{project.name}</summary>
+          <div key={project.id} className="relative">
+          {!project.id.startsWith("seed-") ? (
+            <div className="absolute right-3 top-0 flex h-11 items-center">
+              <SwitchForm action={setPublished} fields={{ kind: "projects", id: project.id }} on={project.published} disabled={!canEdit} label={`${project.name}: show on the site`} text={project.published ? "Live" : "Hidden"} />
+            </div>
+          ) : null}
+          <details className="rounded-xl border border-ink/10 bg-white px-3 py-2.5">
+            <summary className="cursor-pointer text-sm font-medium pr-24">{project.name}</summary>
             <form action={saveProject} className="mt-4 grid gap-3">
               <input type="hidden" name="id" value={project.id} />
               <div className="grid gap-3 md:grid-cols-2">
@@ -62,11 +76,14 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
               </div>
               <SubmitButton label="Save project" pendingLabel="Saving" dark />
             </form>
-            <form action={deleteProject} className="mt-3">
-              <input type="hidden" name="id" value={project.id} />
-              <button className="text-sm text-red-800" type="submit">Remove</button>
-            </form>
+            {canEdit && !project.id.startsWith("seed-") ? (
+              <form action={deleteProject} className="mt-3">
+                <input type="hidden" name="id" value={project.id} />
+                <ConfirmSubmit label="Remove" question={`Remove ${project.name} for good? To take it off the site for now, use the switch instead.`} className="text-sm text-red-800 hover:underline" />
+              </form>
+            ) : null}
           </details>
+          </div>
         ))}
       </div>
       </fieldset>

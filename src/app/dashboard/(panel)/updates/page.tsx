@@ -66,7 +66,7 @@ export default async function WeeklyUpdatesPage({ searchParams }: { searchParams
       <Link href="/dashboard/tasks" className="text-sm text-ink/60">← Tasks</Link>
       <div className="mt-1 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-serif text-4xl">Weekly updates</h1>
+          <h1 className="font-serif text-2xl">Weekly updates</h1>
           <p className="mt-2 text-sm text-ink/65">
             {weekLabel(week)} · {updates.length}/{team.length} posted
           </p>
@@ -87,7 +87,7 @@ export default async function WeeklyUpdatesPage({ searchParams }: { searchParams
         <div className="min-w-0 space-y-6">
           {ready && editableWeek && !user.bootstrap ? (
             <section className="rounded-2xl border border-ink/10 bg-white p-4">
-              <h2 className="font-serif text-2xl">{mine ? "Your update" : "Post your update"}</h2>
+              <h2 className="font-serif text-lg">{mine ? "Your update" : "Post your update"}</h2>
               <p className="mt-1 text-sm text-ink/60">
                 This week so far: {formatMinutes(me.minutes)} logged · {me.approved.length} approved · {me.submitted.length} submitted · {me.points} pts
                 {me.overdue.length ? <span className="text-red-800"> · {me.overdue.length} overdue</span> : null}
@@ -126,7 +126,7 @@ export default async function WeeklyUpdatesPage({ searchParams }: { searchParams
           ) : null}
 
           <section>
-            <h2 className="font-serif text-2xl">Team</h2>
+            <h2 className="font-serif text-lg">Team</h2>
             <div className="mt-3 grid gap-3">
               {rows.map(({ person, update, approved, submitted, open, overdue, minutes, points }) => {
                 const mood = MOODS.find((item) => item.value === update?.mood);

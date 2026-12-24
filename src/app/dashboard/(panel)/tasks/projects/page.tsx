@@ -6,6 +6,7 @@ import { listProjects, type WorkProject } from "@/lib/workspace";
 import { deleteWorkProject, saveWorkProject } from "@/lib/workspace-actions";
 import { colorOf, PROJECT_COLORS, PROJECT_STATUSES, progressOf } from "@/lib/workspace-shared";
 import { control } from "@/lib/ui";
+import { ConfirmSubmit } from "@/components/careers/ConfirmSubmit";
 import { SubmitButton } from "@/components/SubmitButton";
 
 export const dynamic = "force-dynamic";
@@ -66,7 +67,7 @@ export default async function WorkProjectsPage({ searchParams }: { searchParams:
       <Link href="/dashboard/tasks" className="text-sm text-ink/60">← Tasks</Link>
       <div className="mt-1 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-serif text-4xl">Projects</h1>
+          <h1 className="font-serif text-2xl">Projects</h1>
           <p className="mt-2 max-w-xl text-sm text-ink/65">Each project has its own board, timeline and progress. Tasks are submitted for review and approved here before points count.</p>
         </div>
         <Link href={showAll ? "/dashboard/tasks/projects" : "/dashboard/tasks/projects?show=all"} className="rounded-full border border-ink/15 px-4 py-2 text-sm">
@@ -149,7 +150,7 @@ export default async function WorkProjectsPage({ searchParams }: { searchParams:
                     </form>
                     <form action={deleteWorkProject} className="mt-3">
                       <input type="hidden" name="id" value={project.id} />
-                      <button type="submit" className="text-xs text-red-800">Delete project (tasks are kept)</button>
+                      <ConfirmSubmit label="Delete project (tasks are kept)" question={`Delete "${project.name}"? Its tasks are kept.`} className="text-xs text-red-800 hover:underline" />
                     </form>
                   </details>
                 ) : null}

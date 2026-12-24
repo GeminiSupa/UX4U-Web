@@ -41,7 +41,7 @@ export default async function ApplicantsPage({
       <Link href="/dashboard/careers" className="text-sm text-ink/60 hover:text-ink">← Careers</Link>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-serif text-4xl">Applicants</h1>
+          <h1 className="font-serif text-2xl">Applicants</h1>
           <p className="mt-2 text-sm text-ink/65">{jobName ? `For ${jobName}.` : "Everyone who applied, newest first."}</p>
         </div>
       </div>

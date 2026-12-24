@@ -6,7 +6,7 @@ import { logout } from "@/lib/actions";
 import { RunningTimer } from "@/components/RunningTimer";
 import { DeskAppShell } from "@/components/DeskAppShell";
 
-export type DeskLink = { href: string; label: string; child?: boolean };
+export type DeskLink = { href: string; label: string; child?: boolean; badge?: number };
 
 export function Desk({
   children,
@@ -36,12 +36,12 @@ export function Desk({
     { href: "/dashboard/notifications", label: "Alerts", icon: "bell", badge: unread, show: !who.setup }
   ].filter((tab) => tab.show);
   return (
-    <div className="min-h-screen bg-[#f6f4ef] text-ink lg:grid lg:grid-cols-[220px_minmax(0,1fr)]">
+    <div className="desk min-h-screen bg-[#f6f4ef] text-ink lg:grid lg:grid-cols-[196px_minmax(0,1fr)]">
       <aside className="flex flex-col bg-ink pt-[env(safe-area-inset-top)] text-paper lg:sticky lg:top-0 lg:h-screen lg:pt-0">
-        <div className="flex items-center justify-between px-5 py-5">
+        <div className="flex items-center justify-between px-4 py-3">
           <div>
-            <img src="/logo-on-dark.png" alt="UX4U" className="h-7 w-auto" />
-            <p className="mt-1 text-sm text-paper/60">Studio desk</p>
+            <img src="/logo-on-dark.png" alt="UX4U" className="h-6 w-auto" />
+            <p className="mt-0.5 text-xs text-paper/60">Studio desk</p>
           </div>
           {!who.setup ? (
             <Link
@@ -66,35 +66,41 @@ export function Desk({
             <RunningTimer startedAt={timer.startedAt} title={timer.title} />
           </div>
         ) : null}
-        <nav className="flex gap-1 overflow-x-auto px-3 pb-4 lg:block lg:min-h-0 lg:flex-1 lg:space-y-1 lg:overflow-y-auto">
-          {links.map(({ href, label, child }) => (
+        <nav className="flex gap-1 overflow-x-auto px-2 pb-3 lg:block lg:min-h-0 lg:flex-1 lg:space-y-px lg:overflow-y-auto">
+          {links.map(({ href, label, child, badge }) => (
             <Link
               key={href}
               href={href}
-              className={`block whitespace-nowrap rounded px-3 py-2 text-sm ${child ? "lg:ml-3 lg:py-1.5 lg:text-xs" : ""} ${
+              className={`flex items-center justify-between gap-2 whitespace-nowrap rounded px-3 py-2 text-sm lg:py-1 ${child ? "lg:ml-3 lg:text-xs" : ""} ${
                 active(href) ? "bg-white/10 text-lime" : "text-paper/75 hover:bg-white/5"
               }`}
             >
               {label}
+              {badge ? (
+                <span className="relative grid h-4 min-w-4 place-items-center rounded-full bg-lime px-1 text-[10px] font-semibold text-ink">
+                  {badge > 99 ? "99+" : badge}
+                  <span className="sr-only"> unread</span>
+                </span>
+              ) : null}
             </Link>
           ))}
         </nav>
-        <div className="flex flex-wrap gap-5 px-5 pb-4 text-sm text-paper/70 lg:block lg:space-y-3 lg:py-5">
+        <div className="flex flex-wrap gap-4 px-4 pb-3 text-sm text-paper/70 lg:block lg:space-y-1.5 lg:border-t lg:border-white/10 lg:py-3">
           <Link href="/dashboard/account" className={`block ${active("/dashboard/account") ? "text-lime" : "hover:text-paper"}`}>
             <span className="block text-paper">{who.name}</span>
             <span className="block text-xs text-paper/50">{who.setup ? "Setup sign-in" : who.role === "owner" ? "Owner" : "Member"} · Account</span>
           </Link>
-          <Link href="/" className="block text-sm text-paper/60 hover:text-paper">
+          <Link href="/" className="block text-xs text-paper/60 hover:text-paper">
             View the site
           </Link>
           <form action={logout}>
-            <button className="text-sm text-paper/60 hover:text-paper" type="submit">
+            <button className="text-xs text-paper/60 hover:text-paper" type="submit">
               Sign out
             </button>
           </form>
         </div>
       </aside>
-      <div className="min-w-0 px-4 py-6 pb-28 sm:px-5 lg:px-8 lg:pb-6">{children}</div>
+      <div className="min-w-0 px-4 py-4 pb-28 sm:px-5 lg:px-6 lg:pb-6">{children}</div>
       <DeskAppShell />
       {tabs.length ? (
         <nav

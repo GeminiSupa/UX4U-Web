@@ -32,7 +32,7 @@ export default async function TrendsPage({ searchParams }: { searchParams: Promi
     <div className="max-w-6xl">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-serif text-4xl">Trend watch</h1>
+          <h1 className="font-serif text-2xl">Trend watch</h1>
           <p className="mt-2 max-w-2xl text-sm text-ink/65">
             A weekly, sourced briefing on AI, search, web and social changes, and what they mean for UX4U and its clients. Runs every Monday automatically.
           </p>
@@ -51,7 +51,7 @@ export default async function TrendsPage({ searchParams }: { searchParams: Promi
         <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_220px]">
           <article>
             <p className="text-xs uppercase tracking-[0.16em] text-moss">Week of {report.week_of}</p>
-            <h2 className="mt-2 font-serif text-3xl">{report.title}</h2>
+            <h2 className="mt-1 font-serif text-lg">{report.title}</h2>
             <p className="mt-3 max-w-3xl text-ink/75">{report.summary}</p>
             <p className="mt-2 text-xs text-ink/45">AI-generated from web sources. Check the source before acting on any item.</p>
             {categories.map((category) => (

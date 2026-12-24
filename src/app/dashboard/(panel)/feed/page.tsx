@@ -66,7 +66,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
     <div className="mx-auto max-w-5xl">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-serif text-4xl">Team feed</h1>
+          <h1 className="font-serif text-2xl">Team feed</h1>
           <p className="mt-1 text-sm text-ink/60">Wins, work in progress, inspiration and shout-outs. Approved tasks post here automatically.</p>
         </div>
       </div>

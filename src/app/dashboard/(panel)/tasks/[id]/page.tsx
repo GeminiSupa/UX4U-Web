@@ -9,6 +9,7 @@ import { addComment, addStep, deleteStep, reviewTask, submitTask, toggleStep } f
 import { colorOf, POINT_PRESETS } from "@/lib/workspace-shared";
 import { admin } from "@/lib/supabase";
 import { control } from "@/lib/ui";
+import { ConfirmSubmit } from "@/components/careers/ConfirmSubmit";
 import { SubmitButton } from "@/components/SubmitButton";
 
 export const dynamic = "force-dynamic";
@@ -86,7 +87,7 @@ export default async function TaskPage({
         ← {project ? project.name : "Tasks"}
       </Link>
       <div className="mt-2 flex flex-wrap items-center gap-3">
-        <h1 className="font-serif text-4xl">{task.title}</h1>
+        <h1 className="font-serif text-2xl">{task.title}</h1>
         <span className={`rounded-full px-2 py-0.5 text-xs ${task.status === "review" ? "bg-amber-100 text-amber-900" : task.status === "done" ? "bg-moss/10 text-moss" : "bg-ink/5"}`}>
           {task.status === "done" ? "Approved" : STATUSES.find((status) => status.id === task.status)?.label}
         </span>
@@ -116,7 +117,7 @@ export default async function TaskPage({
           {/* Steps */}
           <section id="steps">
             <div className="flex items-baseline justify-between">
-              <h2 className="font-serif text-2xl">Steps</h2>
+              <h2 className="font-serif text-lg">Steps</h2>
               {steps.length ? <span className="text-sm text-ink/55">{stepsDone}/{steps.length} done</span> : null}
             </div>
             {steps.length ? (
@@ -166,7 +167,7 @@ export default async function TaskPage({
           {/* Submission / review */}
           {workspaceReady ? (
             <section id="review" className="rounded-2xl border border-ink/10 bg-white p-4">
-              <h2 className="font-serif text-2xl">Submission</h2>
+              <h2 className="font-serif text-lg">Submission</h2>
               {task.status === "review" ? (
                 <div className="mt-3 rounded-xl border border-amber-400/50 bg-amber-50/60 p-3 text-sm">
                   <p className="font-medium">Submitted {task.submitted_at ? when(task.submitted_at) : ""} — waiting for approval</p>
@@ -222,7 +223,7 @@ export default async function TaskPage({
 
           {/* Thread */}
           <section id="thread">
-            <h2 className="font-serif text-2xl">Updates & comments</h2>
+            <h2 className="font-serif text-lg">Updates & comments</h2>
             {workspaceReady ? (
               <form action={addComment} className="mt-3 grid gap-2">
                 <input type="hidden" name="task_id" value={task.id} />
@@ -249,7 +250,7 @@ export default async function TaskPage({
 
           {/* Time */}
           <section>
-            <h2 className="font-serif text-2xl">Time on this task</h2>
+            <h2 className="font-serif text-lg">Time on this task</h2>
             {editable ? (
               <form action={addTimeEntry} className="mt-3 flex flex-wrap items-end gap-2 rounded-xl border border-ink/10 bg-white p-3 text-sm">
                 <input type="hidden" name="task_id" value={task.id} />
@@ -274,7 +275,7 @@ export default async function TaskPage({
                       <form action={deleteTimeEntry}>
                         <input type="hidden" name="id" value={entry.id} />
                         <input type="hidden" name="next" value={here} />
-                        <button type="submit" className="text-xs text-red-800">Delete</button>
+                        <ConfirmSubmit label="Delete" question="Delete this time entry? This cannot be undone." className="text-xs text-red-800 hover:underline" />
                       </form>
                     ) : null}
                   </span>
@@ -360,7 +361,7 @@ export default async function TaskPage({
           {manage || task.created_by === user.id ? (
             <form action={deleteTask}>
               <input type="hidden" name="id" value={task.id} />
-              <button type="submit" className="text-sm text-red-800">Delete task</button>
+              <ConfirmSubmit label="Delete task" question={`Delete "${task.title}"? This cannot be undone.`} className="text-sm text-red-800 hover:underline" />
             </form>
           ) : null}
         </aside>

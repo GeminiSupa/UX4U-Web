@@ -17,6 +17,7 @@ import {
 import { passwordsMatch, sha256Hex } from "./session";
 import { admin } from "./supabase";
 import { pingIndexNow } from "./indexnow";
+import { alertNewInquiry } from "./inbox";
 import { storeImage } from "./storage";
 import { externalLinks, parseUrls, scrapeWebsite } from "./scrape";
 import type { MapPlace } from "./maps";
@@ -149,8 +150,9 @@ export async function saveTeam(form: FormData) {
 
 export async function deleteTeam(form: FormData) {
   const user = await requireArea("team", "edit");
+  const { error } = await admin().from("team_members").delete().eq("id", text(form, "id"));
+  if (error) redirect("/dashboard/team?error=1");
   await logActivity(user, "team", "Removed a team member");
-  await admin().from("team_members").delete().eq("id", text(form, "id"));
   await touch(["/", "/dashboard/team"]);
   redirect("/dashboard/team");
 }
@@ -190,8 +192,9 @@ export async function saveProject(form: FormData) {
 
 export async function deleteProject(form: FormData) {
   const user = await requireArea("projects", "edit");
+  const { error } = await admin().from("projects").delete().eq("id", text(form, "id"));
+  if (error) redirect("/dashboard/projects?error=1");
   await logActivity(user, "projects", "Removed a project");
-  await admin().from("projects").delete().eq("id", text(form, "id"));
   await touch(["/", "/work", "/dashboard/projects"]);
   redirect("/dashboard/projects");
 }
@@ -219,8 +222,9 @@ export async function saveOffer(form: FormData) {
 
 export async function deleteOffer(form: FormData) {
   const user = await requireArea("offers", "edit");
+  const { error } = await admin().from("offers").delete().eq("id", text(form, "id"));
+  if (error) redirect("/dashboard/offers?error=1");
   await logActivity(user, "offers", "Removed an offer");
-  await admin().from("offers").delete().eq("id", text(form, "id"));
   await touch(["/", "/dashboard/offers"]);
   redirect("/dashboard/offers");
 }
@@ -250,9 +254,10 @@ export async function savePost(form: FormData) {
 
 export async function deletePost(form: FormData) {
   const user = await requireArea("posts", "edit");
-  await logActivity(user, "posts", "Removed a post");
   const { data: gone } = await admin().from("posts").select("slug, published").eq("id", text(form, "id")).maybeSingle();
-  await admin().from("posts").delete().eq("id", text(form, "id"));
+  const { error } = await admin().from("posts").delete().eq("id", text(form, "id"));
+  if (error) redirect("/dashboard/posts?error=1");
+  await logActivity(user, "posts", "Removed a post", String(gone?.slug || ""));
   await touch(["/", "/blog", "/dashboard/posts"]);
   if (gone?.published && gone.slug) await pingIndexNow([`/blog/${gone.slug}`, "/blog"]);
   redirect("/dashboard/posts");
@@ -294,6 +299,7 @@ export async function sendInquiry(form: FormData) {
     ({ error } = await supabase.from("inquiries").insert({ ...legacyRow, message: legacyMessage }));
   }
   if (error) redirect(fail);
+  alertNewInquiry(row);
   redirect(next.includes("sent=") ? next : next.includes("?") ? `${next}&sent=1` : `${next}?sent=1`);
 }
 
@@ -303,6 +309,7 @@ export async function deleteInquiry(form: FormData) {
   const { data } = await admin().from("inquiries").select("name").eq("id", id).maybeSingle();
   const { error } = await admin().from("inquiries").delete().eq("id", id);
   if (error) redirect("/dashboard/inquiries?error=delete");
+  await admin().from("email_messages").delete().eq("kind", "inquiry").eq("ref_id", id);
   await logActivity(user, "inquiries", "Deleted an inquiry", String(data?.name || ""));
   await touch(["/dashboard/inquiries"]);
   redirect("/dashboard/inquiries?deleted=1");
@@ -334,23 +341,41 @@ export async function collectLeads(form: FormData) {
   const { error } = await admin().from("leads").insert(rows);
   if (error) redirect(`/dashboard/leads?error=${encodeURIComponent(error.message)}`);
   await logActivity(user, "leads", "Collected leads from websites", `${rows.length} rows`);
-  redirect("/dashboard/leads?saved=1");
+  redirect(`/dashboard/leads?saved=${rows.length}`);
+}
+
+/** Map listings already in Leads, so saving the same search twice does not duplicate rows. */
+async function savedSources(urls: string[]) {
+  const known = new Set<string>();
+  for (let index = 0; index < urls.length; index += 40) {
+    const { data } = await admin().from("leads").select("source_url").in("source_url", urls.slice(index, index + 40));
+    (data || []).forEach((row) => known.add(String(row.source_url)));
+  }
+  return known;
 }
 
 export async function saveMapLeads(form: FormData) {
   const user = await requireArea("leads", "edit");
   const picked = new Set(form.getAll("pick").map((value) => String(value)));
   const readSites = form.get("readSites") === "on";
-  const rows = [];
-  let reads = 0;
+  const next = text(form, "next");
+  const dest = next.startsWith("/dashboard/") && !next.includes("//") ? next : "/dashboard/leads";
+  const fail = (message: string): never => redirect(`${dest}${dest.includes("?") ? "&" : "?"}error=${encodeURIComponent(message)}`);
+  const places: MapPlace[] = [];
   for (const raw of form.getAll("place")) {
-    let place: MapPlace;
     try {
-      place = JSON.parse(String(raw)) as MapPlace;
+      const place = JSON.parse(String(raw)) as MapPlace;
+      if (picked.has(place.id)) places.push(place);
     } catch {
       continue;
     }
-    if (!picked.has(place.id)) continue;
+  }
+  if (!places.length) fail("Choose at least one listing");
+  const known = await savedSources(places.map((place) => place.source_url).filter(Boolean));
+  const rows = [];
+  let reads = 0;
+  for (const place of places) {
+    if (place.source_url && known.has(place.source_url)) continue;
     let emails = place.emails;
     let phones = place.phones;
     let whatsapp = "";
@@ -378,11 +403,9 @@ export async function saveMapLeads(form: FormData) {
       notes
     });
   }
-  if (!rows.length) redirect("/dashboard/leads?error=Choose%20at%20least%20one%20listing");
+  if (!rows.length) fail("Those listings are already in Leads");
   const { error } = await admin().from("leads").insert(rows);
-  const next = text(form, "next");
-  const dest = next.startsWith("/dashboard/") && !next.includes("//") ? next : "/dashboard/leads";
-  if (error) redirect(`${dest}${dest.includes("?") ? "&" : "?"}error=${encodeURIComponent(error.message)}`);
+  if (error) fail(error.message);
   await logActivity(user, "leads", "Saved map listings to leads", `${rows.length} rows`);
   redirect(`${dest}${dest.includes("?") ? "&" : "?"}saved=${rows.length}`);
 }
@@ -398,21 +421,21 @@ export async function updateLead(form: FormData) {
       emails: text(form, "emails"),
       phones: text(form, "phones"),
       contact_name: text(form, "contact_name"),
-      current_pos: text(form, "current_pos"),
-      contacted: text(form, "contacted") === "yes"
+      current_pos: text(form, "current_pos")
     })
     .eq("id", text(form, "id"));
   if (error) {
     redirect(`/dashboard/leads?error=${encodeURIComponent("Run the outreach SQL once, then save this row again.")}`);
   }
   await logActivity(user, "leads", "Updated a lead", text(form, "business_name"));
-  redirect("/dashboard/leads");
+  // No redirect: the person keeps their search and filters.
+  revalidatePath("/dashboard/leads");
 }
 
 export async function deleteLead(form: FormData) {
   const user = await requireArea("leads", "edit");
+  const { error } = await admin().from("leads").delete().eq("id", text(form, "id"));
+  if (error) redirect("/dashboard/leads?error=Could%20not%20remove%20that%20lead");
   await logActivity(user, "leads", "Removed a lead");
-  await admin().from("leads").delete().eq("id", text(form, "id"));
-  await touch(["/dashboard/leads"]);
-  redirect("/dashboard/leads");
+  revalidatePath("/dashboard/leads");
 }

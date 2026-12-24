@@ -163,7 +163,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
           {project ? (
             <>
               <Link href="/dashboard/tasks/projects" className="text-sm text-ink/60">← Projects</Link>
-              <h1 className="mt-1 flex items-center gap-3 font-serif text-4xl">
+              <h1 className="mt-1 flex items-center gap-3 font-serif text-2xl">
                 <span className="h-4 w-4 shrink-0 rounded-full" style={{ background: colorOf(project.color) }} aria-hidden />
                 <span className="truncate">{project.name}</span>
               </h1>
@@ -175,7 +175,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
             </>
           ) : (
             <>
-              <h1 className="font-serif text-4xl">Tasks</h1>
+              <h1 className="font-serif text-2xl">Tasks</h1>
               <p className="mt-2 text-sm text-ink/65">
                 {open.length} open · {mine.length} yours · <span className={overdue.length ? "text-red-800" : ""}>{overdue.length} overdue</span> · {myPoints} pts earned this week
               </p>

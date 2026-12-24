@@ -1,6 +1,6 @@
 /** Shared public-site UI tokens — keep cards and controls consistent. */
 
-export const control = "mt-1 w-full border border-ink/15 bg-white/80 px-3 py-2 text-sm backdrop-blur-sm";
+export const control = "mt-1 w-full border border-ink/15 bg-white/80 px-3 py-2 text-sm backdrop-blur-sm [.desk_&]:py-1.5";
 
 /** Unified surface for project / desk / note / service cards */
 export const card =

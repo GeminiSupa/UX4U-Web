@@ -189,10 +189,12 @@ const PUSH_TITLES: Record<string, string> = {
   like: "New like",
   reblog: "Reblogged",
   feed: "Team feed",
-  application: "New job application"
+  application: "New job application",
+  inquiry: "New inquiry",
+  answer: "New answer"
 };
 
-/** In-app notification, a phone push when the person turned it on, plus an email when Resend is configured and `email` is set. */
+/** In-app notification, a phone push when the person turned it on, plus an email when email is connected and `email` is set. */
 export async function notify(
   userId: string,
   { kind, body, link, email }: { kind: string; body: string; link: string; email?: { to: string; subject: string } }

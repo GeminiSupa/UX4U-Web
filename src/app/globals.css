@@ -617,3 +617,48 @@ select:focus {
     background-attachment: scroll;
   }
 }
+
+/* ———————————————————— Studio desk ————————————————————
+   Checkboxes that turn something on read as switches. Row pickers (name="pick") stay checkboxes. */
+.desk input[type="checkbox"]:not([name="pick"]) {
+  appearance: none;
+  position: relative;
+  flex-shrink: 0;
+  width: 32px;
+  height: 18px;
+  border-radius: 999px;
+  background: rgb(var(--c-ink) / 0.25);
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.desk input[type="checkbox"]:not([name="pick"])::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(11, 18, 16, 0.3);
+  transition: transform 0.15s;
+}
+
+.desk input[type="checkbox"]:not([name="pick"]):checked {
+  background: rgb(var(--c-moss));
+}
+
+.desk input[type="checkbox"]:not([name="pick"]):checked::after {
+  transform: translateX(14px);
+}
+
+.desk input[type="checkbox"]:not([name="pick"]):focus-visible {
+  outline: 2px solid rgb(var(--c-moss));
+  outline-offset: 2px;
+}
+
+.desk input[type="checkbox"]:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
