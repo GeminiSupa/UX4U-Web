@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { can } from "@/lib/access";
 import { requireArea } from "@/lib/auth";
+import { bulkInquiries } from "@/lib/bulk-actions";
 import { deleteInquiry, deleteSpam } from "@/lib/actions";
 import type { Inquiry } from "@/lib/data";
 import { emailStatus, isEmailAddress } from "@/lib/email";
@@ -9,6 +10,7 @@ import { setInquiryFlag, setInquirySpam } from "@/lib/mail-actions";
 import { COMPANY_NAME } from "@/lib/site";
 import { deskTime, shortTime } from "@/lib/time";
 import { mailboxConfigured } from "@/lib/mailbox";
+import { BulkBar, Pick, SelectAll } from "@/components/BulkBar";
 import { CheckMail } from "@/components/CheckMail";
 import { ConfirmSubmit } from "@/components/careers/ConfirmSubmit";
 import { EmailStatus } from "@/components/EmailStatus";
@@ -21,6 +23,8 @@ import { ViewOnly } from "@/components/ViewOnly";
 export const dynamic = "force-dynamic";
 // Leaves room for a slow mail server.
 export const maxDuration = 60;
+
+const LIST = "bulk-inquiries";
 
 const VIEWS = [
   ["open", "Open"],
@@ -160,15 +164,18 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
       </div>
 
       <div className="mt-3 grid gap-3 lg:grid-cols-[270px_minmax(0,1fr)]">
-        <ul className={`divide-y divide-ink/5 self-start overflow-y-auto rounded-xl border border-ink/10 bg-white lg:sticky lg:top-4 lg:block lg:max-h-[calc(100vh-2rem)] ${selected ? "hidden" : ""}`}>
+        <div className={`self-start lg:sticky lg:top-4 lg:block ${selected ? "hidden" : ""}`}>
+        {canEdit && shown.length ? <div className="pl-3"><SelectAll list={LIST} /></div> : null}
+        <ul className="divide-y divide-ink/5 overflow-y-auto rounded-xl border border-ink/10 bg-white lg:max-h-[calc(100vh-5rem)]">
           {shown.map((item) => {
             const unread = ready && !item.read_at && !item.done && !item.spam;
             return (
-              <li key={item.id}>
+              <li key={item.id} className={`flex border-l-2 hover:bg-ink/[0.03] ${current?.id === item.id ? "border-moss bg-moss/[0.06]" : "border-transparent"}`}>
+                {canEdit ? <span className="flex py-2.5 pl-3"><Pick list={LIST} value={item.id} label={`the message from ${item.name}`} /></span> : null}
                 <Link
                   href={href({ id: item.id })}
                   aria-current={current?.id === item.id ? "true" : undefined}
-                  className={`block border-l-2 px-3 py-2 text-sm hover:bg-ink/[0.03] ${current?.id === item.id ? "border-moss bg-moss/[0.06]" : "border-transparent"}`}
+                  className="block min-w-0 flex-1 px-3 py-2 text-sm"
                 >
                   <span className="flex items-center gap-2">
                     {unread ? <span className="relative h-2 w-2 shrink-0 rounded-full bg-moss"><span className="sr-only">Unread</span></span> : null}
@@ -186,6 +193,7 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
           })}
           {!shown.length && !failed ? <li className="px-3 py-8 text-center text-sm text-ink/50">{all.length ? "Nothing here." : "No messages yet."}</li> : null}
         </ul>
+        </div>
 
         {current && links ? (
           <section className={`min-w-0 flex-col gap-3 lg:flex ${selected ? "flex" : "hidden"}`} aria-label={`Inquiry from ${current.name}`}>
@@ -247,6 +255,19 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
           </section>
         ) : null}
       </div>
+      {canEdit ? (
+        <BulkBar
+          list={LIST}
+          one="inquiry"
+          many="inquiries"
+          action={bulkInquiries}
+          buttons={[
+            ...(ready && view !== "spam" ? [view === "done" ? { do: "reopen", label: "Reopen" } : { do: "done", label: "Mark done" }, { do: "read", label: "Mark read" }, { do: "unread", label: "Mark unread" }] : []),
+            ...(spamReady ? [view === "spam" ? { do: "clean", label: "Not spam" } : { do: "spam", label: "Spam", ask: "Move {n} to spam? Other messages from the same senders move too." }] : []),
+            { do: "delete", label: "Delete", danger: true, ask: "Delete {n} and the replies? This cannot be undone." }
+          ]}
+        />
+      ) : null}
     </div>
   );
 }

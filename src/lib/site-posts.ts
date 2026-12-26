@@ -131,6 +131,18 @@ export async function sendSitePost(site: ContentSite, post: SitePost, state: { p
   return reply;
 }
 
-export function removeFromSite(site: ContentSite, id: string) {
-  return call(site, "DELETE", `?id=${encodeURIComponent(id)}`);
+/**
+ * The website goes first: deleting only our copy would leave a live article nobody can manage.
+ * An attempt that failed may still have arrived, so only posts that were never sent skip this.
+ */
+export async function deleteSitePostEverywhere(site: ContentSite, post: SitePost): Promise<Reply> {
+  if (post.sent_at || post.sync_error) {
+    const reply = await call(site, "DELETE", `?id=${encodeURIComponent(post.id)}`);
+    if (!reply.ok) {
+      await admin().from("site_posts").update({ sync_error: `Not deleted. ${reply.error}` }).eq("id", post.id);
+      return reply;
+    }
+  }
+  const { error } = await admin().from("site_posts").delete().eq("id", post.id);
+  return error ? { ok: false, error: "Could not delete it here. Try again." } : { ok: true };
 }

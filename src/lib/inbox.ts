@@ -7,6 +7,7 @@ import { sendEmail } from "./email";
 import { COMPANY_EMAIL, SITE_URL } from "./site";
 import { admin } from "./supabase";
 import { notify } from "./team";
+import { sendWhatsAppAlert } from "./whatsapp";
 
 export type SentEmail = {
   id: string;
@@ -74,13 +75,32 @@ export async function unreadInquiries() {
 /** The contact form is public, so a flood of posts must not become a flood of email. */
 const ALERTS_PER_HOUR = 20;
 
+/** Sends the WhatsApp alert. When it fails, owners hear why, once a day at most, so alerts never stop unnoticed. */
+async function whatsappInquiry(name: string, service: string) {
+  try {
+    const { problems } = await sendWhatsAppAlert(name, service);
+    if (!problems.length) return;
+    const dayAgo = new Date(Date.now() - 24 * 3600000).toISOString();
+    const { count, error } = await admin().from("notifications").select("id", { count: "exact", head: true }).eq("kind", "whatsapp").gte("created_at", dayAgo);
+    if (error || count) return;
+    const owners = (await listUsers()).filter((person) => person.active && person.role === "owner");
+    const body = `A WhatsApp alert was not sent to ${problems[0]}`;
+    await Promise.all(owners.map((person) => notify(person.id, { kind: "whatsapp", body, link: "/dashboard/notifications" })));
+  } catch {
+    // Best effort, like the other alerts.
+  }
+}
+
 /** Tells everyone who can see Inquiries that a message arrived. Runs after the visitor has their answer. */
 export function alertNewInquiry(row: { name: string; email: string; phone: string; company: string; service: string; message: string }) {
   after(async () => {
+    let whatsapp: Promise<void> | undefined;
     try {
       const since = new Date(Date.now() - 3600000).toISOString();
       const { count } = await admin().from("inquiries").select("id", { count: "exact", head: true }).gte("created_at", since);
       if ((count || 0) > ALERTS_PER_HOUR) return;
+      // On its own, so a problem with email or push cannot hold it back.
+      whatsapp = whatsappInquiry(row.name, row.service);
       const people = (await listUsers()).filter((person) => person.active && can(person, "inquiries", "view"));
       const link = "/dashboard/inquiries";
       const subject = `New inquiry: ${row.name}${row.service ? ` (${row.service})` : ""}`;
@@ -100,6 +120,8 @@ export function alertNewInquiry(row: { name: string; email: string; phone: strin
       await Promise.all([...recipients].map((to) => sendEmail({ to, subject, text, replyTo: row.email || undefined })));
     } catch {
       // Alerts are best effort; the inquiry is already saved.
+    } finally {
+      await whatsapp;
     }
   });
 }

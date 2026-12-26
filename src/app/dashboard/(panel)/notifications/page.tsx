@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { BulkBar, Pick, SelectAll } from "@/components/BulkBar";
 import { requireUser } from "@/lib/auth";
+import { bulkNotifications } from "@/lib/bulk-actions";
 import { markAllRead } from "@/lib/team-actions";
 import { admin } from "@/lib/supabase";
 import { pushConfigured, pushPublicKey } from "@/lib/push";
@@ -7,8 +9,12 @@ import { deskTime } from "@/lib/time";
 import { setNotificationRead } from "@/lib/toggle-actions";
 import { SwitchForm } from "@/components/ToggleForm";
 import { PhoneApp } from "@/components/PhoneApp";
+import { WhatsAppStatus } from "@/components/WhatsAppStatus";
+import { whatsappStatus } from "@/lib/whatsapp";
 
 export const dynamic = "force-dynamic";
+
+const LIST = "bulk-notifications";
 
 const KINDS: Record<string, string> = {
   due: "Reminder",
@@ -26,7 +32,8 @@ const KINDS: Record<string, string> = {
   feed: "Team feed",
   application: "Job application",
   inquiry: "Inquiry",
-  answer: "Answer"
+  answer: "Answer",
+  whatsapp: "WhatsApp"
 };
 
 type Note = { id: string; kind: string; body: string; link: string; read_at: string | null; created_at: string };
@@ -61,10 +68,13 @@ export default async function NotificationsPage() {
       </div>
       <div className="mt-6">
         <PhoneApp publicKey={pushPublicKey()} configured={pushConfigured()} disabled={Boolean(user.bootstrap)} />
+        {user.role === "owner" ? <WhatsAppStatus {...whatsappStatus()} /> : null}
       </div>
-      <ul className="mt-6 divide-y divide-ink/5 rounded-xl border border-ink/10 bg-white">
+      {notes.length ? <div className="mt-5 pl-4"><SelectAll list={LIST} /></div> : null}
+      <ul className="mt-1 divide-y divide-ink/5 rounded-xl border border-ink/10 bg-white">
         {notes.map((note) => (
-          <li key={note.id} className={`flex gap-3 px-4 py-3 text-sm ${note.read_at ? "text-ink/60" : ""}`}>
+          <li key={note.id} className={`flex gap-3 px-4 py-3 text-sm first:rounded-t-xl last:rounded-b-xl ${note.read_at ? "text-ink/60" : ""}`}>
+            <Pick list={LIST} value={note.id} label={note.body} />
             <span aria-hidden className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${note.read_at ? "bg-transparent" : "bg-moss"}`} />
             <span className="min-w-0 flex-1">
               {note.link.startsWith("/dashboard") ? <Link href={note.link} className="hover:underline">{note.body}</Link> : note.body}
@@ -77,6 +87,13 @@ export default async function NotificationsPage() {
         ))}
         {!notes.length ? <li className="px-4 py-8 text-center text-sm text-ink/50">Nothing yet. Reminders, assignments, replies and @mentions show up here.</li> : null}
       </ul>
+      <BulkBar
+        list={LIST}
+        one="notification"
+        many="notifications"
+        action={bulkNotifications}
+        buttons={[{ do: "read", label: "Mark read" }, { do: "unread", label: "Mark unread" }, { do: "delete", label: "Delete", danger: true, ask: "Delete {n}? This cannot be undone." }]}
+      />
     </div>
   );
 }

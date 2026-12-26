@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { can } from "@/lib/access";
 import { requireArea } from "@/lib/auth";
+import { bulkTasks } from "@/lib/bulk-actions";
 import { createTask } from "@/lib/team-actions";
 import { canModifyTask, listTasks, PRIORITIES, runningEntry, staffDirectory, STATUSES, type Task } from "@/lib/team";
 import { listProjects, stepCounts } from "@/lib/workspace";
 import { colorOf, POINT_PRESETS, PROJECT_STATUSES, progressOf, weekStart } from "@/lib/workspace-shared";
 import { control } from "@/lib/ui";
+import { BulkBar, Pick, SelectAll } from "@/components/BulkBar";
 import { SubmitButton } from "@/components/SubmitButton";
 import { TaskBoard, type BoardTask } from "@/components/TaskBoard";
 import { TaskTimeline, type TimelineGroup } from "@/components/TaskTimeline";
@@ -18,6 +20,8 @@ const errors: Record<string, string> = {
   denied: "You can only change tasks assigned to you or created by you.",
   setup: "Sign in with your own account (not the setup password) to track time."
 };
+
+const LIST = "bulk-tasks";
 
 const VIEWS = [
   { id: "board", label: "Board" },
@@ -336,6 +340,8 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
         {view === "timeline" ? (
           <TaskTimeline groups={timeline} undated={undated} />
         ) : view === "list" ? (
+          <>
+          <div className="pl-3"><SelectAll list={LIST} /></div>
           <div className="overflow-x-auto rounded-2xl border border-ink/10 bg-white">
             <table className="stack w-full min-w-[720px] text-left text-sm">
               <thead className="border-b border-ink/10 text-xs text-ink/50">
@@ -358,7 +364,12 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
                     const late = task.status !== "done" && task.due_at && Date.parse(task.due_at) < Date.now();
                     return (
                       <tr key={task.id} className="hover:bg-ink/[0.02]">
-                        <td className="px-3 py-2"><Link href={`/dashboard/tasks/${task.id}`} className="font-medium hover:underline">{task.title}</Link></td>
+                        <td className="px-3 py-2">
+                          <span className="flex items-center gap-3">
+                            {canModifyTask(user, task) ? <Pick list={LIST} value={task.id} label={task.title} /> : <span className="w-[18px] shrink-0" />}
+                            <Link href={`/dashboard/tasks/${task.id}`} className="font-medium hover:underline">{task.title}</Link>
+                          </span>
+                        </td>
                         {!project ? (
                           <td data-label="Project" className="px-3 py-2 text-ink/65">
                             {owner ? <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: colorOf(owner.color) }} />{owner.name}</span> : "—"}
@@ -376,6 +387,23 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
               </tbody>
             </table>
           </div>
+          <BulkBar
+            list={LIST}
+            one="task"
+            many="tasks"
+            action={bulkTasks}
+            fields={[
+              { name: "status", label: "Status", options: STATUSES.map((status) => ({ value: status.id, label: status.label })) },
+              { name: "priority", label: "Priority", options: PRIORITIES.map((priority) => ({ value: priority, label: priority[0].toUpperCase() + priority.slice(1) })) },
+              ...(manage ? [{ name: "assignee_id", label: "Assign to", options: [{ value: "none", label: "Unassigned" }, ...people.map((person) => ({ value: person.id, label: person.name }))] }] : []),
+              { name: "due_at", label: "Due", type: "datetime-local" as const }
+            ]}
+            buttons={[
+              { do: "done", label: "Mark done" },
+              { do: "delete", label: "Delete", danger: true, ask: "Delete {n}? This cannot be undone." }
+            ]}
+          />
+          </>
         ) : (
           <TaskBoard key={`${who}-${term}-${query.project}-${board.length}`} columns={STATUSES.map((status) => ({ id: status.id, label: status.id === "done" ? "Done ✓ approved" : status.label }))} tasks={board} back={here} />
         )}

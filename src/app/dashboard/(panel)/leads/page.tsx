@@ -1,5 +1,7 @@
 import { can } from "@/lib/access";
 import { requireArea } from "@/lib/auth";
+import { bulkLeads } from "@/lib/bulk-actions";
+import { BulkBar, Pick, SelectAll } from "@/components/BulkBar";
 import { ViewOnly } from "@/components/ViewOnly";
 import Link from "next/link";
 import { collectLeads, deleteLead, saveMapLeads, updateLead } from "@/lib/actions";
@@ -16,6 +18,8 @@ import { limitOf, mapCategories, radiusKmOf, searchMap, type MapPlace } from "@/
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
+
+const LIST = "bulk-leads";
 
 function on(value: string | undefined) {
   return value === "1" || value === "on";
@@ -80,7 +84,8 @@ export default async function LeadsPage({
     }
   }
 
-  const leads = (await getLeads()).filter((lead) => matches(lead, find, hasEmail, hasPhone, hasSite, notContacted));
+  const saved = await getLeads();
+  const leads = saved.filter((lead) => matches(lead, find, hasEmail, hasPhone, hasSite, notContacted));
   const withEmail = leads.filter((lead) => lead.emails).length;
 
   return (
@@ -102,7 +107,10 @@ export default async function LeadsPage({
       {mapError ? <p className="mt-4 text-sm text-red-800">{mapError}</p> : null}
       {mapNote ? <p className="mt-4 text-sm text-ink/70">{mapNote}</p> : null}
 
-      <form id="map-search" method="get" className="mt-3 grid gap-2 rounded-xl border border-ink/10 bg-white p-3">
+      {/* Open while searching. Otherwise the saved leads come first. */}
+      <details open={Boolean(where) || !saved.length} className="mt-3 rounded-xl border border-ink/10 bg-white px-3 py-2">
+      <summary className="cursor-pointer text-sm">Find new businesses on the map</summary>
+      <form id="map-search" method="get" className="mt-4 grid gap-2">
         {nearMe ? (
           <>
             <input type="hidden" name="lat" value={lat} />
@@ -176,6 +184,7 @@ export default async function LeadsPage({
           ))}
         </div>
       </form>
+      </details>
 
       {places.length ? (
         <fieldset disabled={!canEdit} className="m-0 min-w-0 border-0 p-0">
@@ -274,8 +283,9 @@ export default async function LeadsPage({
         {leads.length} saved rows, {withEmail} with an email.
       </p>
       <ViewOnly show={!canEdit} />
+      {canEdit && leads.length ? <div className="mt-2 pl-3"><SelectAll list={LIST} /></div> : null}
       <fieldset disabled={!canEdit} className="m-0 min-w-0 border-0 p-0">
-      <div className="mt-3 overflow-x-auto border border-ink/10 bg-white">
+      <div className="mt-1 overflow-x-auto border border-ink/10 bg-white">
         <table className="stack w-full min-w-[760px] text-left text-sm">
           <thead className="border-b border-ink/10 text-xs uppercase tracking-[0.12em] text-ink/45">
             <tr>
@@ -293,7 +303,10 @@ export default async function LeadsPage({
                     <form id={formId} action={updateLead}>
                       <input type="hidden" name="id" value={lead.id} />
                     </form>
-                    <input className={control} name="business_name" form={formId} defaultValue={lead.business_name} placeholder="Name" aria-label="Name" />
+                    <div className="flex items-center gap-3">
+                      {canEdit ? <span className="mt-1 flex pl-1"><Pick list={LIST} value={lead.id} label={lead.business_name || "this lead"} /></span> : null}
+                      <input className={control} name="business_name" form={formId} defaultValue={lead.business_name} placeholder="Name" aria-label="Name" />
+                    </div>
                     <input className={control} name="city" form={formId} defaultValue={lead.city} placeholder="City" aria-label="City" />
                   </td>
                   <td className="min-w-44 px-2 py-1.5">
@@ -306,16 +319,16 @@ export default async function LeadsPage({
                   </td>
                   <td className="min-w-36 px-2 py-1.5">
                     <input className={control} name="website" form={formId} defaultValue={lead.website} placeholder="Website" aria-label="Website" />
+                    <div className="mt-2"><ContactLinks phones={lead.phones} emails={lead.emails} name={lead.business_name} /></div>
                   </td>
                   <td className="px-2 py-2.5">
                     <div className="flex flex-col items-start gap-2.5 whitespace-nowrap">
                       <SwitchForm action={setLeadContacted} fields={{ id: lead.id }} on={lead.contacted} disabled={!canEdit} label={`${lead.business_name || "Lead"}: contacted`} text={lead.contacted ? "Contacted" : "Not contacted"} />
                       <div className="flex items-center gap-1.5">
-                        <button className="rounded-full bg-moss/10 px-2.5 py-1 text-xs text-moss" type="submit" form={formId}>Save</button>
-                        <ContactLinks phones={lead.phones} emails={lead.emails} name={lead.business_name} />
+                        <button className="min-h-8 rounded-full bg-moss px-3 text-xs text-white" type="submit" form={formId}>Save</button>
                         <form action={deleteLead}>
                           <input type="hidden" name="id" value={lead.id} />
-                          <ConfirmSubmit label="Remove" question={`Remove ${lead.business_name || "this lead"}? This cannot be undone.`} className="text-xs text-red-800 hover:underline" />
+                          <ConfirmSubmit label="Remove" question={`Remove ${lead.business_name || "this lead"}? This cannot be undone.`} className="min-h-8 rounded-full px-2 text-xs text-red-800 hover:bg-red-50" />
                         </form>
                       </div>
                     </div>
@@ -325,13 +338,27 @@ export default async function LeadsPage({
             })}
             {!leads.length ? (
               <tr>
-                <td className="px-3 py-6 text-ink/50" colSpan={3}>No leads yet.</td>
+                <td className="px-3 py-6 text-ink/50" colSpan={5}>{find || hasEmail || hasPhone || hasSite || notContacted ? "No leads match those filters." : "No leads yet."}</td>
               </tr>
             ) : null}
           </tbody>
         </table>
       </div>
       </fieldset>
+      {canEdit ? (
+        <BulkBar
+          list={LIST}
+          one="lead"
+          many="leads"
+          action={bulkLeads}
+          fields={[{ name: "city", label: "City" }, { name: "category", label: "Category" }, { name: "current_pos", label: "Current POS" }]}
+          buttons={[
+            { do: "contacted", label: "Contacted" },
+            { do: "open", label: "Not contacted" },
+            { do: "delete", label: "Delete", danger: true, ask: "Delete {n}? This cannot be undone." }
+          ]}
+        />
+      ) : null}
     </div>
   );
 }

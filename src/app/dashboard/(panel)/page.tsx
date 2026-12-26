@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { SiteBadge } from "@/components/SiteBadge";
+import { AlertsPrompt } from "@/components/AlertsPrompt";
 import { SitePicker } from "@/components/SitePicker";
 import { AREAS, can } from "@/lib/access";
 import { requireUser } from "@/lib/auth";
 import { contentSite, HOME_SITE, siteFace } from "@/lib/content-sites";
 import { countRows, databaseReady, ensureSeed, getPosts, getProjects, getTeam } from "@/lib/data";
 import { listInquiries } from "@/lib/inbox";
+import { pushConfigured } from "@/lib/push";
 import { listSitePosts } from "@/lib/site-posts";
 import { shortTime } from "@/lib/time";
 
@@ -62,6 +64,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
           The public site is using the built-in studio copy until then.
         </p>
       ) : null}
+      {pushConfigured() && !user.bootstrap ? <AlertsPrompt /> : null}
       {canWrite ? (
         <section className="mt-5 max-w-5xl">
           <h2 className="mb-2 text-sm font-medium">Write a post for</h2>

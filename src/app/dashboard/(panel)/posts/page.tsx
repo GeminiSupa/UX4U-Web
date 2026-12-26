@@ -3,14 +3,17 @@ import { Suspense } from "react";
 import { can } from "@/lib/access";
 import { deletePost } from "@/lib/actions";
 import { requireArea } from "@/lib/auth";
+import { bulkPosts } from "@/lib/bulk-actions";
 import { blocksFromBody, cleanBlocks } from "@/lib/blocks";
 import { contentSite, HOME_SITE, POST_SITES, siteFace } from "@/lib/content-sites";
 import { getPosts, isLive } from "@/lib/data";
+import { facebookConfigured, facebookShares } from "@/lib/facebook";
 import { deleteSitePost, setSitePostPublished } from "@/lib/site-post-actions";
 import { listSitePosts, SITES_SETUP, type SitePost } from "@/lib/site-posts";
 import { scorePost } from "@/lib/seo-score";
 import { ConfirmSubmit } from "@/components/careers/ConfirmSubmit";
-import { ConnectionNote, ConnectionTag } from "@/components/ConnectionStatus";
+import { BulkBar, Pick, RowAction, SelectAll } from "@/components/BulkBar";
+import { ConnectionNote, ConnectionTag, FacebookNote } from "@/components/ConnectionStatus";
 import { MoreMenu } from "@/components/MoreMenu";
 import { SiteBadge } from "@/components/SiteBadge";
 import { setPublished } from "@/lib/toggle-actions";
@@ -18,6 +21,10 @@ import { deskTime, shortTime } from "@/lib/time";
 import { ViewOnly } from "@/components/ViewOnly";
 
 export const dynamic = "force-dynamic";
+// Leaves room for changing many posts on other websites.
+export const maxDuration = 60;
+
+const LIST = "bulk-posts";
 
 type Row = Awaited<ReturnType<typeof getPosts>>[number] & Partial<Pick<SitePost, "sync_error" | "lang">> & { site: string };
 type Status = "live" | "scheduled" | "draft";
@@ -44,7 +51,8 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
   const chosen = POST_SITES.find((site) => site.id === query.site);
   const show = query.show && Object.hasOwn(STATUS, query.show) ? (query.show as Status) : "";
   const q = (query.q || "").trim().slice(0, 100);
-  const [own, others] = await Promise.all([getPosts(false), listSitePosts()]);
+  const [own, others, shares] = await Promise.all([getPosts(false), listSitePosts(), facebookShares()]);
+  const facebook = POST_SITES.some((site) => facebookConfigured(site.id));
   const everything: Row[] = [...own.map((post) => ({ ...post, site: HOME_SITE.id })), ...others.rows.filter((post) => contentSite(post.site))];
 
   const inSite = chosen ? everything.filter((post) => post.site === chosen.id) : everything;
@@ -116,13 +124,16 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
         </form>
       </div>
 
-      <ul className="mt-4 divide-y divide-ink/[0.07] rounded-xl border border-ink/10 bg-white">
+      {canEdit && rows.some((post) => !post.id.startsWith("seed-")) ? <div className="mt-3 pl-3.5 sm:pl-4"><SelectAll list={LIST} /></div> : null}
+      <ul className="mt-1 divide-y divide-ink/[0.07] rounded-xl border border-ink/10 bg-white">
         {rows.map((post) => {
           const site = contentSite(post.site);
           const face = siteFace(post.site);
           const status = statusOf(post);
           // Posts shown before the database is set up cannot be opened or changed.
           const editable = canEdit && !post.id.startsWith("seed-");
+          const address = `${face.url}/blog/${post.slug}`;
+          const onFacebook = shares.get(post.id);
           const editHref = `/dashboard/posts/${post.id}${site ? `?site=${site.id}` : ""}`;
           const blocks = cleanBlocks(post.blocks);
           const score = scorePost({
@@ -139,8 +150,9 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
           });
           const language = site && post.lang && post.lang !== "en" ? site.languages.find((item) => item.id === post.lang) : undefined;
           return (
-            <li key={`${post.site}-${post.id}`} className="flex flex-col gap-3 p-3.5 sm:p-4 lg:flex-row lg:items-center">
+            <li key={`${post.site}-${post.id}`} className="flex flex-col gap-3 p-3.5 first:rounded-t-xl last:rounded-b-xl sm:p-4 lg:flex-row lg:items-center">
               <div className="flex min-w-0 flex-1 gap-3">
+                {editable ? <Pick list={LIST} value={`${post.site}:${post.id}`} label={post.title || "Untitled"} /> : null}
                 <SiteBadge site={post.site} />
                 <div className="min-w-0 flex-1">
                   {editable ? (
@@ -159,7 +171,7 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
                   {post.sync_error ? <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">The latest change is not on {face.name}. {post.sync_error}</p> : null}
                 </div>
               </div>
-              <div className="flex items-center gap-2 pl-11 lg:pl-0">
+              <div className="flex items-center gap-2 pl-[4.5rem] lg:pl-0">
                 {editable ? <Link href={editHref} className={button}>Edit</Link> : null}
                 {status === "live" ? <a href={`${site ? site.url : ""}/blog/${post.slug}`} target="_blank" rel="noreferrer" className={button}>View</a> : null}
                 {editable ? (
@@ -174,6 +186,16 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
                         className={menuItem}
                       />
                     </form>
+                    {status === "live" ? (
+                      <>
+                        {onFacebook ? (
+                          <a href={`https://www.facebook.com/${onFacebook}`} target="_blank" rel="noreferrer" className={`block ${menuItem}`}>See it on Facebook</a>
+                        ) : facebookConfigured(post.site) ? (
+                          <RowAction action={bulkPosts} pick={`${post.site}:${post.id}`} what="facebook" label="Share on Facebook" ask={`Share "${post.title}" on the ${face.name} Facebook Page now?`} className={menuItem} />
+                        ) : null}
+                        <a href={`https://wa.me/?text=${encodeURIComponent(`${post.title}\n${address}`)}`} target="_blank" rel="noreferrer" className={`block ${menuItem}`}>Send on WhatsApp</a>
+                      </>
+                    ) : null}
                     {status === "scheduled" ? (
                       <form action={site ? setSitePostPublished : setPublished}>
                         <input type="hidden" name="kind" value="posts" />
@@ -202,6 +224,21 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
           </li>
         ) : null}
       </ul>
+      {canEdit ? (
+        <BulkBar
+          list={LIST}
+          one="post"
+          many="posts"
+          action={bulkPosts}
+          buttons={[
+            { do: "publish", label: "Publish", ask: "Publish {n} now? Anything scheduled goes out right away." },
+            { do: "draft", label: "Move to drafts", ask: "Move {n} to drafts? Live posts come off their websites and schedules are cancelled." },
+            ...(facebook ? [{ do: "facebook", label: "Share on Facebook", ask: "Share {n} on Facebook now?" }] : []),
+            { do: "delete", label: "Delete", danger: true, ask: "Delete {n}? Live posts also come off their websites. This cannot be undone." }
+          ]}
+        />
+      ) : null}
+      {chosen && user.role === "owner" ? <Suspense fallback={null}><FacebookNote site={chosen.id} /></Suspense> : null}
       {chosen && contentSite(chosen.id) ? <p className="mt-3 text-xs text-ink/60">Articles that are built into the {chosen.name} website are not listed here.</p> : null}
     </div>
   );

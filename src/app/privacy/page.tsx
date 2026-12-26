@@ -122,7 +122,8 @@ export default function PrivacyPage() {
       <LegalSection title="Sharing">
         <p>
           We use infrastructure processors such as Vercel (hosting / optional analytics) and Supabase
-          (database / auth storage) under their terms. We do not sell personal data. We may disclose
+          (database / auth storage) under their terms. When you contact us, your name and the service
+          you asked about may be sent to our own team through WhatsApp (Meta). We do not sell personal data. We may disclose
           information if required by Pakistani law or a valid legal process, or to protect rights,
           safety, and security.
         </p>

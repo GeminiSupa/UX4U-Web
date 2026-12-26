@@ -4,8 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { logActivity, requireArea } from "./auth";
 import { contentSite } from "./content-sites";
-import { getSitePost, removeFromSite, sendSitePost } from "./site-posts";
-import { admin } from "./supabase";
+import { deleteSitePostEverywhere, getSitePost, sendSitePost } from "./site-posts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -30,17 +29,8 @@ export async function setSitePostPublished(form: FormData) {
 
 export async function deleteSitePost(form: FormData) {
   const { user, post, site, page } = await target(form);
-  // The website goes first: deleting only our copy would leave a live article nobody can manage.
-  // An attempt that failed may still have arrived, so only posts that were never sent skip this.
-  if (post.sent_at || post.sync_error) {
-    const reply = await removeFromSite(site, post.id);
-    if (!reply.ok) {
-      await admin().from("site_posts").update({ sync_error: `Not deleted. ${reply.error}` }).eq("id", post.id);
-      redirect(`${page}&error=1`);
-    }
-  }
-  const { error } = await admin().from("site_posts").delete().eq("id", post.id);
-  if (error) redirect(`${page}&error=1`);
+  const reply = await deleteSitePostEverywhere(site, post);
+  if (!reply.ok) redirect(`${page}&error=1`);
   await logActivity(user, "posts", `Removed a post from ${site.name}`, post.slug);
   revalidatePath("/dashboard/posts");
   redirect(page);

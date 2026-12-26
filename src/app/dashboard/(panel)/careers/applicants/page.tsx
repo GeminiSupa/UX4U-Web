@@ -1,9 +1,14 @@
 import Link from "next/link";
+import { BulkBar, Pick, SelectAll } from "@/components/BulkBar";
+import { can } from "@/lib/access";
 import { requireArea } from "@/lib/auth";
+import { bulkApplicants } from "@/lib/bulk-actions";
 import { applicationCounts, getAllJobs, getApplications } from "@/lib/careers";
 import { APPLICATION_STATUSES, applicationStatus, dateLabel } from "@/lib/careers-shared";
 
 export const dynamic = "force-dynamic";
+
+const LIST = "bulk-applicants";
 
 function Stars({ value }: { value: number }) {
   if (!value) return <span className="text-ink/25">—</span>;
@@ -20,7 +25,7 @@ export default async function ApplicantsPage({
 }: {
   searchParams: Promise<{ job?: string; status?: string; q?: string; deleted?: string }>;
 }) {
-  await requireArea("careers", "view");
+  const canEdit = can(await requireArea("careers", "view"), "careers", "edit");
   const query = await searchParams;
   const [jobs, counts, rows] = await Promise.all([
     getAllJobs(),
@@ -85,7 +90,8 @@ export default async function ApplicantsPage({
         ))}
       </nav>
 
-      <div className="mt-4 overflow-x-auto rounded-xl border border-ink/10 bg-white">
+      {canEdit && rows.length ? <div className="mt-3 pl-4"><SelectAll list={LIST} /></div> : null}
+      <div className="mt-1 overflow-x-auto rounded-xl border border-ink/10 bg-white">
         <table className="stack w-full min-w-[820px] text-left text-sm">
           <thead className="border-b border-ink/10 text-xs uppercase tracking-[0.12em] text-ink/45">
             <tr>
@@ -103,13 +109,18 @@ export default async function ApplicantsPage({
               return (
                 <tr key={item.id} className={`border-b border-ink/5 align-top ${item.status === "new" ? "bg-cyan/[0.04]" : ""}`}>
                   <td className="px-4 py-3">
-                    <Link href={`/dashboard/careers/applicants/${item.id}`} className="font-medium hover:underline">
-                      {item.name}
-                    </Link>
-                    <span className="block text-xs text-ink/50">
-                      {item.email}
-                      {item.city ? ` · ${item.city}` : ""}
-                    </span>
+                    <div className="flex gap-3">
+                      {canEdit ? <Pick list={LIST} value={item.id} label={item.name} /> : null}
+                      <div className="min-w-0">
+                        <Link href={`/dashboard/careers/applicants/${item.id}`} className="font-medium hover:underline">
+                          {item.name}
+                        </Link>
+                        <span className="block break-words text-xs text-ink/50">
+                          {item.email}
+                          {item.city ? ` · ${item.city}` : ""}
+                        </span>
+                      </div>
+                    </div>
                   </td>
                   <td data-label="Role" className="px-4 py-3 text-ink/75">{item.jobTitle}</td>
                   <td data-label="Experience" className="px-4 py-3 text-xs text-ink/60">
@@ -130,6 +141,19 @@ export default async function ApplicantsPage({
           </tbody>
         </table>
       </div>
+      {canEdit ? (
+        <BulkBar
+          list={LIST}
+          one="applicant"
+          many="applicants"
+          action={bulkApplicants}
+          fields={[{ name: "status", label: "Stage", options: APPLICATION_STATUSES.map((status) => ({ value: status.id, label: status.label })) }]}
+          buttons={[
+            { do: "rejected", label: "Not a fit", ask: "Move {n} to Not a fit? They are not emailed." },
+            { do: "delete", label: "Delete", danger: true, ask: "Delete {n} with their CVs and emails? This cannot be undone." }
+          ]}
+        />
+      ) : null}
     </div>
   );
 }

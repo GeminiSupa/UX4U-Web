@@ -175,7 +175,7 @@ export async function unreadCount(userId: string) {
   }
 }
 
-const PUSH_TITLES: Record<string, string> = {
+export const PUSH_TITLES: Record<string, string> = {
   due: "Task reminder",
   assigned: "New task",
   mention: "You were mentioned",
@@ -191,7 +191,8 @@ const PUSH_TITLES: Record<string, string> = {
   feed: "Team feed",
   application: "New job application",
   inquiry: "New inquiry",
-  answer: "New answer"
+  answer: "New answer",
+  whatsapp: "WhatsApp alert failed"
 };
 
 /** In-app notification, a phone push when the person turned it on, plus an email when email is connected and `email` is set. */

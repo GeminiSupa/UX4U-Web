@@ -1,5 +1,6 @@
 import { cache } from "react";
-import { contentSite } from "@/lib/content-sites";
+import { contentSite, siteFace } from "@/lib/content-sites";
+import { facebookStatus } from "@/lib/facebook";
 import { connectionProblem } from "@/lib/site-posts";
 
 /** Asked once for each page, however many places show the answer. */
@@ -20,4 +21,16 @@ export async function ConnectionNote({ site }: { site: string }) {
       {contentSite(site)?.name} is not connected, so nothing can be published there yet. {problem}
     </p>
   ) : null;
+}
+
+/** For owners: whether posts of this website can go to its Facebook Page. Wrap in Suspense. */
+export async function FacebookNote({ site }: { site: string }) {
+  const { name, problem } = await facebookStatus(site);
+  return problem ? (
+    <p className="mt-4 rounded-lg border border-ink/10 bg-white px-4 py-2.5 text-sm text-ink/70">
+      <span className="font-medium text-ink">Facebook is not connected for {siteFace(site).name}.</span> {problem} The steps are in FACEBOOK.md.
+    </p>
+  ) : (
+    <p className="mt-4 text-xs text-ink/60">Facebook: connected to {name}. Share a live post from its More menu, or tick up to 5.</p>
+  );
 }

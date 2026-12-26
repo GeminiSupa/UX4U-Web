@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { useLiveAlerts } from "@/components/LiveAlerts";
 import { logout } from "@/lib/actions";
 import { DeskAppShell } from "@/components/DeskAppShell";
 import { RunningTimer } from "@/components/RunningTimer";
@@ -29,7 +30,7 @@ export function Desk({
   groups,
   who,
   canWrite,
-  unread = 0,
+  unread: unreadAtLoad = 0,
   timer = null
 }: {
   children: React.ReactNode;
@@ -43,6 +44,7 @@ export function Desk({
   const path = usePathname();
   const site = useSearchParams().get("site") || "";
   const menu = useRef<HTMLDialogElement>(null);
+  const { unread, toast } = useLiveAlerts(unreadAtLoad, !who.setup);
   const links = groups.flatMap((group) => group.links);
   const matches = (href: string) => (href === "/dashboard" ? path === href : path === href || path.startsWith(`${href}/`));
   const inPosts = path.startsWith("/dashboard/posts") && !path.startsWith("/dashboard/posts/autopilot");
@@ -154,6 +156,7 @@ export function Desk({
         {timer ? <div className="mb-4 rounded-lg bg-ink text-paper lg:hidden"><RunningTimer startedAt={timer.startedAt} title={timer.title} /></div> : null}
         {children}
       </div>
+      {toast}
       <DeskAppShell />
 
       <nav
