@@ -40,6 +40,27 @@ export const CONTENT_SITES: ContentSite[] = [
     ],
     linkExample: "[online therapists](/therapists)",
     review: "This is health content. Have a clinician check it before you publish."
+  },
+  {
+    id: "vakeeldiary",
+    name: "Vakeel Diary",
+    // With www: the address without it redirects, and a redirect would drop the key.
+    url: "https://www.vakeeldiary.com",
+    // Languages and topics must match lib/blog-topics.ts and the content endpoint in Vakeel Diary.
+    languages: [
+      { id: "en", label: "English" },
+      { id: "ur", label: "Urdu", rtl: true }
+    ],
+    // Without a topic an article is listed under "Running a law practice".
+    topics: [
+      { id: "courts", label: "Courts and procedure" },
+      { id: "rights", label: "Legal guides for everyone" },
+      { id: "diary", label: "Vakeel Diary" },
+      { id: "practice", label: "Running a law practice" },
+      { id: "opinion", label: "Opinion and essays" }
+    ],
+    linkExample: "[find a lawyer](/lawyers)",
+    review: "This is legal content. Have an advocate check the law, fees and time limits before you publish."
   }
 ];
 

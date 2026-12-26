@@ -53,7 +53,8 @@ export async function getSitePost(id: string): Promise<SitePost | null> {
 /** The key and address of each website. Every site has its own key, so one leak never opens another site. */
 function connection(site: ContentSite) {
   const settings: Record<string, { key?: string; url?: string; keyName: string }> = {
-    mindease: { key: process.env.MINDEASE_CONTENT_KEY, url: process.env.MINDEASE_CONTENT_URL, keyName: "MINDEASE_CONTENT_KEY" }
+    mindease: { key: process.env.MINDEASE_CONTENT_KEY, url: process.env.MINDEASE_CONTENT_URL, keyName: "MINDEASE_CONTENT_KEY" },
+    vakeeldiary: { key: process.env.VAKEELDIARY_CONTENT_KEY, url: process.env.VAKEELDIARY_CONTENT_URL, keyName: "VAKEELDIARY_CONTENT_KEY" }
   };
   const found = settings[site.id];
   return { key: found?.key || "", keyName: found?.keyName || "", base: (found?.url || site.url).replace(/\/$/, "") };
@@ -101,20 +102,25 @@ export async function connectionProblem(site: ContentSite) {
  * The state here only changes once the website has accepted it, so the list never claims a post is live when it is not.
  */
 export async function sendSitePost(site: ContentSite, post: SitePost, state: { published: boolean; publish_at: string | null }): Promise<Reply> {
-  const reply = await call(site, "POST", "", {
-    id: post.id,
-    title: post.title,
-    slug: post.slug,
-    excerpt: post.excerpt,
-    seoTitle: post.seo_title,
-    seoDescription: post.seo_description,
-    coverUrl: post.cover_url,
-    lang: post.lang,
-    topic: post.topic,
-    status: state.published ? "published" : "draft",
-    publishAt: state.publish_at,
-    blocks: cleanBlocks(post.blocks)
-  });
+  const blocks = cleanBlocks(post.blocks);
+  // AI drafts mark facts it could not be sure of, such as a court fee, with [check: ...].
+  const open = /\[check:[^\]]*\]?/i.exec(JSON.stringify([post.title, post.excerpt, post.seo_title, post.seo_description, blocks]))?.[0];
+  const reply: Reply = state.published && open
+    ? { ok: false, error: `Confirm and replace this note first: ${open.slice(0, 120)}` }
+    : await call(site, "POST", "", {
+        id: post.id,
+        title: post.title,
+        slug: post.slug,
+        excerpt: post.excerpt,
+        seoTitle: post.seo_title,
+        seoDescription: post.seo_description,
+        coverUrl: post.cover_url,
+        lang: post.lang,
+        topic: post.topic,
+        status: state.published ? "published" : "draft",
+        publishAt: state.publish_at,
+        blocks
+      });
   const { error } = await admin()
     .from("site_posts")
     .update(reply.ok ? { ...state, sent_at: new Date().toISOString(), sync_error: "" } : { sync_error: reply.error })

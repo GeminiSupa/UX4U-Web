@@ -31,6 +31,15 @@ The only pages you may link to are /therapists, /book, /self-tests, /therapy, /b
     link: "[compare online therapists](/therapists)",
     button: 'labelled "Book a session" linking to /book',
     reader: "adults looking for help for themselves or their family"
+  },
+  vakeeldiary: {
+    about: `You write for Vakeel Diary, also called Lawyer Diary, a free website for advocates in Pakistan. It has a public directory of lawyers and a case diary with hearings, clients, documents and PKR invoices.
+Write about the law of Pakistan in plain words. This is general information, not legal advice: tell the reader to check the current rule or ask an advocate, and never promise a result.
+Never invent or guess a section number, case citation, court fee, time limit or tax rate. Where one is needed and you are not certain, write [check: what to confirm] so an advocate can fill it in. Say so when a rule differs between provinces.
+The only pages you may link to are /lawyers, /for-lawyers, /features, /guides, /overseas, /blog and /sign-up.`,
+    link: "[search the lawyer directory](/lawyers)",
+    button: 'labelled "Find a lawyer" linking to /lawyers, or "Create free account" linking to /sign-up when the post is for advocates',
+    reader: "people in Pakistan with a legal question, and the advocates who help them"
   }
 };
 
