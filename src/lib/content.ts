@@ -234,7 +234,7 @@ export const seedProjects: Project[] = [
     services: "Product, full stack, design",
     image_url: "/work/vakeel-diary.jpg",
     image_alt:
-      "Vakeel Diary homepage: Run your legal practice with less admin, beside a laptop showing the matters dashboard",
+      "Vakeel Diary homepage: Every case, hearing and fee in one diary, beside the orange and white V logo",
     sort_order: 2,
     published: true
   },
@@ -257,7 +257,7 @@ export const seedProjects: Project[] = [
     scope: "Concept to launch · Brand & design · Full stack · Platform architecture",
     image_url: "/work/lubb-al-mandumah.jpg",
     image_alt:
-      "Lubb al-Mandumah homepage: Global Operational Command, over the LΛM headquarters with flags and logo",
+      "Lubb al-Mandumah homepage: LAM, The Core of Systems, beside the metallic LAM emblem",
     sort_order: 3,
     published: true
   },
