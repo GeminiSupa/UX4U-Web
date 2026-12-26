@@ -2,6 +2,7 @@ import { knownMessage, PASSWORD_MIN, visibleAreas } from "@/lib/access";
 import { requireUser } from "@/lib/auth";
 import { changePassword, updateProfile } from "@/lib/user-actions";
 import { control } from "@/lib/ui";
+import { PasswordInput } from "@/components/PasswordInput";
 import { SubmitButton } from "@/components/SubmitButton";
 
 export const dynamic = "force-dynamic";
@@ -52,9 +53,18 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           <form action={changePassword} className="mt-6 grid gap-3 rounded-xl border border-ink/10 bg-white p-4">
             <h2 className="text-sm font-medium">Change password</h2>
             <input type="email" name="email" value={user.email} autoComplete="username" readOnly hidden />
-            <label className="text-sm">Current password<input className={control} name="current" type="password" required autoComplete="current-password" /></label>
-            <label className="text-sm">New password<input className={control} name="password" type="password" required minLength={PASSWORD_MIN} maxLength={200} autoComplete="new-password" /></label>
-            <label className="text-sm">Repeat new password<input className={control} name="confirm" type="password" required minLength={PASSWORD_MIN} maxLength={200} autoComplete="new-password" /></label>
+            <div className="text-sm">
+              <label htmlFor="account-current" className="mb-1 block">Current password</label>
+              <PasswordInput id="account-current" className={`${control} !mt-0`} name="current" required autoComplete="current-password" />
+            </div>
+            <div className="text-sm">
+              <label htmlFor="account-password" className="mb-1 block">New password</label>
+              <PasswordInput id="account-password" className={`${control} !mt-0`} name="password" required minLength={PASSWORD_MIN} maxLength={200} autoComplete="new-password" />
+            </div>
+            <div className="text-sm">
+              <label htmlFor="account-confirm" className="mb-1 block">Repeat new password</label>
+              <PasswordInput id="account-confirm" className={`${control} !mt-0`} name="confirm" required minLength={PASSWORD_MIN} maxLength={200} autoComplete="new-password" />
+            </div>
             <p className="text-xs text-ink/50">Changing your password signs you out on every other device.</p>
             <div><SubmitButton label="Change password" pendingLabel="Saving" dark /></div>
           </form>

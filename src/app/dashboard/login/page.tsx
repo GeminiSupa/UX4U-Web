@@ -1,4 +1,5 @@
 import { login } from "@/lib/actions";
+import { PasswordInput } from "@/components/PasswordInput";
 import { SubmitButton } from "@/components/SubmitButton";
 
 export default async function LoginPage({
@@ -28,15 +29,16 @@ export default async function LoginPage({
             className="mt-2 w-full border border-white/15 bg-white/5 px-3 py-3 text-paper"
           />
         </label>
-        <label className="mt-4 block text-sm">
-          Password
-          <input
+        <div className="mt-4 text-sm">
+          <label htmlFor="login-password" className="mb-2 block">Password</label>
+          <PasswordInput
+            id="login-password"
             name="password"
-            type="password"
             required
-            className="mt-2 w-full border border-white/15 bg-white/5 px-3 py-3 text-paper"
+            autoComplete="current-password"
+            className="w-full border border-white/15 bg-white/5 px-3 py-3 text-paper"
           />
-        </label>
+        </div>
         <div className="mt-4">
           <SubmitButton label="Enter" pendingLabel="Checking" />
         </div>

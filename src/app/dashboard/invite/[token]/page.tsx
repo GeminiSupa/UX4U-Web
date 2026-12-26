@@ -2,11 +2,12 @@ import { acceptInvite } from "@/lib/user-actions";
 import { knownMessage, PASSWORD_MIN } from "@/lib/access";
 import { sha256Hex } from "@/lib/session";
 import { admin } from "@/lib/supabase";
+import { PasswordInput } from "@/components/PasswordInput";
 import { SubmitButton } from "@/components/SubmitButton";
 
 export const dynamic = "force-dynamic";
 
-const field = "mt-2 w-full border border-white/15 bg-white/5 px-3 py-3 text-paper";
+const field = "w-full border border-white/15 bg-white/5 px-3 py-3 text-paper";
 
 async function lookup(token: string) {
   if (!/^[A-Za-z0-9_-]{20,100}$/.test(token)) return null;
@@ -47,14 +48,14 @@ export default async function InvitePage({
             {query.error ? <p className="mt-4 text-sm text-lime">{knownMessage(query.error)}</p> : null}
             <input type="hidden" name="token" value={token} />
             <input type="email" name="email" value={person.email} autoComplete="username" readOnly hidden />
-            <label className="mt-6 block text-sm">
-              New password
-              <input name="password" type="password" required minLength={PASSWORD_MIN} maxLength={200} autoComplete="new-password" className={field} />
-            </label>
-            <label className="mt-4 block text-sm">
-              Repeat password
-              <input name="confirm" type="password" required minLength={PASSWORD_MIN} maxLength={200} autoComplete="new-password" className={field} />
-            </label>
+            <div className="mt-6 text-sm">
+              <label htmlFor="invite-password" className="mb-2 block">New password</label>
+              <PasswordInput id="invite-password" name="password" required minLength={PASSWORD_MIN} maxLength={200} autoComplete="new-password" className={field} />
+            </div>
+            <div className="mt-4 text-sm">
+              <label htmlFor="invite-confirm" className="mb-2 block">Repeat password</label>
+              <PasswordInput id="invite-confirm" name="confirm" required minLength={PASSWORD_MIN} maxLength={200} autoComplete="new-password" className={field} />
+            </div>
             <p className="mt-2 text-xs text-paper/50">At least {PASSWORD_MIN} characters. A short sentence is easy to remember and hard to guess.</p>
             <div className="mt-4">
               <SubmitButton label="Set password and sign in" pendingLabel="Saving" />
