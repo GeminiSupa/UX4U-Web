@@ -1,8 +1,12 @@
 import Link from "next/link";
+import { SiteBadge } from "@/components/SiteBadge";
+import { SitePicker } from "@/components/SitePicker";
 import { AREAS, can } from "@/lib/access";
 import { requireUser } from "@/lib/auth";
+import { contentSite, HOME_SITE, siteFace } from "@/lib/content-sites";
 import { countRows, databaseReady, ensureSeed, getPosts, getProjects, getTeam } from "@/lib/data";
 import { listInquiries } from "@/lib/inbox";
+import { listSitePosts } from "@/lib/site-posts";
 import { shortTime } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
@@ -13,23 +17,31 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
   const ready = await databaseReady();
   if (ready && user.role === "owner") await ensureSeed().catch(() => false);
   const sees = (area: Parameters<typeof can>[1]) => can(user, area, "view");
+  const canWrite = can(user, "posts", "edit");
   const none = Promise.resolve([] as unknown[]);
-  const [team, projects, posts, leads, inquiries, inbox] = await Promise.all([
+  const [team, projects, own, elsewhere, leads, inquiries, inbox] = await Promise.all([
     sees("team") ? getTeam(false) : none,
     sees("projects") ? getProjects(false) : none,
-    sees("posts") ? getPosts(false) : none,
+    sees("posts") ? getPosts(false) : [],
+    sees("posts") ? listSitePosts() : { rows: [] },
     ready && sees("leads") ? countRows("leads") : 0,
     ready && sees("inquiries") ? countRows("inquiries") : 0,
     ready && sees("inquiries") ? listInquiries() : null
   ]);
   const waiting = (inbox?.rows || []).filter((item) => !item.done && !item.replied_at).slice(0, 6);
 
+  const posts = [...own.map((post) => ({ ...post, site: HOME_SITE.id })), ...elsewhere.rows.filter((post) => contentSite(post.site))];
+  const drafts = posts
+    .filter((post) => !post.published && !post.id.startsWith("seed-"))
+    .sort((a, b) => Date.parse(b.updated_at || b.created_at) - Date.parse(a.updated_at || a.created_at))
+    .slice(0, 4);
+
   const stats = (
     [
       ["inquiries", "Inquiries", inquiries, "/dashboard/inquiries"],
       ["leads", "Leads", leads, "/dashboard/leads"],
-      ["posts", "Journal", posts.length, "/dashboard/posts"],
-      ["projects", "Projects", projects.length, "/dashboard/projects"],
+      ["posts", "Posts", posts.length, "/dashboard/posts"],
+      ["projects", "Case studies", projects.length, "/dashboard/projects"],
       ["team", "Team", team.length, "/dashboard/team"]
     ] as const
   ).filter(([area]) => sees(area));
@@ -50,10 +62,33 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
           The public site is using the built-in studio copy until then.
         </p>
       ) : null}
+      {canWrite ? (
+        <section className="mt-5 max-w-5xl">
+          <h2 className="mb-2 text-sm font-medium">Write a post for</h2>
+          <SitePicker />
+          {drafts.length ? (
+            <>
+              <h2 className="mb-2 mt-5 text-sm font-medium">Finish a draft</h2>
+              <ul className="divide-y divide-ink/5 rounded-xl border border-ink/10 bg-white">
+                {drafts.map((post) => (
+                  <li key={post.id}>
+                    <Link href={`/dashboard/posts/${post.id}${contentSite(post.site) ? `?site=${post.site}` : ""}`} className="flex min-h-12 items-center gap-3 px-3 py-2 text-sm hover:bg-ink/[0.02]">
+                      <SiteBadge site={post.site} size="sm" />
+                      <span className="sr-only">{siteFace(post.site).name}: </span>
+                      <span dir="auto" className="min-w-0 flex-1 truncate text-left font-medium">{post.title || "Untitled"}</span>
+                      <span className="shrink-0 text-xs text-ink/60">{shortTime(post.updated_at || post.created_at)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+        </section>
+      ) : null}
       {stats.length ? (
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
+        <div className="mt-6 grid max-w-5xl grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
           {stats.map(([area, label, count, href]) => (
-            <Link key={area} href={href} className="flex items-baseline justify-between rounded-xl border border-ink/10 bg-white px-3 py-2 hover:border-ink/25">
+            <Link key={area} href={href} className="flex min-h-11 items-baseline justify-between rounded-xl border border-ink/10 bg-white px-3 py-2 hover:border-ink/25">
               <span className="text-sm text-ink/60">{label}</span>
               <span className="font-serif text-xl">{count}</span>
             </Link>
@@ -63,17 +98,17 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
         <p className="mt-6 text-sm text-ink/60">No areas are shared with you yet. An owner can give you access on the People page.</p>
       )}
       {inbox ? (
-        <section className="mt-5 max-w-3xl">
+        <section className="mt-6 max-w-5xl">
           <div className="flex items-baseline justify-between">
             <h2 className="text-sm font-medium">Waiting for a reply</h2>
-            <Link href="/dashboard/inquiries" className="text-xs text-moss">All inquiries</Link>
+            <Link href="/dashboard/inquiries" className="py-1 text-sm text-moss">All inquiries</Link>
           </div>
           <ul className="mt-2 divide-y divide-ink/5 rounded-xl border border-ink/10 bg-white">
             {waiting.map((item) => (
               <li key={item.id}>
-                <Link href={`/dashboard/inquiries?id=${item.id}`} className="flex items-center gap-3 px-3 py-2 text-sm hover:bg-ink/[0.02]">
-                  <span className="w-32 shrink-0 truncate font-medium">{item.name}</span>
-                  <span className="min-w-0 flex-1 truncate text-xs text-ink/55">{item.message}</span>
+                <Link href={`/dashboard/inquiries?id=${item.id}`} className="flex min-h-12 flex-wrap items-center gap-x-3 px-3 py-2 text-sm hover:bg-ink/[0.02] sm:flex-nowrap">
+                  <span className="min-w-0 flex-1 truncate font-medium sm:w-40 sm:flex-none">{item.name}</span>
+                  <span className="order-last w-full truncate text-xs text-ink/60 sm:order-none sm:w-auto sm:min-w-0 sm:flex-1">{item.message}</span>
                   <span className="shrink-0 text-xs text-ink/45">{shortTime(item.created_at)}</span>
                 </Link>
               </li>

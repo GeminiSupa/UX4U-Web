@@ -123,7 +123,7 @@ export default async function DirectoryPage({
               </label>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[860px] text-left text-sm">
+              <table className="stack w-full min-w-[860px] text-left text-sm">
                 <thead className="border-b border-ink/10 text-xs uppercase tracking-[0.12em] text-ink/45">
                   <tr>
                     {["", "Name", "Address", "City", "Phone", "Email", "Website", "Contact"].map((heading) => (

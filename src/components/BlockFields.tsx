@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { AutoArea } from "@/components/AutoArea";
 import { BLOCK_TYPES, type Block, type BlockType } from "@/lib/blocks";
 
 /** Block editing pieces shared by the journal editor and the job editor. */
@@ -11,8 +12,8 @@ export function Inserter({ onPick, onClose }: { onPick: (type: BlockType) => voi
   return (
     <div className="relative z-20 mt-4 rounded-xl border border-ink/10 bg-white p-3 shadow-lg">
       <div className="flex items-center justify-between">
-        <p className="text-xs uppercase tracking-[0.12em] text-ink/45">Add block</p>
-        <button type="button" className="text-xs text-ink/50" onClick={onClose}>Close</button>
+        <p className="text-sm font-medium">Add a block</p>
+        <button type="button" className="min-h-9 px-2 text-sm text-ink/60" onClick={onClose}>Close</button>
       </div>
       <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
         {BLOCK_TYPES.map((item) => (
@@ -21,6 +22,49 @@ export function Inserter({ onPick, onClose }: { onPick: (type: BlockType) => voi
             <span className="block text-xs text-ink/50">{item.hint}</span>
           </button>
         ))}
+      </div>
+    </div>
+  );
+}
+
+/** Move, copy and delete. Large enough for a thumb. */
+export function BlockTools({ first, last, onMove, onCopy, onDelete }: { first: boolean; last: boolean; onMove: (by: -1 | 1) => void; onCopy: () => void; onDelete: () => void }) {
+  const tool = "grid h-10 w-9 place-items-center rounded-lg text-sm hover:bg-ink/5 disabled:opacity-25 [@media(hover:hover)]:h-7 [@media(hover:hover)]:w-7";
+  return (
+    <span className="flex">
+      <button type="button" className={tool} aria-label="Move up" title="Move up" disabled={first} onClick={() => onMove(-1)}>↑</button>
+      <button type="button" className={tool} aria-label="Move down" title="Move down" disabled={last} onClick={() => onMove(1)}>↓</button>
+      <button type="button" className={tool} aria-label="Duplicate" title="Duplicate" onClick={onCopy}>⧉</button>
+      <button type="button" className={`${tool} text-red-800 hover:bg-red-50`} aria-label="Delete block" title="Delete" onClick={onDelete}>✕</button>
+    </span>
+  );
+}
+
+/** The + between two blocks. Always there on a touch screen, on hover with a mouse. */
+export function InsertBelow({ onClick }: { onClick: () => void }) {
+  return (
+    <div className="absolute -bottom-[1.6rem] left-1/2 z-10 -translate-x-1/2 focus-within:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:-bottom-4 [@media(hover:hover)]:opacity-0">
+      <button type="button" className="grid h-7 w-14 place-items-center rounded-full border border-ink/15 bg-white text-sm text-ink/70 shadow-sm hover:bg-ink hover:text-paper" onClick={onClick} aria-label="Add a block here">+</button>
+    </div>
+  );
+}
+
+/** The usual blocks are one press away at the end of the post. */
+export function AddBlocks({ onPick }: { onPick: (type: BlockType) => void }) {
+  const [all, setAll] = useState(false);
+  const pick = (type: BlockType) => {
+    setAll(false);
+    onPick(type);
+  };
+  if (all) return <Inserter onPick={pick} onClose={() => setAll(false)} />;
+  return (
+    <div className="mt-4 rounded-xl border border-dashed border-ink/20 p-3">
+      <p className="mb-2 text-sm text-ink/60">Add to the end</p>
+      <div className="flex flex-wrap gap-2">
+        {BLOCK_TYPES.filter((item) => ["paragraph", "heading", "list", "image", "faq"].includes(item.type)).map((item) => (
+          <button key={item.type} type="button" onClick={() => pick(item.type)} className="min-h-10 rounded-full border border-ink/15 bg-white px-4 text-sm hover:border-moss">{item.label}</button>
+        ))}
+        <button type="button" onClick={() => setAll(true)} className="min-h-10 rounded-full px-3 text-sm text-moss">More…</button>
       </div>
     </div>
   );
@@ -46,10 +90,10 @@ export function RichArea({ value, onChange, placeholder, className }: { value: s
 
   return (
     <div>
-      <div className="mb-1 flex gap-1 text-xs">
-        <button type="button" className="rounded px-2 py-0.5 font-bold hover:bg-ink/5" onClick={() => wrap("**", "**", "bold text")} aria-label="Bold">B</button>
-        <button type="button" className="rounded px-2 py-0.5 italic hover:bg-ink/5" onClick={() => wrap("*", "*", "italic text")} aria-label="Italic">I</button>
-        <button type="button" className="rounded px-2 py-0.5 hover:bg-ink/5" onClick={() => setLinking((open) => !open)}>Link</button>
+      <div className="-ml-2 mb-1 flex gap-1 text-sm">
+        <button type="button" className="h-9 min-w-9 rounded-lg px-2 font-bold hover:bg-ink/5" onClick={() => wrap("**", "**", "bold text")} aria-label="Bold">B</button>
+        <button type="button" className="h-9 min-w-9 rounded-lg px-2 italic hover:bg-ink/5" onClick={() => wrap("*", "*", "italic text")} aria-label="Italic">I</button>
+        <button type="button" className="h-9 rounded-lg px-2 hover:bg-ink/5" onClick={() => setLinking((open) => !open)}>Link</button>
       </div>
       {linking ? (
         <div className="mb-2 flex gap-2">
@@ -67,13 +111,13 @@ export function RichArea({ value, onChange, placeholder, className }: { value: s
           </button>
         </div>
       ) : null}
-      <textarea
-        ref={ref}
+      <AutoArea
+        boxRef={ref}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         rows={2}
-        className={`w-full resize-none bg-transparent outline-none [field-sizing:content] ${className || ""}`}
+        className={className}
       />
     </div>
   );
@@ -93,11 +137,13 @@ export function BlockFields({
   switch (block.type) {
     case "heading":
       return (
-        <input
+        <AutoArea
           value={block.text}
-          onChange={(event) => patch({ text: event.target.value })}
-          placeholder={block.level === 2 ? "Section heading (questions work well)" : "Sub-heading"}
-          className={`w-full bg-transparent font-serif outline-none ${block.level === 2 ? "text-3xl" : "text-2xl"}`}
+          onChange={(event) => patch({ text: event.target.value.replace(/\n/g, " ") })}
+          placeholder={block.level === 2 ? "Heading (questions work well)" : "Smaller heading"}
+          rows={1}
+          aria-label="Heading"
+          className={`font-serif leading-tight ${block.level === 2 ? "text-2xl sm:text-3xl" : "text-xl sm:text-2xl"}`}
         />
       );
     case "paragraph":
@@ -118,7 +164,7 @@ export function BlockFields({
             <div key={index} className="flex items-center gap-2">
               <span className="w-5 text-right text-sm text-ink/40">{block.style === "number" ? `${index + 1}.` : "•"}</span>
               <input
-                className="flex-1 bg-transparent py-1 outline-none"
+                className="min-w-0 flex-1 bg-transparent py-2 outline-none"
                 value={item}
                 placeholder="List item"
                 onChange={(event) => patch({ items: block.items.map((value, i) => (i === index ? event.target.value : value)) })}
@@ -135,7 +181,7 @@ export function BlockFields({
               />
             </div>
           ))}
-          <button type="button" className="ml-7 text-xs text-moss" onClick={() => patch({ items: [...block.items, ""] })}>+ item</button>
+          <button type="button" className="ml-7 min-h-9 text-sm text-moss" onClick={() => patch({ items: [...block.items, ""] })}>+ Add item</button>
         </div>
       );
     case "image":
@@ -145,7 +191,7 @@ export function BlockFields({
             <img src={block.url} alt={block.alt} className="max-h-80 w-full rounded-lg object-contain" />
           ) : (
             <label className="flex cursor-pointer items-center justify-center rounded-lg border border-dashed border-ink/20 py-8 text-sm text-ink/55 hover:bg-ink/[0.02]">
-              {busy ? "Uploading…" : "Click to upload an image (max 5 MB)"}
+              {busy ? "Uploading…" : "Upload an image (up to 5 MB)"}
               <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={(event) => upload(event.target.files?.[0], (url) => patch({ url }))} />
             </label>
           )}
@@ -208,53 +254,39 @@ export function BlockListEditor({
 
   return (
     <div>
-      <ol className="space-y-2">
+      <ol className="space-y-6 [@media(hover:hover)]:space-y-2">
         {blocks.map((block, index) => (
           <li key={block.id} className="group relative rounded-xl border border-ink/10 bg-white p-3">
             <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-ink/50">
-              <span className="uppercase tracking-[0.12em]">{BLOCK_TYPES.find((item) => item.type === block.type)?.label}</span>
+              <span className="text-ink/60">{BLOCK_TYPES.find((item) => item.type === block.type)?.label}</span>
               {block.type === "heading" ? (
-                <select className="rounded border border-ink/10 px-1 py-0.5" value={block.level} onChange={(event) => patch(block.id, { level: Number(event.target.value) === 3 ? 3 : 2 })}>
-                  <option value={2}>H2</option>
-                  <option value={3}>H3</option>
+                <select className="min-h-9 rounded-lg border border-ink/10 bg-white px-1.5" value={block.level} onChange={(event) => patch(block.id, { level: Number(event.target.value) === 3 ? 3 : 2 })}>
+                  <option value={2}>Main</option>
+                  <option value={3}>Smaller</option>
                 </select>
               ) : null}
               {block.type === "list" ? (
-                <select className="rounded border border-ink/10 px-1 py-0.5" value={block.style} onChange={(event) => patch(block.id, { style: event.target.value === "number" ? "number" : "bullet" })}>
+                <select className="min-h-9 rounded-lg border border-ink/10 bg-white px-1.5" value={block.style} onChange={(event) => patch(block.id, { style: event.target.value === "number" ? "number" : "bullet" })}>
                   <option value="bullet">Bullets</option>
                   <option value="number">Numbered</option>
                 </select>
               ) : null}
               <span className="flex-1" />
-              <button type="button" className="rounded px-1.5 hover:bg-ink/5" aria-label="Move up" onClick={() => move(index, index - 1)}>↑</button>
-              <button type="button" className="rounded px-1.5 hover:bg-ink/5" aria-label="Move down" onClick={() => move(index, index + 1)}>↓</button>
-              <button
-                type="button"
-                className="rounded px-1.5 hover:bg-ink/5"
-                aria-label="Duplicate"
-                onClick={() => onChange([...blocks.slice(0, index + 1), { ...block, id: newBlock("divider").id } as Block, ...blocks.slice(index + 1)])}
-              >
-                ⧉
-              </button>
-              <button type="button" className="rounded px-1.5 text-red-800 hover:bg-red-50" aria-label="Delete block" onClick={() => onChange(blocks.filter((item) => item.id !== block.id))}>✕</button>
+              <BlockTools
+                first={index === 0}
+                last={index === blocks.length - 1}
+                onMove={(by) => move(index, index + by)}
+                onCopy={() => onChange([...blocks.slice(0, index + 1), { ...block, id: newBlock("divider").id } as Block, ...blocks.slice(index + 1)])}
+                onDelete={() => onChange(blocks.filter((item) => item.id !== block.id))}
+              />
             </div>
             <BlockFields block={block} patch={(change) => patch(block.id, change)} upload={upload} busy={uploading} />
-            <div className="absolute -bottom-3 left-1/2 z-10 hidden -translate-x-1/2 group-hover:block">
-              <button type="button" className="rounded-full border border-ink/15 bg-white px-2 text-xs shadow-sm" onClick={() => setInserter(index + 1)} aria-label="Insert block below">+</button>
-            </div>
+            {index < blocks.length - 1 ? <InsertBelow onClick={() => setInserter(index + 1)} /> : null}
             {inserter === index + 1 ? <Inserter onPick={(type) => insert(type, index + 1)} onClose={() => setInserter(null)} /> : null}
           </li>
         ))}
       </ol>
-      <div className="mt-4">
-        {inserter === -1 ? (
-          <Inserter onPick={(type) => insert(type, blocks.length)} onClose={() => setInserter(null)} />
-        ) : (
-          <button type="button" className="w-full rounded-xl border border-dashed border-ink/20 py-3 text-sm text-ink/60 hover:bg-white" onClick={() => setInserter(-1)}>
-            + Add block (text, heading, list, image, video, button…)
-          </button>
-        )}
-      </div>
+      <AddBlocks onPick={(type) => insert(type, blocks.length)} />
     </div>
   );
 }

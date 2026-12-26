@@ -20,15 +20,15 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
   return (
     <div>
       <fieldset disabled={!canEdit} className="m-0 min-w-0 border-0 p-0">
-      <h1 className="font-serif text-2xl">Projects</h1>
+      <h1 className="font-serif text-2xl">Case studies</h1>
       <p className="mt-1 max-w-xl text-sm text-ink/65">
         One feature per line. Paste an image URL when you have a screenshot; it shows on the work page.
       </p>
       <ViewOnly show={!canEdit} />
-      {query.error ? <p className="mt-4 text-sm text-red-800">Could not save that project.</p> : null}
+      {query.error ? <p className="mt-4 text-sm text-red-800">Could not save that case study.</p> : null}
       {canEdit ? (
         <details className="mt-3 rounded-xl border border-ink/10 bg-white px-3 py-2">
-          <summary className="cursor-pointer text-sm font-medium">+ Add project</summary>
+          <summary className="cursor-pointer text-sm font-medium">+ Add a case study</summary>
           <form action={saveProject} className="mt-3 grid gap-3">
         <div className="grid gap-3 md:grid-cols-2">
           <label className="text-sm">Name<input className={control} name="name" required /></label>
@@ -43,7 +43,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
           <label className="text-sm">Order<input className={control} name="sort_order" type="number" defaultValue={projects.length + 1} /></label>
           <label className="flex items-end gap-2 text-sm"><input name="published" type="checkbox" defaultChecked /> Published</label>
         </div>
-        <SubmitButton label="Add project" pendingLabel="Saving" dark />
+        <SubmitButton label="Add case study" pendingLabel="Saving" dark />
           </form>
         </details>
       ) : null}

@@ -35,9 +35,11 @@ function mapSitePost(row: Record<string, unknown>): SitePost {
   };
 }
 
-export async function listSitePosts(site: string): Promise<{ rows: SitePost[]; ready: boolean }> {
+/** Posts of one website, or of all of them. */
+export async function listSitePosts(site = ""): Promise<{ rows: SitePost[]; ready: boolean }> {
   try {
-    const { data, error } = await admin().from("site_posts").select("*").eq("site", site).order("updated_at", { ascending: false });
+    const all = admin().from("site_posts").select("*");
+    const { data, error } = await (site ? all.eq("site", site) : all).order("updated_at", { ascending: false });
     if (error) return { rows: [], ready: false };
     return { rows: (data || []).map(mapSitePost), ready: true };
   } catch {

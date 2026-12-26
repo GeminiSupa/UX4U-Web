@@ -191,7 +191,7 @@ export default async function LeadsPage({
             </label>
           </div>
           <div className="overflow-x-auto">
-            <table className="min-w-[760px] w-full text-left text-sm">
+            <table className="stack min-w-[760px] w-full text-left text-sm">
               <thead className="border-b border-ink/10 text-xs uppercase tracking-[0.12em] text-ink/45">
                 <tr>
                   {["", "Name", "Address", "City", "Phone", "Email", "Website", "Contact"].map((heading) => (
@@ -276,7 +276,7 @@ export default async function LeadsPage({
       <ViewOnly show={!canEdit} />
       <fieldset disabled={!canEdit} className="m-0 min-w-0 border-0 p-0">
       <div className="mt-3 overflow-x-auto border border-ink/10 bg-white">
-        <table className="w-full min-w-[760px] text-left text-sm">
+        <table className="stack w-full min-w-[760px] text-left text-sm">
           <thead className="border-b border-ink/10 text-xs uppercase tracking-[0.12em] text-ink/45">
             <tr>
               {["Business", "Email and phone", "Owner and POS", "Website", "Actions"].map((heading) => (

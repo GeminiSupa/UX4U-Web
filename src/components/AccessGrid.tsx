@@ -13,12 +13,12 @@ export function AccessGrid({ permissions = {}, role = "member", idPrefix }: { pe
     <fieldset className="min-w-0">
       <legend className="text-sm">Area access <span className="text-ink/50">(members only; owners can do everything)</span></legend>
       <div className="mt-2 overflow-x-auto rounded-lg border border-ink/10">
-        <table className="w-full min-w-[460px] text-left text-sm">
-          <thead className="bg-ink/[0.03] text-xs uppercase tracking-[0.12em] text-ink/45">
+        <table className="w-full text-left sm:min-w-[460px] text-sm">
+          <thead className="bg-ink/[0.03] text-xs text-ink/60">
             <tr>
               <th className="px-3 py-2 font-medium">Area</th>
               {LEVELS.map(([, label]) => (
-                <th key={label} className="px-3 py-2 text-center font-medium">{label}</th>
+                <th key={label} className="px-1 py-2 text-center font-medium sm:px-3">{label}</th>
               ))}
             </tr>
           </thead>
@@ -32,7 +32,7 @@ export function AccessGrid({ permissions = {}, role = "member", idPrefix }: { pe
                     <span className="block text-xs text-ink/50">{area.hint}</span>
                   </td>
                   {LEVELS.map(([level, label]) => (
-                    <td key={level} className="px-3 py-2 text-center">
+                    <td key={level} className="px-1 py-2 text-center sm:px-3">
                       <input
                         type="radio"
                         name={`perm_${area.id}`}
@@ -40,7 +40,7 @@ export function AccessGrid({ permissions = {}, role = "member", idPrefix }: { pe
                         defaultChecked={current === level}
                         aria-label={`${area.label}: ${label}`}
                         id={`${idPrefix}-${area.id}-${level}`}
-                        className="h-4 w-4 accent-[#0f7a56]"
+                        className="h-5 w-5 accent-[#0f7a56] sm:h-4 sm:w-4"
                       />
                     </td>
                   ))}

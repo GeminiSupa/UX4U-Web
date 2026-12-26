@@ -70,8 +70,7 @@ export function TaskBoard({ columns, tasks: initial, back = "/dashboard/tasks" }
     return map;
   }, [tasks, columns]);
 
-  function drop(status: string, beforeId: string | null) {
-    const id = dragging;
+  function drop(status: string, beforeId: string | null, id = dragging) {
     setDragging(null);
     setOver(null);
     if (!id) return;
@@ -111,7 +110,7 @@ export function TaskBoard({ columns, tasks: initial, back = "/dashboard/tasks" }
                 event.preventDefault();
                 drop(column.id, null);
               }}
-              className={`flex min-h-[220px] flex-col rounded-2xl border p-3 transition ${over === column.id ? "border-moss bg-moss/5" : "border-ink/10 bg-ink/[0.025]"}`}
+              className={`flex flex-col md:min-h-[220px] rounded-2xl border p-3 transition ${over === column.id ? "border-moss bg-moss/5" : "border-ink/10 bg-ink/[0.025]"}`}
               aria-label={column.label}
             >
               <header className="mb-3 px-1">
@@ -180,6 +179,15 @@ export function TaskBoard({ columns, tasks: initial, back = "/dashboard/tasks" }
                         <div className={`h-full rounded-full ${task.loggedMinutes > task.estimateMinutes ? "bg-red-700/60" : "bg-moss/60"}`} style={{ width: `${Math.min(100, (task.loggedMinutes / task.estimateMinutes) * 100)}%` }} />
                       </div>
                     ) : null}
+                    {/* Dragging needs a mouse, so touch screens get a list to choose from. */}
+                    {task.editable ? (
+                      <label className="mt-3 flex items-center gap-2 text-xs text-ink/60 [@media(hover:hover)]:hidden">
+                        Move to
+                        <select value={column.id} onChange={(event) => drop(event.target.value, null, task.id)} className="min-w-0 flex-1 rounded-lg border border-ink/15 bg-white px-2">
+                          {columns.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+                        </select>
+                      </label>
+                    ) : null}
                     <div className="mt-3 flex items-center justify-between">
                       <span className="flex items-center gap-2 text-xs text-ink/60">
                         <span className="grid h-6 w-6 place-items-center rounded-full bg-ink text-[10px] text-lime" aria-hidden>
@@ -202,7 +210,7 @@ export function TaskBoard({ columns, tasks: initial, back = "/dashboard/tasks" }
                   </li>
                 ))}
               </ol>
-              {!list.length ? <p className="mt-6 text-center text-xs text-ink/40">Drop tasks here</p> : null}
+              {!list.length ? <p className="text-center text-xs text-ink/60 md:mt-6">Nothing here</p> : null}
             </section>
           );
         })}

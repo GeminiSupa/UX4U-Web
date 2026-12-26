@@ -1,6 +1,6 @@
 # Writing for other websites from UX4U
 
-Journal in the dashboard has one tab per website: UX4U, MindEase and Vakeel Diary.
+Posts in the dashboard lists every website: UX4U, MindEase and Vakeel Diary. "Write a post" asks which one first.
 
 ## Switch it on
 
@@ -29,14 +29,14 @@ Do these in order. Nothing changes for visitors until you publish something. You
 
    Keep them out of chat, email and git. To change one, replace it in both places and deploy both.
 3. **Deploy MindEase and Vakeel Diary**, then **UX4U**.
-4. Open Journal and choose the website. If something is missing, a yellow note says what.
+4. Open Posts and choose the website. If something is missing, a yellow note says what.
 
 ## Good to know
 
 - A draft stays in UX4U until it is published or scheduled.
 - If the website cannot be reached, the post is kept in UX4U with the reason under its title. Press the button again to retry.
 - A key can only add, change and delete articles that came from UX4U. It cannot reach clients, sessions, cases, or articles written in the MindEase admin.
-- Anyone with edit rights for Journal can publish to every website listed there.
+- Anyone with edit rights for Posts can publish to every website listed there.
 - Articles that are part of a website's code are not listed here, and their web addresses cannot be reused.
 - Uploaded pictures stay in the UX4U storage, so keep that Supabase project running.
 - Growth Autopilot writes for UX4U only.

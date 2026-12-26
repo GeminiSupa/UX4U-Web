@@ -182,8 +182,8 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
             </>
           )}
         </div>
-        <div className="flex flex-wrap gap-2 text-sm">
-          <Link href="/dashboard/tasks/projects" className="rounded-full border border-ink/15 px-4 py-2">Projects</Link>
+        <div className="hidden flex-wrap gap-2 text-sm sm:flex">
+          <Link href="/dashboard/tasks/projects" className="rounded-full border border-ink/15 px-4 py-2">Work projects</Link>
           <Link href="/dashboard/updates" className="rounded-full border border-ink/15 px-4 py-2">Weekly updates</Link>
           <Link href="/dashboard/work" className="rounded-full border border-ink/15 px-4 py-2">Timesheets →</Link>
         </div>
@@ -312,15 +312,15 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
       </details>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <form method="get" className="flex flex-wrap items-center gap-2 text-sm">
+        <form method="get" className="grid w-full grid-cols-[1fr_1fr_auto] items-center gap-2 text-sm sm:flex sm:w-auto">
           {query.project ? <input type="hidden" name="project" value={query.project} /> : null}
           <input type="hidden" name="view" value={view} />
-          <select name="who" defaultValue={who} className="rounded-full border border-ink/15 bg-white px-3 py-1.5">
+          <select name="who" defaultValue={who} aria-label="Whose tasks" className="min-w-0 rounded-full border border-ink/15 bg-white px-3 py-1.5">
             <option value="all">Everyone</option>
             <option value="me">Only mine</option>
             {people.filter((person) => person.id !== user.id).map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
           </select>
-          <input name="q" defaultValue={query.q || ""} placeholder="Search tasks" className="rounded-full border border-ink/15 bg-white px-3 py-1.5" />
+          <input name="q" defaultValue={query.q || ""} placeholder="Search tasks" aria-label="Search tasks" className="min-w-0 rounded-full border border-ink/15 bg-white px-3 py-1.5" />
           <button type="submit" className="rounded-full bg-ink px-4 py-1.5 text-paper">Filter</button>
         </form>
         <div className="flex rounded-full border border-ink/15 bg-white p-0.5 text-sm" role="tablist" aria-label="View">
@@ -337,7 +337,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
           <TaskTimeline groups={timeline} undated={undated} />
         ) : view === "list" ? (
           <div className="overflow-x-auto rounded-2xl border border-ink/10 bg-white">
-            <table className="w-full min-w-[720px] text-left text-sm">
+            <table className="stack w-full min-w-[720px] text-left text-sm">
               <thead className="border-b border-ink/10 text-xs text-ink/50">
                 <tr>
                   <th className="px-3 py-2 font-normal">Task</th>
@@ -360,15 +360,15 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
                       <tr key={task.id} className="hover:bg-ink/[0.02]">
                         <td className="px-3 py-2"><Link href={`/dashboard/tasks/${task.id}`} className="font-medium hover:underline">{task.title}</Link></td>
                         {!project ? (
-                          <td className="px-3 py-2 text-ink/65">
+                          <td data-label="Project" className="px-3 py-2 text-ink/65">
                             {owner ? <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: colorOf(owner.color) }} />{owner.name}</span> : "—"}
                           </td>
                         ) : null}
-                        <td className="px-3 py-2 text-ink/65">{task.assignee_name || "Unassigned"}</td>
-                        <td className="px-3 py-2">{STATUSES.find((status) => status.id === task.status)?.label}</td>
-                        <td className="px-3 py-2 text-ink/65">{count?.total ? `${count.done}/${count.total}` : "—"}</td>
-                        <td className="px-3 py-2 text-ink/65">{task.points || "—"}</td>
-                        <td className={`px-3 py-2 ${late ? "font-medium text-red-800" : "text-ink/65"}`}>{task.due_at ? shortDate(task.due_at) : "—"}</td>
+                        <td data-label="Assignee" className="px-3 py-2 text-ink/65">{task.assignee_name || "Unassigned"}</td>
+                        <td data-label="Status" className="px-3 py-2">{STATUSES.find((status) => status.id === task.status)?.label}</td>
+                        <td data-label="Steps" className="px-3 py-2 text-ink/65">{count?.total ? `${count.done}/${count.total}` : "—"}</td>
+                        <td data-label="Points" className="px-3 py-2 text-ink/65">{task.points || "—"}</td>
+                        <td data-label="Due" className={`px-3 py-2 ${late ? "font-medium text-red-800" : "text-ink/65"}`}>{task.due_at ? shortDate(task.due_at) : "—"}</td>
                       </tr>
                     );
                   })}

@@ -86,7 +86,7 @@ export default async function ApplicantsPage({
       </nav>
 
       <div className="mt-4 overflow-x-auto rounded-xl border border-ink/10 bg-white">
-        <table className="w-full min-w-[820px] text-left text-sm">
+        <table className="stack w-full min-w-[820px] text-left text-sm">
           <thead className="border-b border-ink/10 text-xs uppercase tracking-[0.12em] text-ink/45">
             <tr>
               <th className="px-4 py-3 font-medium">Applicant</th>
@@ -111,14 +111,14 @@ export default async function ApplicantsPage({
                       {item.city ? ` · ${item.city}` : ""}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-ink/75">{item.jobTitle}</td>
-                  <td className="px-4 py-3 text-xs text-ink/60">
+                  <td data-label="Role" className="px-4 py-3 text-ink/75">{item.jobTitle}</td>
+                  <td data-label="Experience" className="px-4 py-3 text-xs text-ink/60">
                     {item.currentTitle || "—"}
                     {item.experienceYears ? <span className="block">{item.experienceYears}</span> : null}
                   </td>
-                  <td className="px-4 py-3"><span className={`rounded-full px-2 py-0.5 text-xs ${stage.tone}`}>{stage.label}</span></td>
-                  <td className="px-4 py-3 text-sm"><Stars value={item.rating} /></td>
-                  <td className="px-4 py-3 text-xs text-ink/55">{dateLabel(item.createdAt)}</td>
+                  <td data-label="Stage" className="px-4 py-3"><span className={`rounded-full px-2 py-0.5 text-xs ${stage.tone}`}>{stage.label}</span></td>
+                  <td data-label="Rating" className="px-4 py-3 text-sm"><Stars value={item.rating} /></td>
+                  <td data-label="Applied" className="px-4 py-3 text-xs text-ink/55">{dateLabel(item.createdAt)}</td>
                 </tr>
               );
             })}

@@ -92,7 +92,7 @@ export default async function WorkPage({ searchParams }: { searchParams: Promise
       {query.error ? <p className="mt-3 text-sm text-red-800">{query.error === "time" ? "Enter between 1 minute and 24 hours." : query.error === "setup" ? "Sign in with your own account to log time." : "Could not save."}</p> : null}
 
       <div className="mt-6 overflow-x-auto rounded-xl border border-ink/10 bg-white">
-        <table className="w-full min-w-[760px] text-left text-sm">
+        <table className="stack w-full min-w-[760px] text-left text-sm">
           <thead className="border-b border-ink/10 text-xs uppercase tracking-[0.12em] text-ink/45">
             <tr>
               <th className="px-4 py-3 font-medium">Person</th>
@@ -108,12 +108,12 @@ export default async function WorkPage({ searchParams }: { searchParams: Promise
             {rows.map((row) => (
               <tr key={row.person.id} className="border-b border-ink/5">
                 <td className="px-4 py-3 font-medium">{row.person.name}</td>
-                <td className="px-4 py-3 text-right tabular-nums">{formatMinutes(row.minutes)}</td>
-                <td className="px-4 py-3 text-right tabular-nums">{row.completed}</td>
-                <td className="px-4 py-3 text-right tabular-nums">{row.onTime === null ? "–" : `${row.onTime}%`}</td>
-                <td className="px-4 py-3 text-right tabular-nums">{row.completed ? row.cycle.toFixed(1) : "–"}</td>
-                <td className="px-4 py-3 text-right tabular-nums">{row.open}</td>
-                <td className={`px-4 py-3 text-right tabular-nums ${row.overdue ? "font-medium text-red-800" : ""}`}>{row.overdue}</td>
+                <td data-label="Hours" className="px-4 py-3 text-right tabular-nums">{formatMinutes(row.minutes)}</td>
+                <td data-label="Tasks done" className="px-4 py-3 text-right tabular-nums">{row.completed}</td>
+                <td data-label="On time" className="px-4 py-3 text-right tabular-nums">{row.onTime === null ? "–" : `${row.onTime}%`}</td>
+                <td data-label="Average days to finish" className="px-4 py-3 text-right tabular-nums">{row.completed ? row.cycle.toFixed(1) : "–"}</td>
+                <td data-label="Open" className="px-4 py-3 text-right tabular-nums">{row.open}</td>
+                <td data-label="Overdue now" className={`px-4 py-3 text-right tabular-nums ${row.overdue ? "font-medium text-red-800" : ""}`}>{row.overdue}</td>
               </tr>
             ))}
             {!rows.length ? <tr><td colSpan={7} className="px-4 py-6 text-ink/50">No people yet. Run supabase/users.sql and invite your team.</td></tr> : null}

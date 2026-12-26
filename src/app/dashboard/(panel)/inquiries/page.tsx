@@ -128,9 +128,10 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
       ) : null}
 
       {ready && rows.length && !spamReady ? (
-        <p className="mt-3 rounded-lg border border-amber-800/20 bg-amber-50 px-3 py-2 text-xs text-amber-950">
-          Run <code>supabase/inbox.sql</code> again in the Supabase SQL editor to turn on the Spam tab.
-        </p>
+        <details className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-950">
+          <summary className="cursor-pointer font-medium">The Spam tab is not set up</summary>
+          <p className="mt-2">Run <code>supabase/inbox.sql</code> again in the Supabase SQL editor to turn it on.</p>
+        </details>
       ) : null}
       {view === "spam" ? (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-ink/60">
@@ -151,9 +152,9 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
             </Link>
           ))}
         </nav>
-        <form method="get" className="flex gap-1.5">
+        <form method="get" className="flex w-full gap-1.5 sm:w-auto">
           <input type="hidden" name="view" value={view} />
-          <input name="q" defaultValue={query.q || ""} aria-label="Search inquiries" placeholder="Search" className="w-40 rounded-full border border-ink/15 bg-white px-3 py-1 text-xs" />
+          <input name="q" defaultValue={query.q || ""} aria-label="Search inquiries" placeholder="Search" className="min-w-0 flex-1 rounded-full sm:w-40 sm:flex-none border border-ink/15 bg-white px-3 py-1 text-xs" />
           <button type="submit" className="rounded-full border border-ink/15 bg-white px-3 py-1 text-xs">Search</button>
         </form>
       </div>

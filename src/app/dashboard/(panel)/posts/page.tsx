@@ -1,163 +1,208 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { can } from "@/lib/access";
 import { deletePost } from "@/lib/actions";
 import { requireArea } from "@/lib/auth";
 import { blocksFromBody, cleanBlocks } from "@/lib/blocks";
-import { CONTENT_SITES, contentSite } from "@/lib/content-sites";
+import { contentSite, HOME_SITE, POST_SITES, siteFace } from "@/lib/content-sites";
 import { getPosts, isLive } from "@/lib/data";
 import { deleteSitePost, setSitePostPublished } from "@/lib/site-post-actions";
-import { connectionProblem, listSitePosts, SITES_SETUP, type SitePost } from "@/lib/site-posts";
+import { listSitePosts, SITES_SETUP, type SitePost } from "@/lib/site-posts";
 import { scorePost } from "@/lib/seo-score";
 import { ConfirmSubmit } from "@/components/careers/ConfirmSubmit";
-import { SwitchForm } from "@/components/ToggleForm";
+import { ConnectionNote, ConnectionTag } from "@/components/ConnectionStatus";
+import { MoreMenu } from "@/components/MoreMenu";
+import { SiteBadge } from "@/components/SiteBadge";
 import { setPublished } from "@/lib/toggle-actions";
-import { deskTime as when } from "@/lib/time";
+import { deskTime, shortTime } from "@/lib/time";
 import { ViewOnly } from "@/components/ViewOnly";
 
 export const dynamic = "force-dynamic";
 
-function Pill({ value }: { value: number }) {
-  const tone = value >= 80 ? "bg-moss/10 text-moss" : value >= 50 ? "bg-amber-50 text-amber-900" : "bg-red-50 text-red-800";
-  return <span className={`rounded-full px-2 py-0.5 text-xs ${tone}`}>{value}</span>;
+type Row = Awaited<ReturnType<typeof getPosts>>[number] & Partial<Pick<SitePost, "sync_error" | "lang">> & { site: string };
+type Status = "live" | "scheduled" | "draft";
+
+const statusOf = (post: Row): Status => (!post.published ? "draft" : isLive(post) ? "live" : "scheduled");
+const STATUS: Record<Status, { label: string; tone: string }> = {
+  live: { label: "Live", tone: "bg-moss/10 text-moss" },
+  scheduled: { label: "Scheduled", tone: "bg-amber-100 text-amber-900" },
+  draft: { label: "Draft", tone: "bg-ink/[0.07] text-ink/75" }
+};
+
+function Score({ label, value }: { label: string; value: number }) {
+  const tone = value >= 80 ? "text-moss" : value >= 50 ? "text-amber-800" : "text-red-800";
+  return <span title={`${label} score out of 100`}>{label} <span className={`font-medium ${tone}`}>{value}</span></span>;
 }
 
-export default async function PostsPage({ searchParams }: { searchParams: Promise<{ error?: string; show?: string; site?: string }> }) {
+const button = "flex min-h-10 items-center rounded-full border border-ink/15 px-3.5 text-sm hover:bg-ink/5";
+const menuItem = "w-full rounded-lg px-3 py-2.5 text-left text-sm hover:bg-ink/5 disabled:opacity-50";
+
+export default async function PostsPage({ searchParams }: { searchParams: Promise<{ error?: string; show?: string; site?: string; q?: string }> }) {
   const user = await requireArea("posts", "view");
   const canEdit = can(user, "posts", "edit");
   const query = await searchParams;
-  const site = contentSite(query.site);
-  const [stored, problem] = site ? await Promise.all([listSitePosts(site.id), connectionProblem(site)]) : [null, ""];
-  const all: (Awaited<ReturnType<typeof getPosts>>[number] & Partial<Pick<SitePost, "sync_error">>)[] = stored ? stored.rows : await getPosts(false);
-  const listHref = (siteId: string, show = "") => {
-    const search = new URLSearchParams({ ...(siteId ? { site: siteId } : {}), ...(show ? { show } : {}) }).toString();
+  const chosen = POST_SITES.find((site) => site.id === query.site);
+  const show = query.show && Object.hasOwn(STATUS, query.show) ? (query.show as Status) : "";
+  const q = (query.q || "").trim().slice(0, 100);
+  const [own, others] = await Promise.all([getPosts(false), listSitePosts()]);
+  const everything: Row[] = [...own.map((post) => ({ ...post, site: HOME_SITE.id })), ...others.rows.filter((post) => contentSite(post.site))];
+
+  const inSite = chosen ? everything.filter((post) => post.site === chosen.id) : everything;
+  const count = (rows: Row[], status: Status) => rows.filter((post) => statusOf(post) === status).length;
+  const changed = (post: Row) => Date.parse(post.updated_at || post.created_at) || 0;
+  const rows = inSite
+    .filter((post) => (!show || statusOf(post) === show) && (!q || `${post.title} ${post.slug}`.toLowerCase().includes(q.toLowerCase())))
+    .sort((a, b) => changed(b) - changed(a));
+  const href = (next: { site?: string; show?: string }) => {
+    const search = new URLSearchParams(Object.entries({ site: next.site ?? chosen?.id ?? "", show: next.show ?? show, q }).filter(([, value]) => value)).toString();
     return search ? `/dashboard/posts?${search}` : "/dashboard/posts";
   };
-  const siteQuery = site ? `?site=${site.id}` : "";
-  const rows = all
-    .map((post) => {
-      const blocks = cleanBlocks(post.blocks);
-      const score = scorePost({
-        title: post.title,
-        seoTitle: post.seo_title || "",
-        seoDescription: post.seo_description || "",
-        slug: post.slug,
-        focusKeyword: post.focus_keyword || "",
-        excerpt: post.excerpt,
-        coverUrl: post.cover_url || "",
-        authorName: site ? site.name : post.author_name || "",
-        linkExample: site?.linkExample,
-        blocks: blocks.length ? blocks : blocksFromBody(post.body)
-      });
-      const status = !post.published ? "draft" : isLive(post) ? "live" : "scheduled";
-      return { post, score, status };
-    })
-    .filter((row) => !query.show || row.status === query.show)
-    .sort((a, b) => Date.parse(b.post.updated_at || b.post.created_at) - Date.parse(a.post.updated_at || a.post.created_at));
-  const counts = { live: 0, scheduled: 0, draft: 0 } as Record<string, number>;
-  all.forEach((post) => (counts[!post.published ? "draft" : isLive(post) ? "live" : "scheduled"] += 1));
 
   return (
-    <div className="max-w-6xl">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-serif text-2xl">Journal</h1>
-          <p className="mt-2 text-sm text-ink/65">Write, schedule and score posts for search and AI answers.</p>
-        </div>
+    <div className="max-w-5xl">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-serif text-2xl">{chosen ? `${chosen.name} posts` : "Posts"}</h1>
         {canEdit ? (
-          <div className="flex gap-2">
-            {site ? null : <Link href="/dashboard/posts/autopilot" className="rounded-full border border-ink/15 px-3 py-1.5 text-sm">✦ Growth Autopilot</Link>}
-            <Link href={`/dashboard/posts/new${siteQuery}`} className="rounded-full bg-ink px-3 py-1.5 text-sm text-paper">+ New post</Link>
-          </div>
+          <Link href={chosen ? `/dashboard/posts/new?site=${chosen.id}` : "/dashboard/posts/new"} className="flex min-h-11 items-center rounded-full bg-ink px-5 text-sm font-medium text-paper">
+            {chosen ? `Write for ${chosen.name}` : "Write a post"}
+          </Link>
         ) : null}
       </div>
       <ViewOnly show={!canEdit} />
-      {query.error ? <p className="mt-4 text-sm text-red-800">Could not complete that change.{site ? " The reason is shown under the post." : ""}</p> : null}
+      {query.error ? <p role="alert" className="mt-4 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-800">Could not complete that change. If a website refused it, the reason is shown under the post.</p> : null}
 
-      <nav aria-label="Website" className="mt-4 flex flex-wrap gap-5 border-b border-ink/10 text-sm">
-        {[{ id: "", name: "UX4U" }, ...CONTENT_SITES].map((item) => (
-          <Link
-            key={item.id || "ux4u"}
-            href={listHref(item.id)}
-            aria-current={(site?.id || "") === item.id ? "page" : undefined}
-            className={`-mb-px border-b-2 pb-2 ${(site?.id || "") === item.id ? "border-ink font-medium" : "border-transparent text-ink/60 hover:text-ink"}`}
-          >
-            {item.name}
-          </Link>
-        ))}
+      <nav aria-label="Website" className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
+        {[{ id: "", name: "All websites" }, ...POST_SITES].map((site) => {
+          const mine = site.id ? everything.filter((post) => post.site === site.id) : everything;
+          const on = (chosen?.id || "") === site.id;
+          return (
+            <Link
+              key={site.id || "all"}
+              href={href({ site: site.id })}
+              aria-current={on ? "page" : undefined}
+              className={`flex min-h-16 items-center gap-2.5 rounded-xl border bg-white px-3 py-2 ${on ? "border-ink ring-1 ring-ink" : "border-ink/10 hover:border-ink/30"}`}
+            >
+              {site.id ? <SiteBadge site={site.id} /> : null}
+              <span className="min-w-0">
+                <span className="block text-sm font-medium leading-tight">{site.name}</span>
+                <span className="block text-xs text-ink/60">{count(mine, "live")} live, {mine.length} in total</span>
+                {site.id ? <Suspense fallback={null}><ConnectionTag site={site.id} /></Suspense> : null}
+              </span>
+            </Link>
+          );
+        })}
       </nav>
-      {stored && !stored.ready ? <p className="mt-3 rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-900">{SITES_SETUP}</p> : null}
-      {site && problem ? <p className="mt-3 rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-900">{site.name} is not connected, so nothing can be published there yet. {problem}</p> : null}
+      {!others.ready ? <p className="mt-3 rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-900">{SITES_SETUP}</p> : null}
+      {chosen && others.ready ? <Suspense fallback={null}><ConnectionNote site={chosen.id} /></Suspense> : null}
 
-      <nav className="mt-3 flex flex-wrap gap-2 text-sm">
-        {[["", `All ${all.length}`], ["live", `Live ${counts.live}`], ["scheduled", `Scheduled ${counts.scheduled}`], ["draft", `Drafts ${counts.draft}`]].map(([value, label]) => (
-          <Link
-            key={value || "all"}
-            href={listHref(site?.id || "", value)}
-            className={`rounded-full px-3 py-1 ${(query.show || "") === value ? "bg-ink text-paper" : "border border-ink/15"}`}
-          >
-            {label}
-          </Link>
-        ))}
-      </nav>
-
-      <div className="mt-4 overflow-x-auto rounded-xl border border-ink/10 bg-white">
-        <table className="w-full min-w-[760px] text-left text-sm">
-          <thead className="border-b border-ink/10 text-xs uppercase tracking-[0.12em] text-ink/45">
-            <tr>
-              <th className="px-4 py-3 font-medium">Post</th>
-              <th className="px-4 py-3 font-medium">Status</th>
-              <th className="px-4 py-3 font-medium">Search</th>
-              <th className="px-4 py-3 font-medium">AI answers</th>
-              <th className="px-4 py-3 font-medium">Updated</th>
-              <th className="px-4 py-3" />
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(({ post, score, status }) => (
-              <tr key={post.id} className="border-b border-ink/5 align-top">
-                <td className="px-4 py-3">
-                  {canEdit ? (
-                    <Link href={`/dashboard/posts/${post.id}${siteQuery}`} className="font-medium hover:underline">{post.title || "Untitled"}</Link>
-                  ) : (
-                    <span className="font-medium">{post.title}</span>
-                  )}
-                  <span className="block text-xs text-ink/50">/blog/{post.slug} · {score.words} words{post.author_name ? ` · ${post.author_name}` : ""}</span>
-                  {post.sync_error ? <span className="mt-1 block text-xs text-red-800">Latest change is not on {site?.name}. {post.sync_error}</span> : null}
-                </td>
-                <td className="px-4 py-3">
-                  {status === "scheduled" ? (
-                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-900">Scheduled {when(post.publish_at)}</span>
-                  ) : (
-                    <SwitchForm
-                      action={site ? setSitePostPublished : setPublished}
-                      fields={{ kind: "posts", id: post.id }}
-                      on={status === "live"}
-                      disabled={!canEdit || post.id.startsWith("seed-")}
-                      label={`${post.title}: show on the site`}
-                      text={status === "live" ? "Live" : "Draft"}
-                    />
-                  )}
-                </td>
-                <td className="px-4 py-3"><Pill value={score.seo} /></td>
-                <td className="px-4 py-3"><Pill value={score.ai} /></td>
-                <td className="px-4 py-3 text-xs text-ink/55">{when(post.updated_at || post.created_at)}</td>
-                <td className="whitespace-nowrap px-4 py-3 text-right text-xs">
-                  {status === "live" ? <a href={`${site ? site.url : ""}/blog/${post.slug}`} target="_blank" rel="noreferrer" className="mr-3 text-moss">View</a> : null}
-                  {canEdit ? (
-                    <form action={site ? deleteSitePost : deletePost} className="inline">
-                      <input type="hidden" name="id" value={post.id} />
-                      <ConfirmSubmit label="Delete" question={`Delete "${post.title}"? This cannot be undone. To take it off the site, switch it to Draft.`} className="text-red-800 hover:underline" />
-                    </form>
-                  ) : null}
-                </td>
-              </tr>
-            ))}
-            {!rows.length ? (
-              <tr><td colSpan={6} className="px-4 py-8 text-center text-ink/50">No posts here yet.</td></tr>
-            ) : null}
-          </tbody>
-        </table>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <nav aria-label="Status" className="flex flex-wrap gap-1.5 text-sm">
+          {([["", `All ${inSite.length}`], ["live", `Live ${count(inSite, "live")}`], ["scheduled", `Scheduled ${count(inSite, "scheduled")}`], ["draft", `Drafts ${count(inSite, "draft")}`]] as const).map(([value, label]) => (
+            <Link
+              key={value || "all"}
+              href={href({ show: value })}
+              aria-current={show === value ? "page" : undefined}
+              className={`flex min-h-9 items-center rounded-full px-3 ${show === value ? "bg-ink text-paper" : "border border-ink/15 bg-white"}`}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+        <form method="get" action="/dashboard/posts" role="search" className="flex w-full gap-2 sm:ml-auto sm:w-auto">
+          {chosen ? <input type="hidden" name="site" value={chosen.id} /> : null}
+          {show ? <input type="hidden" name="show" value={show} /> : null}
+          <input type="search" name="q" defaultValue={q} placeholder="Find a post" aria-label="Find a post" className="min-h-10 min-w-0 flex-1 rounded-full border border-ink/15 bg-white px-4 text-sm outline-none focus:border-moss sm:w-52" />
+          <button type="submit" className={`${button} bg-white`}>Search</button>
+        </form>
       </div>
+
+      <ul className="mt-4 divide-y divide-ink/[0.07] rounded-xl border border-ink/10 bg-white">
+        {rows.map((post) => {
+          const site = contentSite(post.site);
+          const face = siteFace(post.site);
+          const status = statusOf(post);
+          // Posts shown before the database is set up cannot be opened or changed.
+          const editable = canEdit && !post.id.startsWith("seed-");
+          const editHref = `/dashboard/posts/${post.id}${site ? `?site=${site.id}` : ""}`;
+          const blocks = cleanBlocks(post.blocks);
+          const score = scorePost({
+            title: post.title,
+            seoTitle: post.seo_title || "",
+            seoDescription: post.seo_description || "",
+            slug: post.slug,
+            focusKeyword: post.focus_keyword || "",
+            excerpt: post.excerpt,
+            coverUrl: post.cover_url || "",
+            authorName: site ? site.name : post.author_name || "",
+            linkExample: site?.linkExample,
+            blocks: blocks.length ? blocks : blocksFromBody(post.body)
+          });
+          const language = site && post.lang && post.lang !== "en" ? site.languages.find((item) => item.id === post.lang) : undefined;
+          return (
+            <li key={`${post.site}-${post.id}`} className="flex flex-col gap-3 p-3.5 sm:p-4 lg:flex-row lg:items-center">
+              <div className="flex min-w-0 flex-1 gap-3">
+                <SiteBadge site={post.site} />
+                <div className="min-w-0 flex-1">
+                  {editable ? (
+                    <Link href={editHref} dir="auto" className="block text-left font-medium leading-snug hover:underline">{post.title || "Untitled"}</Link>
+                  ) : (
+                    <span dir="auto" className="block text-left font-medium leading-snug">{post.title || "Untitled"}</span>
+                  )}
+                  <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-ink/60">
+                    <span className={`rounded-full px-2 py-0.5 ${STATUS[status].tone}`}>{status === "scheduled" ? `Goes live ${deskTime(post.publish_at)}` : STATUS[status].label}</span>
+                    {chosen ? null : <span>{face.name}</span>}
+                    {language ? <span>{language.label}</span> : null}
+                    <span>Changed {shortTime(post.updated_at || post.created_at)}</span>
+                    <Score label="Search" value={score.seo} />
+                    <Score label="AI answers" value={score.ai} />
+                  </p>
+                  {post.sync_error ? <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">The latest change is not on {face.name}. {post.sync_error}</p> : null}
+                </div>
+              </div>
+              <div className="flex items-center gap-2 pl-11 lg:pl-0">
+                {editable ? <Link href={editHref} className={button}>Edit</Link> : null}
+                {status === "live" ? <a href={`${site ? site.url : ""}/blog/${post.slug}`} target="_blank" rel="noreferrer" className={button}>View</a> : null}
+                {editable ? (
+                  <MoreMenu label={`More for ${post.title}`}>
+                    <form action={site ? setSitePostPublished : setPublished}>
+                      <input type="hidden" name="kind" value="posts" />
+                      <input type="hidden" name="id" value={post.id} />
+                      <input type="hidden" name="value" value={status === "live" ? "0" : "1"} />
+                      <ConfirmSubmit
+                        label={status === "live" ? "Take off the website" : `Publish now on ${face.name}`}
+                        question={status === "live" ? `Take "${post.title}" off ${face.host}? It becomes a draft you can publish again.` : `Publish "${post.title}" on ${face.host} now?`}
+                        className={menuItem}
+                      />
+                    </form>
+                    {status === "scheduled" ? (
+                      <form action={site ? setSitePostPublished : setPublished}>
+                        <input type="hidden" name="kind" value="posts" />
+                        <input type="hidden" name="id" value={post.id} />
+                        <input type="hidden" name="value" value="0" />
+                        <ConfirmSubmit label="Cancel the schedule" question={`Cancel the schedule of "${post.title}"? It becomes a draft.`} className={menuItem} />
+                      </form>
+                    ) : null}
+                    <form action={site ? deleteSitePost : deletePost}>
+                      <input type="hidden" name="id" value={post.id} />
+                      <ConfirmSubmit label="Delete" question={`Delete "${post.title}"${status === "live" ? ` here and from ${face.host}` : ""}? This cannot be undone.`} className={`${menuItem} text-red-800`} />
+                    </form>
+                  </MoreMenu>
+                ) : null}
+              </div>
+            </li>
+          );
+        })}
+        {!rows.length ? (
+          <li className="px-4 py-10 text-center text-sm text-ink/60">
+            {q || show ? (
+              <>Nothing matches. <Link href={chosen ? `/dashboard/posts?site=${chosen.id}` : "/dashboard/posts"} className="text-moss underline">Show all posts</Link></>
+            ) : (
+              <>No posts written here yet.{canEdit && chosen ? <> <Link href={`/dashboard/posts/new?site=${chosen.id}`} className="text-moss underline">Write the first one</Link></> : null}</>
+            )}
+          </li>
+        ) : null}
+      </ul>
+      {chosen && contentSite(chosen.id) ? <p className="mt-3 text-xs text-ink/60">Articles that are built into the {chosen.name} website are not listed here.</p> : null}
     </div>
   );
 }

@@ -83,13 +83,14 @@ export function ChatRoom({ channel, channels, me, canModerate }: { channel: stri
   }
 
   async function remove(id: string) {
+    if (!window.confirm("Delete this message?")) return;
     const response = await fetch(`/api/chat?id=${id}`, { method: "DELETE" });
     if (response.ok) setMessages((current) => current.filter((message) => message.id !== id));
   }
 
   let lastDay = "";
   return (
-    <div className="grid h-[calc(100vh-10rem)] min-h-[420px] gap-4 md:grid-cols-[180px_minmax(0,1fr)]">
+    <div className="grid h-[calc(100dvh-13rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-[340px] grid-rows-[auto_minmax(0,1fr)] gap-3 md:grid-cols-[180px_minmax(0,1fr)] md:grid-rows-1 md:gap-4 lg:h-[calc(100vh-6rem)]">
       <nav className="flex gap-1 overflow-x-auto md:block md:space-y-1" aria-label="Channels">
         {channels.map((name) => (
           <Link key={name} href={`/dashboard/chat?channel=${name}`} className={`block whitespace-nowrap rounded-lg px-3 py-2 text-sm ${name === channel ? "bg-ink text-paper" : "hover:bg-ink/5"}`}>
@@ -126,7 +127,7 @@ export function ChatRoom({ channel, channels, me, canModerate }: { channel: stri
                     <p className="whitespace-pre-wrap break-words text-sm text-ink/85">{message.body}</p>
                   </div>
                   {mine || canModerate ? (
-                    <button type="button" onClick={() => remove(message.id)} className="hidden self-start text-xs text-red-800 group-hover:block" aria-label="Delete message">Delete</button>
+                    <button type="button" onClick={() => remove(message.id)} className="hidden self-start text-xs text-red-800 group-focus-within:block group-hover:block [@media(hover:none)]:block" aria-label="Delete message">Delete</button>
                   ) : null}
                 </div>
               </div>

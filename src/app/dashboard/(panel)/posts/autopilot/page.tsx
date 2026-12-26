@@ -41,7 +41,7 @@ export default async function AutopilotPage({ searchParams }: { searchParams: Pr
     <div className="max-w-6xl">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <Link href="/dashboard/posts" className="text-xs text-ink/55">← Journal</Link>
+          <Link href="/dashboard/posts" className="inline-block py-1 text-sm text-ink/60 hover:text-ink">← Posts</Link>
           <h1 className="mt-2 font-serif text-2xl">Growth Autopilot</h1>
           <p className="mt-2 max-w-2xl text-sm text-ink/65">Researches and drafts useful articles, creates cover art, applies SEO, finds public business listings, and prepares personalised outreach drafts.</p>
         </div>
@@ -144,7 +144,7 @@ export default async function AutopilotPage({ searchParams }: { searchParams: Pr
       <section className="mt-8">
         <h2 className="font-serif text-lg">Run history</h2>
         <div className="mt-3 overflow-x-auto rounded-xl border border-ink/10 bg-white">
-          <table className="w-full min-w-[640px] text-left text-sm"><thead className="border-b border-ink/10 text-xs uppercase tracking-wide text-ink/45"><tr><th className="p-3">Started</th><th className="p-3">Trigger</th><th className="p-3">Status</th><th className="p-3">Result</th></tr></thead><tbody>{dashboard.runs.map((run) => <tr key={run.id} className="border-b border-ink/5 align-top"><td className="p-3">{when(run.started_at)}</td><td className="p-3">{run.trigger}</td><td className="p-3">{run.status}</td><td className="p-3 text-xs text-ink/60">{run.error || JSON.stringify(run.summary)}</td></tr>)}</tbody></table>
+          <table className="stack w-full min-w-[640px] text-left text-sm"><thead className="border-b border-ink/10 text-xs uppercase tracking-wide text-ink/45"><tr><th className="p-3">Started</th><th className="p-3">Trigger</th><th className="p-3">Status</th><th className="p-3">Result</th></tr></thead><tbody>{dashboard.runs.map((run) => <tr key={run.id} className="border-b border-ink/5 align-top"><td data-label="Started" className="p-3">{when(run.started_at)}</td><td data-label="Trigger" className="p-3">{run.trigger}</td><td data-label="Status" className="p-3">{run.status}</td><td className="p-3 text-xs text-ink/60">{run.error || JSON.stringify(run.summary)}</td></tr>)}</tbody></table>
         </div>
       </section>
     </div>

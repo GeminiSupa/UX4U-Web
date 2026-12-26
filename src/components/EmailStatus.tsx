@@ -8,17 +8,19 @@ export function EmailStatus({ connected, from, missing, owner }: { connected: bo
   const [state, test, pending] = useActionState<ReplyState>(sendTestEmail, null);
   if (!connected) {
     return (
-      <div className="rounded-lg border border-amber-800/20 bg-amber-50 px-3 py-2 text-xs text-amber-950">
-        <span className="font-medium">Email is not connected.</span>{" "}
+      <details className="max-w-xl rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-950">
+        <summary className="cursor-pointer font-medium">Email is not connected</summary>
+        <p className="mt-2">
         {owner ? (
           <>
             In Vercel, open Settings, then Environment Variables, and add{" "}
             {missing.map((name, index) => <span key={name}>{index ? " and " : ""}<code>{name}</code></span>)}: the address and password of the {from} mailbox. Then redeploy.
           </>
         ) : (
-          "Ask an owner to connect it."
+          "Replies cannot be sent from here yet. Ask an owner to connect it."
         )}
-      </div>
+        </p>
+      </details>
     );
   }
   return (

@@ -144,7 +144,7 @@ export function JobEditor({ initial, applicants }: { initial: EditorJob; applica
 
   return (
     <div>
-      <div className="sticky top-0 z-20 -mx-4 mb-6 flex flex-wrap items-center gap-3 border-b border-ink/10 bg-[#f6f4ef]/95 px-4 py-3 backdrop-blur sm:-mx-5 sm:px-5 lg:-mx-8 lg:px-8">
+      <div className="sticky top-[var(--desk-bar)] z-20 -mx-4 mb-6 flex flex-wrap items-center gap-3 border-b border-ink/10 bg-[#f6f4ef]/95 px-4 py-3 backdrop-blur sm:-mx-5 sm:px-5 lg:top-0 lg:-mx-6 lg:px-6">
         <Link href="/dashboard/careers" className="text-sm text-ink/60 hover:text-ink">← Careers</Link>
         <span className={`rounded-full px-2.5 py-1 text-xs ${STATUS_CHIP[job.status]}`}>{{ draft: "Draft", open: "Open", closed: "Closed" }[job.status]}</span>
         <span className="text-xs text-ink/50" aria-live="polite">{pending ? "Saving…" : dirty ? "Unsaved changes" : message?.tone === "ok" ? message.text : ""}</span>

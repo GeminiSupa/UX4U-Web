@@ -13,7 +13,7 @@ export default async function LoginPage({
       <form action={login} className="w-full max-w-sm">
         <img src="/logo-on-dark.png" alt="UX4U" className="h-8 w-auto" />
         <h1 className="mt-3 font-serif text-4xl">Studio desk</h1>
-        <p className="mt-3 text-sm text-paper/65">Team, projects, offers, journal, and the lead list.</p>
+        <p className="mt-3 text-sm text-paper/65">Posts, customers and team work in one place.</p>
         {query.error === "locked" ? (
           <p className="mt-4 text-sm text-lime">Too many attempts. Wait 15 minutes, then try again.</p>
         ) : query.error ? (
@@ -40,7 +40,7 @@ export default async function LoginPage({
           />
         </div>
         <div className="mt-4">
-          <SubmitButton label="Enter" pendingLabel="Checking" />
+          <SubmitButton label="Sign in" pendingLabel="Checking" />
         </div>
       </form>
     </main>

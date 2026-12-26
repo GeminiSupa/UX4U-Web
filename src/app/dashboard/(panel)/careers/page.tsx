@@ -47,7 +47,7 @@ export default async function CareersDeskPage({ searchParams }: { searchParams: 
       {query.deleted ? <p className="mt-4 rounded-lg bg-moss/10 px-4 py-2 text-sm text-moss">Job deleted. Its applications are kept under &ldquo;Applicants&rdquo;.</p> : null}
       {query.error ? <p className="mt-4 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-800">Could not complete that change.</p> : null}
 
-      <dl className="mt-6 grid gap-3 sm:grid-cols-4">
+      <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
           ["Open jobs", open, "/careers"],
           ["New applicants", fresh, "/dashboard/careers/applicants?status=new"],
@@ -55,7 +55,7 @@ export default async function CareersDeskPage({ searchParams }: { searchParams: 
           ["All applicants", counts.total, "/dashboard/careers/applicants"]
         ].map(([label, value, href]) => (
           <Link key={String(label)} href={String(href)} className="rounded-xl border border-ink/10 bg-white p-4 hover:border-ink/25">
-            <dt className="text-xs uppercase tracking-[0.12em] text-ink/45">{label}</dt>
+            <dt className="text-xs text-ink/60">{label}</dt>
             <dd className="mt-1 font-serif text-2xl">{value}</dd>
           </Link>
         ))}
@@ -65,7 +65,7 @@ export default async function CareersDeskPage({ searchParams }: { searchParams: 
         <h2 className="text-lg font-medium">Jobs</h2>
       </div>
       <div className="mt-3 overflow-x-auto rounded-xl border border-ink/10 bg-white">
-        <table className="w-full min-w-[760px] text-left text-sm">
+        <table className="stack w-full min-w-[760px] text-left text-sm">
           <thead className="border-b border-ink/10 text-xs uppercase tracking-[0.12em] text-ink/45">
             <tr>
               <th className="px-4 py-3 font-medium">Role</th>
@@ -93,12 +93,12 @@ export default async function CareersDeskPage({ searchParams }: { searchParams: 
                       {[job.department, job.location, workModeLabel(job.workMode), employmentLabel(job.employmentType)].filter(Boolean).join(" · ")}
                     </span>
                   </td>
-                  <td className="px-4 py-3"><span className={`rounded-full px-2 py-0.5 text-xs ${state.tone}`}>{state.label}</span></td>
-                  <td className="px-4 py-3">
+                  <td data-label="Status" className="px-4 py-3"><span className={`rounded-full px-2 py-0.5 text-xs ${state.tone}`}>{state.label}</span></td>
+                  <td data-label="Applicants" className="px-4 py-3">
                     <Link href={`/dashboard/careers/applicants?job=${job.id}`} className="text-moss hover:underline">{total}</Link>
                   </td>
-                  <td className="px-4 py-3 text-xs text-ink/55">{dateLabel(job.closesAt) || "—"}</td>
-                  <td className="px-4 py-3 text-xs text-ink/55">{dateLabel(job.updatedAt)}</td>
+                  <td data-label="Closes" className="px-4 py-3 text-xs text-ink/55">{dateLabel(job.closesAt) || "—"}</td>
+                  <td data-label="Updated" className="px-4 py-3 text-xs text-ink/55">{dateLabel(job.updatedAt)}</td>
                   <td className="whitespace-nowrap px-4 py-3 text-right text-xs">
                     {job.status !== "draft" ? <a href={`/careers/${job.slug}`} target="_blank" rel="noreferrer" className="mr-3 text-moss">View</a> : null}
                     {canEdit ? (

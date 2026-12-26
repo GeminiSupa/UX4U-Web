@@ -24,12 +24,13 @@ export async function setPublished(form: FormData) {
   const user = await requireArea(target.area, "edit");
   const id = String(form.get("id") || "");
   const on = form.get("value") === "1";
-  if (!UUID.test(id)) redirect(`${target.page}?error=1`);
+  const back = kind === "posts" ? `${target.page}?site=ux4u&error=1` : `${target.page}?error=1`;
+  if (!UUID.test(id)) redirect(back);
   const patch: Record<string, unknown> = { published: on };
   // Switching a post by hand replaces any schedule it had.
   if (kind === "posts") Object.assign(patch, { publish_at: null, updated_at: new Date().toISOString() });
   const { data, error } = await admin().from(target.table).update(patch).eq("id", id).select("*").maybeSingle();
-  if (error || !data) redirect(`${target.page}?error=1`);
+  if (error || !data) redirect(back);
   await logActivity(user, target.area, `${on ? "Published" : "Hid"} ${target.label}`, String(data[target.name] || ""));
   [...target.paths, target.page].forEach((path) => revalidatePath(path));
   if (kind === "projects") revalidatePath("/work/[slug]", "page");
