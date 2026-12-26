@@ -44,7 +44,7 @@ const RELATED: Record<
   },
   "concept-is-not-a-business": {
     service: { href: "/services/product-development", label: "Custom product development" },
-    work: { href: "/work/vakeel-diary", label: "Vakeel Diary case study" }
+    work: { href: "/work/vakeel-diary", label: "Lawyer Diary case study" }
   },
   "website-usability-checklist-2026": {
     service: { href: "/services/web-development", label: "Web development" },

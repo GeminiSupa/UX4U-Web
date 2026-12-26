@@ -32,7 +32,7 @@ const SERVICE_OPTIONS: Record<string, string> = {
 
 const relatedWork = [
   ["RestroManage", "/work/restromanage"],
-  ["Vakeel Diary", "/work/vakeel-diary"],
+  ["Lawyer Diary", "/work/vakeel-diary"],
   ["UniMondo", "/work/unimondo"],
   ["USA Peptide Depot", "/work/usa-peptide-depot"]
 ];

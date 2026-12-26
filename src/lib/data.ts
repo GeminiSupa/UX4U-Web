@@ -1,5 +1,6 @@
 import "server-only";
 import {
+  currentProjectName,
   currentSiteUrl,
   projectSlug,
   seedOffers,
@@ -35,15 +36,17 @@ function mapTeam(row: Record<string, unknown>): TeamMember {
 }
 
 function enrichProject(partial: Omit<Project, "slug" | "image_alt"> & { slug?: string; image_alt?: string }): Project {
+  const name = currentProjectName(partial.name);
   const seed = seedProjects.find(
-    (item) => item.name === partial.name || item.url === partial.url || item.slug === partial.slug
+    (item) => item.name === name || item.url === partial.url || item.slug === partial.slug
   );
-  const slug = partial.slug || seed?.slug || projectSlug(partial.name, partial.url);
+  const slug = partial.slug || seed?.slug || projectSlug(name, partial.url);
   return {
     ...partial,
+    name,
     url: currentSiteUrl(partial.url),
     slug,
-    image_alt: partial.image_alt || seed?.image_alt || `${partial.name} homepage`,
+    image_alt: partial.image_alt || seed?.image_alt || `${name} homepage`,
     challenge: partial.challenge ?? seed?.challenge,
     result: partial.result ?? seed?.result,
     quote: partial.quote ?? seed?.quote,

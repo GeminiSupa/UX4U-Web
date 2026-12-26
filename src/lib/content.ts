@@ -61,12 +61,22 @@ export function currentSiteUrl(url: string) {
   }
 }
 
+/** Projects that changed name. The old name may still be stored in the database. */
+const RENAMED_PROJECTS: Record<string, string> = {
+  "Vakeel Diary": "Lawyer Diary"
+};
+
+/** The current name for a project, following any rename. */
+export function currentProjectName(name: string) {
+  return RENAMED_PROJECTS[name.trim()] || name;
+}
+
 const SLUG_BY_NAME: Record<string, string> = {
   RestroManage: "restromanage",
   UniMondo: "unimondo",
   "USA Peptide Depot": "usa-peptide-depot",
   "Peptide Costa Rica": "peptide-costa-rica",
-  "Vakeel Diary": "vakeel-diary",
+  "Lawyer Diary": "vakeel-diary",
   "Lubb al-Mandumah": "lubb-al-mandumah",
   "Battle Born Peptide": "battle-born"
 };
@@ -220,7 +230,7 @@ export const seedProjects: Project[] = [
   },
   {
     id: "seed-vakeel",
-    name: "Vakeel Diary",
+    name: "Lawyer Diary",
     slug: "vakeel-diary",
     url: "https://vakeeldiary.com",
     summary: "Practice management for Pakistani advocates. Cases, hearings, and fees in one place instead of a paper diary.",
@@ -234,7 +244,7 @@ export const seedProjects: Project[] = [
     services: "Product, full stack, design",
     image_url: "/work/vakeel-diary.jpg",
     image_alt:
-      "Vakeel Diary homepage: Every case, hearing and fee in one diary, beside the orange and white V logo",
+      "Lawyer Diary homepage: Every case, hearing and fee in one diary, beside the orange and white V logo",
     sort_order: 2,
     published: true
   },
@@ -393,7 +403,7 @@ export const seedPosts: Post[] = [
 
 That is the work we take from the first conversation. What is being sold. Who it is for. What has to exist on the first day, and what can wait. Then the product or the site, the pages people will actually find, and the follow-up that happens when you are not at the desk.
 
-RestroManage did not start as a homepage. It started as the Friday-night problem in a kitchen. Vakeel Diary started as a paper diary and a missed hearing. The site came after the workflow was real.
+RestroManage did not start as a homepage. It started as the Friday-night problem in a kitchen. Lawyer Diary started as a paper diary and a missed hearing. The site came after the workflow was real.
 
 If you are earlier than that, say so. We would rather scope a smaller first version than pretend a logo is a company.`,
     published: true,
