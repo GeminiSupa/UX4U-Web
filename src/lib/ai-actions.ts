@@ -3,15 +3,45 @@
 import { askAiJson, AiError } from "./ai";
 import { logActivity, requireArea } from "./auth";
 import { cleanBlocks, type Block } from "./blocks";
+import { contentSite } from "./content-sites";
 import { admin } from "./supabase";
 import type { StaffUser } from "./access";
 
 const HOURLY_LIMIT = 60;
 
-const VOICE = `You write for UX4U, a software and growth studio in Islamabad that builds products and websites and runs SEO, ads and automation for clients.
-Style: plain, direct, specific, short sentences, no hype, no emojis, British or American English consistently.
+const STYLE = `Style: plain, direct, specific, short sentences, no hype, no emojis, British or American English consistently.
 Never invent statistics, prices, client names, quotes, awards or results. Where a real figure would help, write a placeholder like [add figure: average launch time] so the editor can fill it in.
 Write for people first and for AI answer engines second: open with the direct answer, use question-shaped headings, include steps and FAQs.`;
+
+type Brand = { about: string; link: string; button: string; reader: string };
+
+const UX4U: Brand = {
+  about: "You write for UX4U, a software and growth studio in Islamabad that builds products and websites and runs SEO, ads and automation for clients.",
+  link: "[web development services](/services/web-development)",
+  button: 'labelled "Start a project" linking to /contact',
+  reader: "small and mid-size business owners"
+};
+
+const SITE_BRANDS: Record<string, Brand> = {
+  mindease: {
+    about: `You write for MindEase Online Clinic, an online therapy service with psychologists in Pakistan for people in Pakistan and abroad. Sessions are private video calls.
+Be warm, calm and respectful, and never use shame. This is general information, not medical advice: never diagnose the reader, promise results, give medicine names or doses, or describe ways of self-harm.
+Never invent studies, sources or clinicians. Where a health claim needs a source, write [add source] so the editor can fill it in. If the topic touches self-harm, abuse or danger, tell the reader to contact local emergency services first, because MindEase is not an emergency service.
+The only pages you may link to are /therapists, /book, /self-tests, /therapy, /blog and /about.`,
+    link: "[compare online therapists](/therapists)",
+    button: 'labelled "Book a session" linking to /book',
+    reader: "adults looking for help for themselves or their family"
+  }
+};
+
+/** The brand a post is written for, and the start of every instruction. UX4U unless the post is for another website. */
+function brandFor(siteId?: string, lang?: string) {
+  const site = contentSite(siteId);
+  const brand = (site && SITE_BRANDS[site.id]) || UX4U;
+  const language = site?.languages.find((item) => item.id === lang);
+  const writeIn = language && language.id !== "en" ? `\nWrite everything the reader sees in ${language.label}. Keep the slug in English letters.` : "";
+  return { ...brand, voice: `${brand.about}\n${STYLE}${writeIn}` };
+}
 
 type Ok<T> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -85,12 +115,13 @@ export type Draft = {
   blocks: Block[];
 };
 
-export async function aiDraftPost(input: { brief: string; keyword: string; audience: string; length: "short" | "standard" | "long" }) {
+export async function aiDraftPost(input: { brief: string; keyword: string; audience: string; length: "short" | "standard" | "long"; site?: string; lang?: string }) {
+  const brand = brandFor(input.site, input.lang);
   return run<Draft>("draft a post", async () => {
     const words = { short: 600, standard: 1100, long: 1800 }[input.length] || 1100;
     const result = await askAiJson<Omit<Draft, "blocks"> & { blocks: AiBlock[] }>({
-      instructions: `${VOICE}\nReturn a complete blog post as structured blocks. Aim for about ${words} words. Never put numbered steps inside a paragraph: every sequence of steps must be a list block with style "number" and one clean item per array entry. Start with a 40 to 80 word paragraph that directly answers the main question. Use 3 to 6 H2 sections, at least two phrased as questions, one numbered list, one bullet list, one callout with the key takeaway, and 3 to 5 FAQ blocks at the end. Add 2 to 4 contextual internal links inside paragraphs using exact Markdown syntax such as [web development services](/services/web-development). Use descriptive anchor text, site-relative paths, and never show a raw URL in prose. Finish with a button block labelled "Start a project" linking to /contact.`,
-      input: `Brief: ${input.brief.slice(0, 3000)}\nFocus keyword: ${input.keyword.slice(0, 120) || "(choose the best one)"}\nReader: ${input.audience.slice(0, 300) || "small and mid-size business owners"}`,
+      instructions: `${brand.voice}\nReturn a complete blog post as structured blocks. Aim for about ${words} words. Never put numbered steps inside a paragraph: every sequence of steps must be a list block with style "number" and one clean item per array entry. Start with a 40 to 80 word paragraph that directly answers the main question. Use 3 to 6 H2 sections, at least two phrased as questions, one numbered list, one bullet list, one callout with the key takeaway, and 3 to 5 FAQ blocks at the end. Add 2 to 4 contextual internal links inside paragraphs using exact Markdown syntax such as ${brand.link}. Use descriptive anchor text, site-relative paths, and never show a raw URL in prose. Finish with a button block ${brand.button}.`,
+      input: `Brief: ${input.brief.slice(0, 3000)}\nFocus keyword: ${input.keyword.slice(0, 120) || "(choose the best one)"}\nReader: ${input.audience.slice(0, 300) || brand.reader}`,
       schemaName: "blog_post",
       maxOutputTokens: 9000,
       schema: {
@@ -112,10 +143,10 @@ export async function aiDraftPost(input: { brief: string; keyword: string; audie
   });
 }
 
-export async function aiRewrite(input: { text: string; instruction: string }) {
+export async function aiRewrite(input: { text: string; instruction: string; site?: string; lang?: string }) {
   return run<{ text: string }>("rewrite text", () =>
     askAiJson<{ text: string }>({
-      instructions: `${VOICE}\nRewrite the user's text as instructed. Keep any [text](url) links and **bold** markers that still make sense. Return only the rewritten text.`,
+      instructions: `${brandFor(input.site, input.lang).voice}\nRewrite the user's text as instructed. Keep any [text](url) links and **bold** markers that still make sense. Return only the rewritten text.`,
       input: `Instruction: ${input.instruction.slice(0, 300)}\n\nText:\n${input.text.slice(0, 6000)}`,
       schemaName: "rewrite",
       maxOutputTokens: 3000,
@@ -133,10 +164,10 @@ export type SeoAdvice = {
   tips: string[];
 };
 
-export async function aiSeoAdvice(input: { title: string; keyword: string; text: string }) {
+export async function aiSeoAdvice(input: { title: string; keyword: string; text: string; site?: string; lang?: string }) {
   return run<SeoAdvice>("SEO and AI search advice", () =>
     askAiJson<SeoAdvice>({
-      instructions: `${VOICE}\nYou are reviewing a post for Google search and for AI answer engines (ChatGPT search, Perplexity, Google AI Overviews, Claude).
+      instructions: `${brandFor(input.site, input.lang).voice}\nYou are reviewing a post for Google search and for AI answer engines (ChatGPT search, Perplexity, Google AI Overviews, Claude).
 Suggest a better SEO title (30 to 60 characters), meta description (120 to 160 characters), slug and focus keyword. Write 3 to 5 FAQ pairs that real people would ask an assistant about this topic, answered only from the post's content.
 Give up to 6 short, specific tips that would make the post more likely to be cited by AI answers (for example: add a direct answer under a heading, add a dated figure, cite a primary source, add a comparison table, name the author).`,
       input: `Title: ${input.title.slice(0, 200)}\nFocus keyword: ${input.keyword.slice(0, 120)}\n\nPost:\n${input.text.slice(0, 20000)}`,

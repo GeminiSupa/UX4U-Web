@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { requireArea } from "@/lib/auth";
 import { aiConfigured } from "@/lib/ai";
 import { blocksFromBody, cleanBlocks } from "@/lib/blocks";
+import { contentSite } from "@/lib/content-sites";
+import { getSitePost } from "@/lib/site-posts";
 import { getPostById, getTeam, isLive } from "@/lib/data";
 import { SITE_URL } from "@/lib/site";
 import { PostEditor, type EditorPost } from "@/components/PostEditor";
@@ -10,9 +12,10 @@ export const dynamic = "force-dynamic";
 // AI drafting can take up to a minute.
 export const maxDuration = 120;
 
-export default async function EditPostPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditPostPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ site?: string }> }) {
   const user = await requireArea("posts", "edit");
   const { id } = await params;
+  const site = contentSite((await searchParams).site);
   const team = await getTeam(false);
   const authors = team.map((person) => person.name).filter(Boolean);
 
@@ -20,6 +23,9 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
   if (id === "new") {
     initial = {
       id: "",
+      site: site?.id || "",
+      lang: site?.languages[0].id || "",
+      topic: "",
       title: "",
       slug: "",
       excerpt: "",
@@ -35,11 +41,15 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
     };
   } else {
     if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-    const post = await getPostById(id);
-    if (!post) notFound();
+    const sitePost = site ? await getSitePost(id) : null;
+    const post = site ? sitePost : await getPostById(id);
+    if (!post || (sitePost && sitePost.site !== site?.id)) notFound();
     const blocks = cleanBlocks(post.blocks);
     initial = {
       id: post.id,
+      site: site?.id || "",
+      lang: sitePost?.lang || "",
+      topic: sitePost?.topic || "",
       title: post.title,
       slug: post.slug,
       excerpt: post.excerpt,

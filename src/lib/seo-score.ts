@@ -9,6 +9,8 @@ export type ScoreInput = {
   excerpt: string;
   coverUrl: string;
   authorName: string;
+  /** A link that works on the site this post is for. */
+  linkExample?: string;
   blocks: Block[];
 };
 
@@ -62,7 +64,7 @@ export function scorePost(input: ScoreInput): Score {
     { id: "length", group: "seo", weight: 10, label: "At least 600 words", ok: words >= 600, tip: `Now ${words} words. Thin posts rarely rank for anything competitive.` },
     { id: "headings", group: "seo", weight: 8, label: "Split into sections with headings", ok: headings.length >= 2, tip: "Add an H2 every 200 to 300 words." },
     { id: "image-alt", group: "seo", weight: 7, label: "Images have alt text", ok: images.length > 0 && images.every((image) => image.alt.trim().length >= 5), tip: images.length ? "Describe each image in a short sentence." : "Add at least one image." },
-    { id: "internal-links", group: "seo", weight: 7, label: "Links to another page on this site", ok: internal.length > 0, tip: "Link to a service or case study, e.g. [web development](/services/web-development)." },
+    { id: "internal-links", group: "seo", weight: 7, label: "Links to another page on this site", ok: internal.length > 0, tip: `Link to a related page, e.g. ${input.linkExample || "[web development](/services/web-development)"}.` },
     { id: "readability", group: "seo", weight: 5, label: "Sentences average under 22 words", ok: words === 0 || avgSentence <= 22, tip: `Now about ${Math.round(avgSentence)} words per sentence.` },
     { id: "cover", group: "seo", weight: 5, label: "Has a cover image for sharing", ok: Boolean(input.coverUrl), tip: "Used as the preview image on social and in AI answers." },
 

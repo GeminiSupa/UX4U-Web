@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { aiDraftPost, aiRewrite, aiSeoAdvice, type SeoAdvice } from "@/lib/ai-actions";
 import { BLOCK_TYPES, blocksToText, emptyBlock, slugify, type Block, type BlockType } from "@/lib/blocks";
+import { CONTENT_SITES, contentSite } from "@/lib/content-sites";
 import { savePostEditor, uploadPostImage, type PostStatus } from "@/lib/post-actions";
 import { scorePost } from "@/lib/seo-score";
 import { BlockView } from "@/components/BlockView";
@@ -11,6 +12,10 @@ import { BlockFields, Inserter } from "@/components/BlockFields";
 
 export type EditorPost = {
   id: string;
+  /** The website this post is for. Empty for UX4U itself. */
+  site: string;
+  lang: string;
+  topic: string;
   title: string;
   slug: string;
   excerpt: string;
@@ -36,6 +41,15 @@ const REWRITES = [
   ["Fix grammar", "Fix spelling and grammar only."],
   ["Direct answer", "Rewrite so the first sentence directly answers the question, suitable for AI answer engines to quote."]
 ] as const;
+
+type Message = { tone: "ok" | "error"; text: string };
+
+/** The router can rebuild this screen after a new post gets its own address. This keeps the answer to the last save on show. */
+let lastAnswer: { id: string; at: number; message: Message } | null = null;
+
+function answerFor(id: string) {
+  return id && lastAnswer?.id === id && Date.now() - lastAnswer.at < 15_000 ? lastAnswer.message : null;
+}
 
 function localInput(iso: string | null) {
   if (!iso) return "";
@@ -70,7 +84,7 @@ function Counter({ value, min, max }: { value: number; min: number; max: number 
 export function PostEditor({ initial, authors, aiReady, siteUrl }: { initial: EditorPost; authors: string[]; aiReady: boolean; siteUrl: string }) {
   const [post, setPost] = useState<EditorPost>(initial);
   const [dirty, setDirty] = useState(false);
-  const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const [message, setMessage] = useState<Message | null>(() => answerFor(initial.id));
   const [preview, setPreview] = useState(false);
   const [panel, setPanel] = useState<"seo" | "ai">("seo");
   const [scheduleAt, setScheduleAt] = useState(localInput(initial.publishAt));
@@ -82,6 +96,11 @@ export function PostEditor({ initial, authors, aiReady, siteUrl }: { initial: Ed
   const [overIndex, setOverIndex] = useState<number | null>(null);
   const [inserter, setInserter] = useState<number | null>(null);
   const slugTouched = useRef(Boolean(initial.slug));
+  const site = contentSite(post.site);
+  const rtl = site?.languages.find((item) => item.id === post.lang)?.rtl;
+  const brand = { site: post.site, lang: post.lang };
+  const publicUrl = site ? site.url : siteUrl;
+  const listHref = site ? `/dashboard/posts?site=${site.id}` : "/dashboard/posts";
 
   const update = useCallback((patch: Partial<EditorPost>) => {
     setPost((current) => {
@@ -124,15 +143,22 @@ export function PostEditor({ initial, authors, aiReady, siteUrl }: { initial: Ed
         focusKeyword: post.focusKeyword,
         excerpt: post.excerpt,
         coverUrl: post.coverUrl,
-        authorName: post.authorName,
+        // Articles on other websites are published under the website's own name.
+        authorName: site ? site.name : post.authorName,
+        linkExample: site?.linkExample,
         blocks: post.blocks
       }),
-    [post]
+    [post, site]
   );
 
   const save = useCallback(
     (mode: "save" | "publish" | "schedule" | "unpublish") => {
       setMessage(null);
+      lastAnswer = null;
+      const answer = (id: string, message: Message) => {
+        lastAnswer = { id, at: Date.now(), message };
+        setMessage(message);
+      };
       startTransition(async () => {
         const publishAt = mode === "schedule" && scheduleAt ? new Date(scheduleAt).toISOString() : null;
         let result: Awaited<ReturnType<typeof savePostEditor>>;
@@ -143,7 +169,13 @@ export function PostEditor({ initial, authors, aiReady, siteUrl }: { initial: Ed
           return;
         }
         if (!result.ok) {
-          setMessage({ tone: "error", text: result.error || "Could not save." });
+          answer(result.id || post.id, { tone: "error", text: result.error || "Could not save." });
+          // Stored here but refused by the other website: keep the id, so the next try updates this post.
+          if (result.id) {
+            setPost((current) => ({ ...current, id: result.id || current.id, slug: result.slug || current.slug }));
+            setDirty(false);
+            if (!initial.id) window.history.replaceState(null, "", `/dashboard/posts/${result.id}?site=${post.site}`);
+          }
           return;
         }
         setPost((current) => ({
@@ -156,8 +188,8 @@ export function PostEditor({ initial, authors, aiReady, siteUrl }: { initial: Ed
         }));
         setDirty(false);
         const words = { save: "Saved", publish: "Published", schedule: "Scheduled", unpublish: "Moved back to draft" }[mode];
-        setMessage({ tone: "ok", text: `${words} at ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` });
-        if (!initial.id && result.id) window.history.replaceState(null, "", `/dashboard/posts/${result.id}`);
+        answer(result.id || post.id, { tone: "ok", text: `${words} at ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` });
+        if (!initial.id && result.id) window.history.replaceState(null, "", `/dashboard/posts/${result.id}${post.site ? `?site=${post.site}` : ""}`);
       });
     },
     [post, scheduleAt, initial.id]
@@ -196,7 +228,7 @@ export function PostEditor({ initial, authors, aiReady, siteUrl }: { initial: Ed
     if (!brief.brief.trim()) return setMessage({ tone: "error", text: "Describe what the post should cover." });
     if (post.blocks.some((block) => "text" in block && block.text) && !window.confirm("Replace the current content with an AI draft?")) return;
     setAiBusy("draft");
-    const result = await aiDraftPost(brief).catch(() => ({ ok: false as const, error: "Could not reach the server. Try again." }));
+    const result = await aiDraftPost({ ...brief, ...brand }).catch(() => ({ ok: false as const, error: "Could not reach the server. Try again." }));
     setAiBusy("");
     if (!result.ok) return setMessage({ tone: "error", text: result.error });
     slugTouched.current = true;
@@ -209,7 +241,7 @@ export function PostEditor({ initial, authors, aiReady, siteUrl }: { initial: Ed
     const text = block.type === "list" ? block.items.join("\n") : "text" in block ? block.text : block.type === "faq" ? block.answer : "";
     if (!text.trim()) return;
     setAiBusy(block.id);
-    const result = await aiRewrite({ text, instruction }).catch(() => ({ ok: false as const, error: "Could not reach the server. Try again." }));
+    const result = await aiRewrite({ text, instruction, ...brand }).catch(() => ({ ok: false as const, error: "Could not reach the server. Try again." }));
     setAiBusy("");
     if (!result.ok) return setMessage({ tone: "error", text: result.error });
     if (block.type === "list") patchBlock(block.id, { items: result.data.text.split("\n").map((line) => line.replace(/^[-*\d.)\s]+/, "")).filter(Boolean) });
@@ -219,7 +251,7 @@ export function PostEditor({ initial, authors, aiReady, siteUrl }: { initial: Ed
 
   async function seoAdvice() {
     setAiBusy("seo");
-    const result = await aiSeoAdvice({ title: post.title, keyword: post.focusKeyword, text: blocksToText(post.blocks) }).catch(() => ({
+    const result = await aiSeoAdvice({ title: post.title, keyword: post.focusKeyword, text: blocksToText(post.blocks), ...brand }).catch(() => ({
       ok: false as const,
       error: "Could not reach the server. Try again."
     }));
@@ -240,13 +272,14 @@ export function PostEditor({ initial, authors, aiReady, siteUrl }: { initial: Ed
   return (
     <div>
       <div className="sticky top-0 z-20 -mx-4 mb-6 flex flex-wrap items-center gap-3 border-b border-ink/10 bg-[#f6f4ef]/95 px-4 py-3 backdrop-blur sm:-mx-5 sm:px-5 lg:-mx-8 lg:px-8">
-        <Link href="/dashboard/posts" className="text-sm text-ink/60 hover:text-ink">← Journal</Link>
+        <Link href={listHref} className="text-sm text-ink/60 hover:text-ink">← Journal</Link>
+        {site ? <span className="rounded-full bg-ink px-2.5 py-1 text-xs text-paper">{site.name}</span> : null}
         <span className={`rounded-full px-2.5 py-1 text-xs ${statusChip}`}>{statusLabel}</span>
         <span className="text-xs text-ink/50" aria-live="polite">{pending ? "Saving…" : dirty ? "Unsaved changes" : message?.tone === "ok" ? message.text : ""}</span>
         <span className="flex-1" />
         <button type="button" className={ghost} onClick={() => setPreview((value) => !value)}>{preview ? "Edit" : "Preview"}</button>
         {post.status === "live" && post.id ? (
-          <a className={ghost} href={`/blog/${post.slug}`} target="_blank" rel="noreferrer">View live</a>
+          <a className={ghost} href={`${site ? site.url : ""}/blog/${post.slug}`} target="_blank" rel="noreferrer">View live</a>
         ) : null}
         <button type="button" className={ghost} disabled={pending} onClick={() => save("save")} title="Ctrl/Cmd + S">Save</button>
         {post.status !== "draft" ? (
@@ -261,12 +294,12 @@ export function PostEditor({ initial, authors, aiReady, siteUrl }: { initial: Ed
       {message?.tone === "ok" && !pending && !dirty && message.text.startsWith("Draft") ? <p className="mb-4 rounded-lg bg-moss/10 px-4 py-2 text-sm text-moss">{message.text}</p> : null}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="min-w-0">
+        <div className="min-w-0" dir={rtl ? "rtl" : undefined}>
           {preview ? (
             <article className="mx-auto max-w-3xl rounded-2xl border border-ink/10 bg-white p-6 sm:p-10">
               {post.coverUrl ? <img src={post.coverUrl} alt="" className="mb-8 w-full rounded-xl" /> : null}
               <h1 className="font-serif text-4xl sm:text-5xl">{post.title || "Untitled"}</h1>
-              {post.authorName ? <p className="mt-3 text-sm text-ink/55">By {post.authorName} · {score.readMinutes} min read</p> : null}
+              {post.authorName && !site ? <p className="mt-3 text-sm text-ink/55">By {post.authorName} · {score.readMinutes} min read</p> : null}
               {post.excerpt ? <p className="mt-6 text-lg text-ink/70">{post.excerpt}</p> : null}
               <div className="mt-10"><BlockView blocks={post.blocks} /></div>
             </article>
@@ -403,6 +436,35 @@ export function PostEditor({ initial, authors, aiReady, siteUrl }: { initial: Ed
         <aside className="space-y-4 xl:sticky xl:top-20 xl:self-start">
           <section className="rounded-2xl border border-ink/10 bg-white p-4">
             <h2 className="text-sm font-medium">Publishing</h2>
+            {post.id ? null : (
+              <label className="mt-3 block text-xs text-ink/60">Website
+                <select
+                  className={`${input} mt-1`}
+                  value={post.site}
+                  disabled={pending}
+                  onChange={(event) => update({ site: event.target.value, lang: contentSite(event.target.value)?.languages[0].id || "", topic: "" })}
+                >
+                  <option value="">UX4U</option>
+                  {CONTENT_SITES.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                </select>
+              </label>
+            )}
+            {site ? (
+              <>
+                <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">{site.review}</p>
+                <label className="mt-3 block text-xs text-ink/60">Language
+                  <select className={`${input} mt-1`} value={post.lang} onChange={(event) => update({ lang: event.target.value })}>
+                    {site.languages.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+                  </select>
+                </label>
+                <label className="mt-3 block text-xs text-ink/60">Topic
+                  <select className={`${input} mt-1`} value={post.topic} onChange={(event) => update({ topic: event.target.value })}>
+                    <option value="">No topic</option>
+                    {site.topics.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+                  </select>
+                </label>
+              </>
+            ) : (
             <label className="mt-3 block text-xs text-ink/60">Author
               <select className={`${input} mt-1`} value={post.authorName} onChange={(event) => update({ authorName: event.target.value })}>
                 <option value="">Choose author</option>
@@ -411,6 +473,7 @@ export function PostEditor({ initial, authors, aiReady, siteUrl }: { initial: Ed
                 ))}
               </select>
             </label>
+            )}
             <label className="mt-3 block text-xs text-ink/60">Schedule for
               <input type="datetime-local" className={`${input} mt-1`} value={scheduleAt} onChange={(event) => setScheduleAt(event.target.value)} />
             </label>
@@ -438,7 +501,7 @@ export function PostEditor({ initial, authors, aiReady, siteUrl }: { initial: Ed
 
               <div className="rounded-lg border border-ink/10 p-3">
                 <p className="text-xs text-ink/50">Search preview</p>
-                <p className="mt-1 truncate text-xs text-ink/60">{siteUrl.replace(/^https?:\/\//, "")} › blog › {post.slug || "…"}</p>
+                <p className="mt-1 truncate text-xs text-ink/60">{publicUrl.replace(/^https?:\/\//, "")} › blog › {post.slug || "…"}</p>
                 <p className="mt-0.5 line-clamp-1 text-[17px] text-[#1a0dab]">{post.seoTitle || post.title || "Title"}</p>
                 <p className="mt-0.5 line-clamp-2 text-xs text-ink/70">{post.seoDescription || post.excerpt || "Description"}</p>
               </div>
