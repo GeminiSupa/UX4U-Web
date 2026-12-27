@@ -192,6 +192,7 @@ export const PUSH_TITLES: Record<string, string> = {
   application: "New job application",
   inquiry: "New inquiry",
   answer: "New answer",
+  opportunity: "New opportunity",
   whatsapp: "WhatsApp alert failed"
 };
 

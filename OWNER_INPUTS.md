@@ -25,3 +25,4 @@
 | 21 | Check the "Why UX4U" points and hiring steps on `/careers` (`src/app/careers/page.tsx`) | Keep them true; edit before posting the first job |
 | 22 | Update the Privacy page to cover job applications (CVs kept up to 12 months, deletion on request) | Recommended before collecting CVs |
 | 23 | Run `supabase/inbox.sql` in the Supabase SQL editor (after users.sql) | Needed for read, star and done on inquiries, to keep sent replies, and to show customers' answers from the mailbox |
+| 24 | Run `supabase/opportunities.sql` in the Supabase SQL editor (after users.sql) | Needed for Opportunities, which finds posts by people who want to hire. See OPPORTUNITIES.md |

@@ -86,7 +86,8 @@ export async function askAi({
   input: string;
   schema?: JsonSchema;
   schemaName?: string;
-  webSearch?: boolean;
+  /** true searches the whole web; a list of domains searches only those. */
+  webSearch?: boolean | string[];
   maxOutputTokens?: number;
   timeoutMs?: number;
 }): Promise<AiResult> {
@@ -99,7 +100,7 @@ export async function askAi({
     store: false,
     max_output_tokens: maxOutputTokens
   };
-  if (webSearch) body.tools = [{ type: "web_search" }];
+  if (webSearch) body.tools = [{ type: "web_search", ...(Array.isArray(webSearch) ? { filters: { allowed_domains: webSearch } } : {}) }];
   if (schema) body.text = { format: { type: "json_schema", name: schemaName, strict: true, schema } };
 
   let lastStatus = 503;
