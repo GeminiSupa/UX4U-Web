@@ -1,0 +1,334 @@
+import "server-only";
+import { randomBytes } from "node:crypto";
+import { admin } from "./supabase";
+import { sha256Hex } from "./session";
+
+/**
+ * Phone relay. The dashboard drops outbound messages into relay_outbox; a paired Android phone
+ * (relay_devices) polls, sends them with its own SIM (SMS) or WhatsApp, and reports back.
+ * Pairing: the owner makes a short code, the phone redeems it once for a long-lived token.
+ * See messaging.sql for the tables and MESSAGING.md for setup.
+ */
+
+export type Channel = "sms" | "whatsapp";
+
+export type RelayDevice = {
+  id: string;
+  name: string;
+  platform: string;
+  status: "pending" | "active" | "revoked";
+  appVersion: string;
+  pairedAt: string | null;
+  lastSeenAt: string | null;
+  createdAt: string;
+  /** True when the phone has checked in within the last few minutes. */
+  online: boolean;
+};
+
+export type OutboxItem = {
+  id: string;
+  channel: Channel;
+  toNumber: string;
+  toLabel: string;
+  body: string;
+  status: "queued" | "sending" | "sent" | "failed" | "canceled";
+  createdByName: string;
+  error: string;
+  createdAt: string;
+  sentAt: string | null;
+};
+
+/** One job as the phone receives it. */
+export type RelayJob = { id: string; channel: Channel; to: string; body: string };
+
+const PAIR_TTL_MS = 10 * 60 * 1000; // ten minutes to type the code into the phone
+const ONLINE_MS = 3 * 60 * 1000; // "online" if seen within three minutes
+const PULL_LIMIT = 10; // most jobs handed to the phone in one poll
+const MAX_PENDING_PER_OWNER = 3; // stale pairing codes to keep around
+
+function hashToken(token: string) {
+  return sha256Hex(`relay:${process.env.DASHBOARD_SECRET || ""}:${token}`);
+}
+
+/** A code the owner reads to the phone. No look-alike characters (no 0/O, 1/I). */
+function makePairCode() {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = randomBytes(8);
+  let code = "";
+  for (let index = 0; index < 8; index += 1) code += alphabet[bytes[index] % alphabet.length];
+  return code;
+}
+
+const normalizeCode = (value: string) => value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+/** Pretty form for the dashboard: ABCD-EFGH. */
+export const formatPairCode = (code: string) => {
+  const clean = normalizeCode(code);
+  return clean.length === 8 ? `${clean.slice(0, 4)}-${clean.slice(4)}` : clean;
+};
+
+function makeToken() {
+  return randomBytes(32).toString("base64url");
+}
+
+/** Pull the bearer token out of an Authorization header. */
+export function bearerToken(request: Request): string {
+  const header = request.headers.get("authorization") || "";
+  const match = /^Bearer\s+(.+)$/i.exec(header.trim());
+  return match ? match[1].trim() : "";
+}
+
+/** SMS can be local; WhatsApp needs a full international number to open a chat. */
+export function cleanNumber(channel: Channel, raw: string): string | null {
+  const value = String(raw || "").trim();
+  if (channel === "whatsapp") {
+    const digits = value.replace(/\D/g, "").replace(/^00/, "");
+    return /^[1-9]\d{7,14}$/.test(digits) ? digits : null;
+  }
+  // SMS: keep a leading + and the digits, nothing else.
+  const sms = value.replace(/[^\d+]/g, "").replace(/(?!^)\+/g, "");
+  const digitCount = sms.replace(/\D/g, "").length;
+  return digitCount >= 7 && digitCount <= 15 ? sms : null;
+}
+
+function mapDevice(row: Record<string, unknown>): RelayDevice {
+  const lastSeenAt = row.last_seen_at ? String(row.last_seen_at) : null;
+  const online = row.status === "active" && !!lastSeenAt && Date.now() - Date.parse(lastSeenAt) < ONLINE_MS;
+  return {
+    id: String(row.id),
+    name: String(row.name || "Phone"),
+    platform: String(row.platform || "android"),
+    status: (row.status === "active" ? "active" : row.status === "revoked" ? "revoked" : "pending") as RelayDevice["status"],
+    appVersion: String(row.app_version || ""),
+    pairedAt: row.paired_at ? String(row.paired_at) : null,
+    lastSeenAt,
+    createdAt: String(row.created_at || ""),
+    online
+  };
+}
+
+function mapOutbox(row: Record<string, unknown>): OutboxItem {
+  return {
+    id: String(row.id),
+    channel: (row.channel === "whatsapp" ? "whatsapp" : "sms") as Channel,
+    toNumber: String(row.to_number || ""),
+    toLabel: String(row.to_label || ""),
+    body: String(row.body || ""),
+    status: String(row.status || "queued") as OutboxItem["status"],
+    createdByName: String(row.created_by_name || ""),
+    error: String(row.error || ""),
+    createdAt: String(row.created_at || ""),
+    sentAt: row.sent_at ? String(row.sent_at) : null
+  };
+}
+
+/** True once messaging.sql has been run. */
+export async function relayReady(): Promise<boolean> {
+  try {
+    const { error } = await admin().from("relay_devices").select("id").limit(1);
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+// ---------------------------------------------------------------- Pairing (owner side)
+
+/** Make a fresh pairing code for a new phone. Returns the code to show the owner once. */
+export async function createPairing(userId: string, name: string): Promise<{ code: string; expiresAt: string }> {
+  const supabase = admin();
+  // Clear out this owner's old unused codes so the list does not fill up.
+  const { data: stale } = await supabase
+    .from("relay_devices")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("status", "pending")
+    .order("created_at", { ascending: false })
+    .range(MAX_PENDING_PER_OWNER - 1, 999);
+  if (stale?.length) {
+    await supabase.from("relay_devices").delete().in("id", stale.map((row) => String(row.id)));
+  }
+  const code = makePairCode();
+  const expiresAt = new Date(Date.now() + PAIR_TTL_MS).toISOString();
+  const { error } = await supabase.from("relay_devices").insert({
+    user_id: userId,
+    name: (name || "Phone").slice(0, 60),
+    status: "pending",
+    pair_code: code,
+    pair_expires: expiresAt
+  });
+  if (error) throw new Error("Could not start pairing. Run supabase/messaging.sql in Supabase.");
+  return { code: formatPairCode(code), expiresAt };
+}
+
+/** The phone redeems a code for a token. One use only. */
+export async function redeemPairing(
+  rawCode: string,
+  appVersion: string
+): Promise<{ token: string; deviceId: string; name: string } | null> {
+  const code = normalizeCode(rawCode);
+  if (code.length !== 8) return null;
+  const supabase = admin();
+  const { data, error } = await supabase
+    .from("relay_devices")
+    .select("id, name, pair_expires")
+    .eq("status", "pending")
+    .eq("pair_code", code)
+    .limit(1)
+    .maybeSingle();
+  if (error || !data) return null;
+  if (!data.pair_expires || Date.parse(String(data.pair_expires)) < Date.now()) return null;
+  const token = makeToken();
+  const now = new Date().toISOString();
+  const { error: updateError } = await supabase
+    .from("relay_devices")
+    .update({
+      status: "active",
+      token_hash: await hashToken(token),
+      pair_code: null,
+      pair_expires: null,
+      app_version: appVersion.slice(0, 40),
+      paired_at: now,
+      last_seen_at: now
+    })
+    .eq("id", data.id)
+    .eq("status", "pending"); // guard against a second phone racing for the same code
+  if (updateError) return null;
+  return { token, deviceId: String(data.id), name: String(data.name || "Phone") };
+}
+
+// ---------------------------------------------------------------- Device auth (phone side)
+
+/** Find the active phone behind a bearer token, or null. */
+export async function deviceByToken(token: string): Promise<{ id: string; name: string } | null> {
+  if (!token || token.length > 200) return null;
+  const { data, error } = await admin()
+    .from("relay_devices")
+    .select("id, name")
+    .eq("status", "active")
+    .eq("token_hash", await hashToken(token))
+    .limit(1)
+    .maybeSingle();
+  if (error || !data) return null;
+  return { id: String(data.id), name: String(data.name || "Phone") };
+}
+
+export async function touchDevice(id: string, appVersion?: string) {
+  const patch: Record<string, string> = { last_seen_at: new Date().toISOString() };
+  if (appVersion) patch.app_version = appVersion.slice(0, 40);
+  await admin().from("relay_devices").update(patch).eq("id", id);
+}
+
+// ---------------------------------------------------------------- Queue
+
+/** Add one message to the queue. Returns an error string, or "" on success. */
+export async function queueMessage(input: {
+  channel: Channel;
+  to: string;
+  body: string;
+  label?: string;
+  userId: string;
+  userName: string;
+}): Promise<string> {
+  const number = cleanNumber(input.channel, input.to);
+  if (!number) {
+    return input.channel === "whatsapp"
+      ? "Write the WhatsApp number with its country code, e.g. 923001234567."
+      : "That phone number does not look right.";
+  }
+  const body = input.body.replace(/\r\n/g, "\n").trim().slice(0, 2000);
+  if (!body) return "Write a message first.";
+  // Nothing sends until a phone is linked and online, so say so early.
+  const { data: active } = await admin().from("relay_devices").select("id").eq("status", "active").limit(1);
+  if (!active?.length) return "Link your phone first on the Phone link page.";
+  const { error } = await admin().from("relay_outbox").insert({
+    channel: input.channel,
+    to_number: number,
+    to_label: (input.label || "").slice(0, 120),
+    body,
+    created_by: input.userId,
+    created_by_name: input.userName.slice(0, 80)
+  });
+  if (error) return "Could not queue the message. Run supabase/messaging.sql in Supabase.";
+  return "";
+}
+
+/** The phone takes the next jobs: mark them sending and hand them over. */
+export async function claimForDevice(deviceId: string): Promise<RelayJob[]> {
+  const supabase = admin();
+  const { data, error } = await supabase
+    .from("relay_outbox")
+    .select("id")
+    .eq("status", "queued")
+    .order("created_at", { ascending: true })
+    .limit(PULL_LIMIT);
+  if (error || !data?.length) return [];
+  const ids = data.map((row) => String(row.id));
+  const { data: claimed } = await supabase
+    .from("relay_outbox")
+    .update({ status: "sending", device_id: deviceId, claimed_at: new Date().toISOString() })
+    .in("id", ids)
+    .eq("status", "queued") // only the ones still unclaimed
+    .select("id, channel, to_number, body");
+  return (claimed || []).map((row) => ({
+    id: String(row.id),
+    channel: (row.channel === "whatsapp" ? "whatsapp" : "sms") as Channel,
+    to: String(row.to_number),
+    body: String(row.body)
+  }));
+}
+
+/** The phone reports a job finished. Returns false if it does not belong to this phone. */
+export async function ackMessage(deviceId: string, id: string, ok: boolean, error: string): Promise<boolean> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return false;
+  const supabase = admin();
+  const { data } = await supabase
+    .from("relay_outbox")
+    .update(
+      ok
+        ? { status: "sent", sent_at: new Date().toISOString(), error: "" }
+        : { status: "failed", error: (error || "The phone could not send it.").slice(0, 300) }
+    )
+    .eq("id", id)
+    .eq("device_id", deviceId)
+    .eq("status", "sending")
+    .select("id")
+    .maybeSingle();
+  return !!data;
+}
+
+// ---------------------------------------------------------------- Reads for the dashboard
+
+export async function listDevices(): Promise<RelayDevice[]> {
+  const { data } = await admin()
+    .from("relay_devices")
+    .select("*")
+    .neq("status", "revoked")
+    .order("created_at", { ascending: false });
+  return (data || []).map(mapDevice);
+}
+
+export async function revokeDevice(id: string): Promise<void> {
+  await admin().from("relay_devices").update({ status: "revoked", token_hash: null }).eq("id", id);
+}
+
+export async function listOutbox(limit = 50): Promise<OutboxItem[]> {
+  const { data } = await admin()
+    .from("relay_outbox")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(Math.min(Math.max(limit, 1), 200));
+  return (data || []).map(mapOutbox);
+}
+
+/** Cancel a message that has not been picked up yet. */
+export async function cancelQueued(id: string): Promise<boolean> {
+  const { data } = await admin()
+    .from("relay_outbox")
+    .update({ status: "canceled" })
+    .eq("id", id)
+    .eq("status", "queued")
+    .select("id")
+    .maybeSingle();
+  return !!data;
+}

@@ -32,7 +32,10 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         { area: "inquiries", href: "/dashboard/inquiries", label: "Inquiries", badge: inquiries },
         { area: "leads", href: "/dashboard/opportunities", label: "Opportunities", badge: opportunities },
         { area: "leads", href: "/dashboard/leads", label: "Leads" },
-        { area: "directory", href: "/dashboard/directory", label: "Find businesses" }
+        { area: "directory", href: "/dashboard/directory", label: "Find businesses" },
+        ...(can(user, "leads", "edit") || can(user, "inquiries", "edit")
+          ? [{ href: "/dashboard/phone", label: "Phone link" }]
+          : [])
       ]
     },
     {

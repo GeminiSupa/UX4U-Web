@@ -1,0 +1,65 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { can } from "./access";
+import { requireOwner, requireUser } from "./auth";
+import {
+  cancelQueued,
+  createPairing,
+  queueMessage,
+  revokeDevice,
+  type Channel
+} from "./relay";
+
+export type ReplyState = { ok: boolean; message: string; at: number } | null;
+export type PairState = { ok: boolean; message: string; code?: string; expiresAt?: string; at: number } | null;
+
+const reply = (ok: boolean, message: string): ReplyState => ({ ok, message, at: Date.now() });
+
+/** Only owners may link a phone: it sends on behalf of the whole studio. */
+export async function startPairing(_previous: PairState, form: FormData): Promise<PairState> {
+  const user = await requireOwner();
+  const name = String(form.get("name") || "My phone").slice(0, 60);
+  try {
+    const { code, expiresAt } = await createPairing(user.id, name);
+    revalidatePath("/dashboard/phone");
+    return { ok: true, message: "Type this code into the phone app within 10 minutes.", code, expiresAt, at: Date.now() };
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : "Could not start pairing.", at: Date.now() };
+  }
+}
+
+/** Members who can edit leads or inquiries may send a message. */
+export async function sendMessage(_previous: ReplyState, form: FormData): Promise<ReplyState> {
+  const user = await requireUser();
+  if (!(can(user, "leads", "edit") || can(user, "inquiries", "edit"))) {
+    return reply(false, "You do not have permission to send messages.");
+  }
+  const channel = (String(form.get("channel") || "") === "whatsapp" ? "whatsapp" : "sms") as Channel;
+  const to = String(form.get("to") || "");
+  const body = String(form.get("body") || "");
+  const label = String(form.get("label") || "");
+  const problem = await queueMessage({ channel, to, body, label, userId: user.id, userName: user.name || user.email });
+  if (problem) return reply(false, problem);
+  revalidatePath("/dashboard/phone");
+  return reply(true, channel === "whatsapp" ? "Queued. Your phone will send it on WhatsApp." : "Queued. Your phone will text it.");
+}
+
+export async function revokePhone(form: FormData): Promise<void> {
+  await requireOwner();
+  const id = String(form.get("id") || "");
+  if (id) {
+    await revokeDevice(id);
+    revalidatePath("/dashboard/phone");
+  }
+}
+
+export async function cancelMessage(form: FormData): Promise<void> {
+  const user = await requireUser();
+  if (!(can(user, "leads", "edit") || can(user, "inquiries", "edit"))) return;
+  const id = String(form.get("id") || "");
+  if (id) {
+    await cancelQueued(id);
+    revalidatePath("/dashboard/phone");
+  }
+}

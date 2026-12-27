@@ -12,6 +12,7 @@ import { setLeadContacted } from "@/lib/toggle-actions";
 import { SubmitButton } from "@/components/SubmitButton";
 import { getLeads, type Lead } from "@/lib/data";
 import { ContactLinks } from "@/components/ContactLinks";
+import { SendMessageButton } from "@/components/relay/SendMessageButton";
 import { FindingRow, SelectAllButton } from "@/components/FindingRow";
 import { UseMyLocation } from "@/components/UseMyLocation";
 import { limitOf, mapCategories, radiusKmOf, searchMap, type MapPlace } from "@/lib/maps";
@@ -319,7 +320,17 @@ export default async function LeadsPage({
                   </td>
                   <td className="min-w-36 px-2 py-1.5">
                     <input className={control} name="website" form={formId} defaultValue={lead.website} placeholder="Website" aria-label="Website" />
-                    <div className="mt-2"><ContactLinks phones={lead.phones} emails={lead.emails} name={lead.business_name} /></div>
+                    <div className="mt-2 flex flex-wrap gap-1">
+                      <ContactLinks phones={lead.phones} emails={lead.emails} name={lead.business_name} />
+                      {canEdit ? (
+                        <SendMessageButton
+                          phone={lead.phones}
+                          whatsapp={lead.whatsapp}
+                          name={lead.business_name || lead.contact_name}
+                          defaultChannel={lead.whatsapp ? "whatsapp" : "sms"}
+                        />
+                      ) : null}
+                    </div>
                   </td>
                   <td className="px-2 py-2.5">
                     <div className="flex flex-col items-start gap-2.5 whitespace-nowrap">

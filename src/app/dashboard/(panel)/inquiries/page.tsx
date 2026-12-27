@@ -17,6 +17,7 @@ import { EmailStatus } from "@/components/EmailStatus";
 import { MarkRead } from "@/components/MarkRead";
 import { ReplyBox, type ReplyTemplate } from "@/components/ReplyBox";
 import { SentEmails } from "@/components/SentEmails";
+import { SendMessageButton } from "@/components/relay/SendMessageButton";
 import { PillToggle } from "@/components/ToggleForm";
 import { ViewOnly } from "@/components/ViewOnly";
 
@@ -211,6 +212,14 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
                 {canEdit && isEmailAddress(current.email) ? <a className="inline-flex h-8 items-center rounded-full bg-ink px-3 text-paper" href="#reply">Reply</a> : null}
                 {links.whatsapp ? <a className="inline-flex h-8 items-center rounded-full bg-moss px-3 text-white" href={links.whatsapp} target="_blank" rel="noreferrer">WhatsApp</a> : null}
                 {links.call ? <a className="inline-flex h-8 items-center rounded-full border border-ink/15 px-3" href={links.call}>Call</a> : null}
+                {canEdit && current.phone ? (
+                  <SendMessageButton
+                    phone={current.phone}
+                    whatsapp={current.phone.replace(/\D/g, "").replace(/^00/, "").replace(/^0/, "92")}
+                    name={current.name}
+                    className="inline-flex h-8 items-center rounded-full border border-ink/15 px-3"
+                  />
+                ) : null}
                 {ready ? (
                   <>
                     <PillToggle action={setInquiryFlag} fields={{ id: current.id, flag: "done" }} on={Boolean(current.done)} disabled={!canEdit} label={current.done ? "Reopen" : "Mark done"}>
