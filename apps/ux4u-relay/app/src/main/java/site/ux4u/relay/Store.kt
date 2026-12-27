@@ -1,6 +1,7 @@
 package site.ux4u.relay
 
 import android.content.Context
+import org.json.JSONObject
 
 /** Remembers the dashboard address, the device token, and whether sending is switched on. */
 object Store {
@@ -9,6 +10,7 @@ object Store {
     private const val KEY_TOKEN = "token"
     private const val KEY_NAME = "name"
     private const val KEY_ENABLED = "enabled"
+    private const val KEY_REPORTS = "reports"
 
     const val DEFAULT_BASE = "https://www.ux4u.site"
 
@@ -34,10 +36,31 @@ object Store {
             .apply()
     }
 
+    /** What happened to a message, kept until the dashboard has been told. An empty error means sent. */
+    data class Report(val id: String, val error: String)
+
+    @Synchronized
+    fun reports(context: Context): List<Report> {
+        val saved = JSONObject(prefs(context).getString(KEY_REPORTS, "{}") ?: "{}")
+        return saved.keys().asSequence().map { Report(it, saved.getString(it)) }.toList()
+    }
+
+    fun addReport(context: Context, report: Report) = changeReports(context) { it.put(report.id, report.error.take(200)) }
+    fun removeReport(context: Context, id: String) = changeReports(context) { it.remove(id) }
+
+    @Synchronized
+    private fun changeReports(context: Context, change: (JSONObject) -> Unit) {
+        val saved = JSONObject(prefs(context).getString(KEY_REPORTS, "{}") ?: "{}")
+        change(saved)
+        // commit, not apply: it must be on disk before the next step.
+        prefs(context).edit().putString(KEY_REPORTS, saved.toString()).commit()
+    }
+
     fun clear(context: Context) {
         prefs(context).edit()
             .remove(KEY_TOKEN)
             .remove(KEY_NAME)
+            .remove(KEY_REPORTS)
             .putBoolean(KEY_ENABLED, false)
             .apply()
     }

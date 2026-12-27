@@ -31,7 +31,8 @@ export type OutboxItem = {
   toNumber: string;
   toLabel: string;
   body: string;
-  status: "queued" | "sending" | "sent" | "failed" | "canceled";
+  /** "unconfirmed" is not stored: the phone took the message but has not said what happened. */
+  status: "queued" | "sending" | "unconfirmed" | "sent" | "failed" | "canceled";
   createdByName: string;
   error: string;
   createdAt: string;
@@ -43,7 +44,8 @@ export type RelayJob = { id: string; channel: Channel; to: string; body: string 
 
 const PAIR_TTL_MS = 10 * 60 * 1000; // ten minutes to type the code into the phone
 const ONLINE_MS = 3 * 60 * 1000; // "online" if seen within three minutes
-const PULL_LIMIT = 10; // most jobs handed to the phone in one poll
+const PULL_LIMIT = 1; // one at a time, so a phone that dies mid-send leaves at most one message in doubt
+const UNCONFIRMED_MS = 10 * 60 * 1000; // no report after this long means we do not know if it was sent
 const MAX_PENDING_PER_OWNER = 3; // stale pairing codes to keep around
 
 function hashToken(token: string) {
@@ -108,13 +110,16 @@ function mapDevice(row: Record<string, unknown>): RelayDevice {
 }
 
 function mapOutbox(row: Record<string, unknown>): OutboxItem {
+  // The row stays "sending" in the database, so a late report from the phone still settles it.
+  const unconfirmed =
+    row.status === "sending" && Date.now() - Date.parse(String(row.claimed_at || row.created_at)) > UNCONFIRMED_MS;
   return {
     id: String(row.id),
     channel: (row.channel === "whatsapp" ? "whatsapp" : "sms") as Channel,
     toNumber: String(row.to_number || ""),
     toLabel: String(row.to_label || ""),
     body: String(row.body || ""),
-    status: String(row.status || "queued") as OutboxItem["status"],
+    status: (unconfirmed ? "unconfirmed" : String(row.status || "queued")) as OutboxItem["status"],
     createdByName: String(row.created_by_name || ""),
     error: String(row.error || ""),
     createdAt: String(row.created_at || ""),

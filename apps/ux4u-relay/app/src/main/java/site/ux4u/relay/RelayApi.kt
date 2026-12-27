@@ -19,7 +19,7 @@ class RelayApi(base: String, private val token: String) {
     class ApiException(message: String) : Exception(message)
 
     companion object {
-        const val APP_VERSION = "1.0"
+        const val APP_VERSION = "1.1"
         private const val TIMEOUT = 20000
 
         /** Redeem a pairing code. Throws ApiException with a readable message on failure. */
@@ -75,14 +75,16 @@ class RelayApi(base: String, private val token: String) {
         return jobs
     }
 
-    /** Report a message as sent or failed. */
-    fun ack(id: String, ok: Boolean, error: String) {
+    /** Report a message as sent or failed. False means the dashboard did not get it, so try again later. */
+    fun ack(id: String, ok: Boolean, error: String): Boolean {
         val conn = open("/api/relay/ack", "POST")
         conn.doOutput = true
         val payload = JSONObject().put("id", id).put("ok", ok).put("error", error).toString()
         conn.outputStream.use { it.write(payload.toByteArray()) }
-        conn.responseCode // force the request to complete
+        val code = conn.responseCode
         conn.disconnect()
+        if (code == 401) throw ApiException("unauthorized")
+        return code in 200..299
     }
 
     private fun open(path: String, method: String): HttpURLConnection {

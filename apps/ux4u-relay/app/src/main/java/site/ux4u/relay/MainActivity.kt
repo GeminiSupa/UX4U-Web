@@ -1,28 +1,37 @@
 package site.ux4u.relay
 
 import android.Manifest
+import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.widget.Button
+import android.widget.EditText
+import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
-import site.ux4u.relay.databinding.ActivityMainBinding
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : Activity() {
 
-    private lateinit var ui: ActivityMainBinding
+    /** The views in activity_main.xml, looked up once. */
+    private inner class Views {
+        val serverInput: EditText = findViewById(R.id.serverInput)
+        val codeInput: EditText = findViewById(R.id.codeInput)
+        val pairButton: Button = findViewById(R.id.pairButton)
+        val smsButton: Button = findViewById(R.id.smsButton)
+        val accessibilityButton: Button = findViewById(R.id.accessibilityButton)
+        val serviceButton: Button = findViewById(R.id.serviceButton)
+        val unpairButton: Button = findViewById(R.id.unpairButton)
+        val statusText: TextView = findViewById(R.id.statusText)
+    }
 
-    private val askPermissions =
-        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refresh() }
+    private lateinit var ui: Views
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        ui = ActivityMainBinding.inflate(layoutInflater)
-        setContentView(ui.root)
+        setContentView(R.layout.activity_main)
+        ui = Views()
 
         if (ui.serverInput.text.isNullOrBlank()) ui.serverInput.setText(Store.base(this))
 
@@ -38,6 +47,13 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        // Android may have stopped the service. Starting it when it already runs changes nothing.
+        if (Store.paired(this) && Store.enabled(this)) RelayService.start(this)
+        refresh()
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         refresh()
     }
 
@@ -74,12 +90,12 @@ class MainActivity : AppCompatActivity() {
             wanted.add(Manifest.permission.POST_NOTIFICATIONS)
         }
         val missing = wanted.filter {
-            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+            checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED
         }
         if (missing.isEmpty()) {
             Toast.makeText(this, "Texting is already allowed.", Toast.LENGTH_SHORT).show()
         } else {
-            askPermissions.launch(missing.toTypedArray())
+            requestPermissions(missing.toTypedArray(), 1)
         }
     }
 
@@ -104,7 +120,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun refresh() {
-        val smsOk = ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
+        val smsOk = checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
         val accessOk = AccessibilityUtil.enabled(this)
         val waOk = whatsAppInstalled()
         val paired = Store.paired(this)
@@ -125,7 +141,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun whatsAppInstalled(): Boolean {
-        for (pkg in listOf("com.whatsapp", "com.whatsapp.w4b")) {
+        for (pkg in WaAccessibilityService.PACKAGES) {
             try {
                 packageManager.getPackageInfo(pkg, 0)
                 return true

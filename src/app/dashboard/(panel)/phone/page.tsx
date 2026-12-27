@@ -14,6 +14,7 @@ export const dynamic = "force-dynamic";
 const STATUS: Record<OutboxItem["status"], { label: string; className: string }> = {
   queued: { label: "Queued", className: "bg-amber-100 text-amber-800" },
   sending: { label: "Sending", className: "bg-sky-100 text-sky-800" },
+  unconfirmed: { label: "Not confirmed", className: "bg-orange-100 text-orange-900" },
   sent: { label: "Sent", className: "bg-moss/15 text-moss" },
   failed: { label: "Failed", className: "bg-red-100 text-red-800" },
   canceled: { label: "Canceled", className: "bg-ink/10 text-ink/50" }
@@ -121,6 +122,9 @@ export default async function PhoneLinkPage() {
                         {item.channel === "whatsapp" ? "WhatsApp" : "SMS"} · {item.toLabel ? `${item.toLabel} · ` : ""}{item.toNumber} · {deskTime(item.createdAt)}
                         {item.createdByName ? ` · by ${item.createdByName}` : ""}
                       </span>
+                      {item.status === "unconfirmed" ? (
+                        <span className="block text-xs text-orange-900">The phone did not report back. Check the phone before sending this again, it may have gone out.</span>
+                      ) : null}
                       {item.status === "failed" && item.error ? <span className="block text-xs text-red-700">{item.error}</span> : null}
                     </span>
                     {item.status === "queued" ? (

@@ -24,7 +24,7 @@ come from *your* number. Built to send one message at a time — **not** for bul
 ## Build
 
 ### In Android Studio (recommended)
-1. **Open** `apps/ux4u-relay` as a project. Android Studio downloads Gradle and finishes setup on first sync.
+1. **Open** `apps/ux4u-relay` as a project. Android Studio finishes setup on first sync, and downloads Gradle if it is missing.
 2. Plug in your phone (USB debugging on) and press **Run**, or **Build → Build APK(s)** to get an installable file at `app/build/outputs/apk/debug/app-debug.apk`.
 
 ### Command line
@@ -36,10 +36,8 @@ gradle wrapper        # creates gradlew + the wrapper jar
 ```
 The APK lands in `app/build/outputs/apk/debug/`.
 
-> **JDK note.** Gradle 8.9 runs on JDK 17–21, not the newest JDKs (e.g. 24/25). Android Studio's
-> bundled JDK may be too new for a command-line build — point `JAVA_HOME` at a JDK 17 or 21, or just
-> build inside Android Studio, which manages this for you. On first sync Android Studio will also
-> offer to download **SDK Platform 35** if you don't have it.
+> **Versions.** Gradle 9.9.4, Android Gradle plugin 9.5.3 and SDK Platform 37. These work with the JDK
+> that comes with Android Studio (25). The app has no library dependencies.
 
 ## Install on the phone
 
@@ -65,8 +63,10 @@ picks it up and sends it; the dashboard shows **Sent** or **Failed**.
 - Polls `GET /api/relay/pull` every ~6 seconds with its paired token.
 - **SMS** via `SmsManager`, waiting for the carrier's sent result.
 - **WhatsApp** opens `https://api.whatsapp.com/send?phone=…&text=…` in WhatsApp; the Accessibility
-  service (`WaAccessibilityService`) finds the send button and taps it.
-- Reports each result to `POST /api/relay/ack`.
+  service (`WaAccessibilityService`) taps send only when the message box holds exactly the queued text.
+  If the phone is showing someone's unsent draft, the message is reported as failed instead.
+- Reports each result to `POST /api/relay/ack`. Results are saved first and retried until the dashboard
+  has them. If none arrives within 10 minutes the dashboard shows **Not confirmed**; it never resends by itself.
 - If the dashboard unlinks the phone, the app notices (401) and stops until you pair again.
 
 ## Limits & tips
@@ -77,8 +77,8 @@ picks it up and sends it; the dashboard shows **Sent** or **Failed**.
   optimization (Settings → Apps → UX4U Relay → Battery → Unrestricted) so it keeps running in the
   background, and press **Stop sending** when you don't need it.
 - **One at a time.** There's a deliberate pause between messages; this is not a bulk sender.
-- **Security.** The pairing token is stored only on this phone. Unlink from the dashboard or press
-  **Unlink this phone** to revoke it.
+- **Security.** The pairing token is stored only on this phone. Unlink from the dashboard to revoke
+  it. **Unlink this phone** in the app only forgets it on the phone.
 
 ## Package layout
 

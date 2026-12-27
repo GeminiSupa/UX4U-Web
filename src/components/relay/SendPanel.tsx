@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useState } from "react";
 import { control } from "@/lib/ui";
 import { sendMessage, type ReplyState } from "@/lib/relay-actions";
 
@@ -23,20 +23,21 @@ export function SendPanel({
   defaultChannel?: Channel;
   onSent?: () => void;
 }) {
-  const [state, send, pending] = useActionState<ReplyState, FormData>(sendMessage, null);
+  // Held in state because React clears plain form fields after every submit, refused ones included.
+  const [body, setBody] = useState("");
+  const [state, send, pending] = useActionState<ReplyState, FormData>(async (previous, form) => {
+    const result = await sendMessage(previous, form);
+    if (result?.ok) {
+      // Keep anything typed while this one was on its way.
+      setBody((current) => (current === body ? "" : current));
+      onSent?.();
+    }
+    return result;
+  }, null);
   const hasWhatsApp = Boolean(whatsapp || phone);
   const [channel, setChannel] = useState<Channel>(defaultChannel === "whatsapp" && hasWhatsApp ? "whatsapp" : "sms");
   const numberFor = (next: Channel) => (next === "whatsapp" ? whatsapp || phone : phone || whatsapp);
   const [to, setTo] = useState(numberFor(channel));
-  const formRef = useRef<HTMLFormElement>(null);
-
-  // After a successful send, clear the box and let the parent close the dialog.
-  useEffect(() => {
-    if (state?.ok) {
-      formRef.current?.reset();
-      onSent?.();
-    }
-  }, [state, onSent]);
 
   const pick = (next: Channel) => {
     setChannel(next);
@@ -47,7 +48,7 @@ export function SendPanel({
     `min-h-9 flex-1 rounded-full px-3 text-sm ${channel === value ? "bg-ink text-paper" : "border border-ink/15 text-ink/70"}`;
 
   return (
-    <form ref={formRef} action={send} className="space-y-3">
+    <form action={send} className="space-y-3">
       <input type="hidden" name="channel" value={channel} />
       <input type="hidden" name="label" value={name} />
       <div className="flex gap-2">
@@ -68,7 +69,7 @@ export function SendPanel({
       </label>
       <label className="block text-sm">
         <span className="text-ink/60">Message</span>
-        <textarea className={`${control} min-h-24`} name="body" maxLength={2000} placeholder="Write your message…" aria-label="Message" />
+        <textarea className={`${control} min-h-24`} name="body" value={body} onChange={(event) => setBody(event.target.value)} maxLength={2000} placeholder="Write your message…" aria-label="Message" />
       </label>
       <div className="flex items-center gap-3">
         <button type="submit" disabled={pending} className="min-h-10 rounded-full bg-lime px-5 text-sm font-medium text-ink disabled:opacity-60">

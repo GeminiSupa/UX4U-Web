@@ -10,7 +10,6 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Build
 import android.telephony.SmsManager
-import androidx.core.content.ContextCompat
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
@@ -20,7 +19,7 @@ object SmsSender {
 
     /** Returns "" on success, or a short error to report back to the dashboard. */
     fun send(context: Context, number: String, body: String): String {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) {
+        if (context.checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) {
             return "SMS permission is off. Turn it on in the UX4U Relay app."
         }
         val manager = smsManager(context) ?: return "This phone has no SMS service."
@@ -34,7 +33,12 @@ object SmsSender {
                 latch.countDown()
             }
         }
-        ContextCompat.registerReceiver(context, receiver, IntentFilter(action), ContextCompat.RECEIVER_NOT_EXPORTED)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.registerReceiver(receiver, IntentFilter(action), Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("UnspecifiedRegisterReceiverFlag")
+            context.registerReceiver(receiver, IntentFilter(action))
+        }
 
         val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         val pending = PendingIntent.getBroadcast(context, 0, Intent(action).setPackage(context.packageName), flags)
@@ -47,7 +51,9 @@ object SmsSender {
             } else {
                 manager.sendTextMessage(number, null, body, pending, null)
             }
-            if (!latch.await(45, TimeUnit.SECONDS)) "The carrier did not confirm the text in time." else result.get()
+            if (!latch.await(45, TimeUnit.SECONDS)) "The carrier did not confirm in time. Check the phone before sending again." else result.get()
+        } catch (e: InterruptedException) {
+            throw e
         } catch (e: SecurityException) {
             "SMS permission is off. Turn it on in the UX4U Relay app."
         } catch (e: Exception) {

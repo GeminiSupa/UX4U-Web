@@ -7,9 +7,8 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.IBinder
-import androidx.core.app.NotificationCompat
+import java.util.concurrent.TimeUnit
 
 /**
  * Foreground service. While running, it polls the dashboard every few seconds, sends each queued
@@ -23,8 +22,14 @@ class RelayService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        try {
+            startForeground(NOTIF_ID, notification("Waiting for messages…"))
+        } catch (_: RuntimeException) {
+            // Android can refuse to restart a service from the background. Opening the app starts it again.
+            stopSelf()
+            return START_NOT_STICKY
+        }
         if (running) return START_STICKY
-        startForeground(NOTIF_ID, notification("Waiting for messages…"))
         running = true
         Store.setEnabled(this, true)
         worker = Thread { loop() }.also { it.start() }
@@ -48,6 +53,8 @@ class RelayService : Service() {
                     stopSelf()
                     return
                 }
+            } catch (_: InterruptedException) {
+                return
             } catch (_: Exception) {
                 // Network hiccup — keep looping.
             }
@@ -61,23 +68,28 @@ class RelayService : Service() {
 
     private fun poll() {
         val api = RelayApi(Store.base(this), Store.token(this))
-        val jobs = api.pull()
-        for (job in jobs) {
-            if (!running) return
-            val error = try {
-                when (job.channel) {
-                    "whatsapp" -> sendWhatsApp(job.to, job.body)
-                    else -> SmsSender.send(this, job.to, job.body)
-                }
-            } catch (e: Exception) {
-                e.message ?: "Could not send."
+        while (running) {
+            // Results first. If the dashboard cannot be told what happened, do not take more work.
+            for (report in Store.reports(this)) {
+                if (!api.ack(report.id, report.error.isEmpty(), report.error)) return
+                Store.removeReport(this, report.id)
             }
-            runCatching { api.ack(job.id, error.isEmpty(), error) }
-            update(if (error.isEmpty()) "Sent a message" else "A message failed")
-            try {
+            val jobs = api.pull()
+            if (jobs.isEmpty()) return
+            for (job in jobs) {
+                val error = try {
+                    if (job.channel == "whatsapp") sendWhatsApp(job.to, job.body) else SmsSender.send(this, job.to, job.body)
+                } catch (e: InterruptedException) {
+                    // Stopped halfway: it may or may not have gone out, so report neither.
+                    // The dashboard then shows "Not confirmed".
+                    throw e
+                } catch (e: Exception) {
+                    e.message ?: "Could not send."
+                }
+                // Saved before reporting, so a lost connection or a restart cannot lose the result.
+                Store.addReport(this, Store.Report(job.id, error))
+                update(if (error.isEmpty()) "Sent a message" else "A message failed")
                 Thread.sleep(BETWEEN_MS)
-            } catch (_: InterruptedException) {
-                return
             }
         }
     }
@@ -86,27 +98,41 @@ class RelayService : Service() {
         if (!AccessibilityUtil.enabled(this)) {
             return "Turn on WhatsApp automation (accessibility) in the UX4U Relay app."
         }
+        val tapper = WaAccessibilityService.instance
+            ?: return "WhatsApp automation is not running. Turn it off and on again in Accessibility settings."
         val pkg = installedWhatsApp() ?: return "WhatsApp is not installed on this phone."
-        val pending = WaBridge.begin()
+        if (tapper.draftOnScreen()) {
+            return "Not sent: someone was writing in WhatsApp on the phone. Try again when that chat is closed."
+        }
+        val waiting = WaBridge.begin(body)
         try {
             val url = "https://api.whatsapp.com/send?phone=$number&text=" + Uri.encode(body)
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
-                setPackage(pkg)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            // CLEAR_TASK closes whatever chat was open, so only the queued chat can come to the screen.
+            startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(pkg)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            )
+            waiting.latch.await(WHATSAPP_WAIT_SECONDS, TimeUnit.SECONDS)
+            if (waiting.expire()) {
+                tapper.removeOurText(body)
+                return "Not sent: the chat did not open with the message in time. Check that the phone is unlocked and the number uses WhatsApp."
             }
-            startActivity(intent)
+            // The tap had started, so let it finish.
+            waiting.latch.await(5, TimeUnit.SECONDS)
+            return if (waiting.ok) "" else "Could not press Send in WhatsApp."
+        } catch (e: InterruptedException) {
+            waiting.expire()
+            throw e
         } catch (e: Exception) {
-            WaBridge.finish()
+            waiting.expire()
             return "Could not open WhatsApp."
+        } finally {
+            WaBridge.clear()
         }
-        val done = pending.latch.await(25, java.util.concurrent.TimeUnit.SECONDS)
-        val ok = done && pending.ok
-        WaBridge.finish()
-        return if (ok) "" else "WhatsApp did not send in time. Open WhatsApp and check it is signed in."
     }
 
     private fun installedWhatsApp(): String? {
-        for (pkg in listOf("com.whatsapp", "com.whatsapp.w4b")) {
+        for (pkg in WaAccessibilityService.PACKAGES) {
             try {
                 packageManager.getPackageInfo(pkg, 0)
                 return pkg
@@ -117,17 +143,15 @@ class RelayService : Service() {
     }
 
     private fun notification(text: String): Notification {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(CHANNEL, getString(R.string.channel_name), NotificationManager.IMPORTANCE_LOW).apply {
-                description = getString(R.string.channel_desc)
-            }
-            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        val channel = NotificationChannel(CHANNEL, getString(R.string.channel_name), NotificationManager.IMPORTANCE_LOW).apply {
+            description = getString(R.string.channel_desc)
         }
+        getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         val open = android.app.PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java),
             android.app.PendingIntent.FLAG_IMMUTABLE
         )
-        return NotificationCompat.Builder(this, CHANNEL)
+        return Notification.Builder(this, CHANNEL)
             .setContentTitle("UX4U Relay")
             .setContentText(text)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
@@ -145,14 +169,10 @@ class RelayService : Service() {
         private const val NOTIF_ID = 1
         private const val POLL_MS = 6000L
         private const val BETWEEN_MS = 1500L
+        private const val WHATSAPP_WAIT_SECONDS = 25L
 
         fun start(context: Context) {
-            val intent = Intent(context, RelayService::class.java)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(intent)
-            } else {
-                context.startService(intent)
-            }
+            context.startForegroundService(Intent(context, RelayService::class.java))
         }
 
         fun stop(context: Context) {
