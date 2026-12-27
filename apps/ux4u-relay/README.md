@@ -1,0 +1,96 @@
+# UX4U Relay (Android)
+
+The phone half of the dashboard's **Phone link** feature. It pairs with your UX4U dashboard, watches
+the message queue, and sends each message you queue there:
+
+- **SMS** — through this phone's own SIM, using your normal texting plan.
+- **WhatsApp** — by opening the chat with the text prefilled and tapping send for you (an Accessibility
+  service drives WhatsApp's own screen).
+
+The dashboard never sends anything itself; it only queues. This phone does the sending, so messages
+come from *your* number. Built to send one message at a time — **not** for bulk blasts.
+
+> **WhatsApp warning.** Driving WhatsApp this way is against WhatsApp's terms and can get the number
+> **banned**. Use a secondary number you can afford to lose, keep volume low, and never use it to spam.
+
+---
+
+## What you need
+
+- **Android 8.0 (Oreo) or newer.** (SMS automation is Android-only; iPhone can't do it.)
+- **Android Studio** (easiest), or the Android SDK + Gradle for the command line.
+- A SIM with an SMS plan for texts; **WhatsApp installed and signed in** for WhatsApp.
+
+## Build
+
+### In Android Studio (recommended)
+1. **Open** `apps/ux4u-relay` as a project. Android Studio downloads Gradle and finishes setup on first sync.
+2. Plug in your phone (USB debugging on) and press **Run**, or **Build → Build APK(s)** to get an installable file at `app/build/outputs/apk/debug/app-debug.apk`.
+
+### Command line
+This repo doesn't commit the Gradle wrapper jar. Generate it once (needs Gradle installed), then build:
+```bash
+cd apps/ux4u-relay
+gradle wrapper        # creates gradlew + the wrapper jar
+./gradlew assembleDebug
+```
+The APK lands in `app/build/outputs/apk/debug/`.
+
+> **JDK note.** Gradle 8.9 runs on JDK 17–21, not the newest JDKs (e.g. 24/25). Android Studio's
+> bundled JDK may be too new for a command-line build — point `JAVA_HOME` at a JDK 17 or 21, or just
+> build inside Android Studio, which manages this for you. On first sync Android Studio will also
+> offer to download **SDK Platform 35** if you don't have it.
+
+## Install on the phone
+
+1. Copy the APK to the phone (or install straight from Android Studio).
+2. Opening it will ask to **allow installing unknown apps** — allow it for your file manager/browser.
+   (Same "unsigned app" prompt as any sideloaded app; it's expected.)
+
+## Set it up
+
+1. In the dashboard, open **Phone link** and press **Make a code**.
+2. In the app:
+   - **Server** — leave as `https://www.ux4u.site` (or your own URL).
+   - **Pairing code** — type the 8-character code (e.g. `ABCD-EFGH`), then **Pair this phone**.
+3. **Allow sending texts (SMS)** — grant the permission when asked.
+4. **Turn on WhatsApp automation** — opens Android's Accessibility settings; find **UX4U Relay** and switch it on. (Skip this if you only want SMS.)
+5. Press **Start sending**. A quiet notification shows while it's running.
+
+Now queue a message from any lead, inquiry, or the Phone link page. Within a few seconds the phone
+picks it up and sends it; the dashboard shows **Sent** or **Failed**.
+
+## How it works
+
+- Polls `GET /api/relay/pull` every ~6 seconds with its paired token.
+- **SMS** via `SmsManager`, waiting for the carrier's sent result.
+- **WhatsApp** opens `https://api.whatsapp.com/send?phone=…&text=…` in WhatsApp; the Accessibility
+  service (`WaAccessibilityService`) finds the send button and taps it.
+- Reports each result to `POST /api/relay/ack`.
+- If the dashboard unlinks the phone, the app notices (401) and stops until you pair again.
+
+## Limits & tips
+
+- **WhatsApp automation is fragile.** It relies on WhatsApp's send-button id (`com.whatsapp:id/send`);
+  a WhatsApp redesign can break it. It also pops WhatsApp to the screen for each message.
+- **Battery.** Polling + a foreground service uses battery. Exclude UX4U Relay from battery
+  optimization (Settings → Apps → UX4U Relay → Battery → Unrestricted) so it keeps running in the
+  background, and press **Stop sending** when you don't need it.
+- **One at a time.** There's a deliberate pause between messages; this is not a bulk sender.
+- **Security.** The pairing token is stored only on this phone. Unlink from the dashboard or press
+  **Unlink this phone** to revoke it.
+
+## Package layout
+
+```
+app/src/main/java/site/ux4u/relay/
+  MainActivity.kt           UI: pair, permissions, start/stop, status
+  RelayService.kt           Foreground service: poll, dispatch, ack
+  RelayApi.kt               HTTP client for /api/relay/{pair,pull,ack}
+  SmsSender.kt              SMS via SmsManager + delivery result
+  WaAccessibilityService.kt Taps WhatsApp's send button
+  WaBridge.kt               Hand-off between the service and the accessibility service
+  AccessibilityUtil.kt      Is our accessibility service switched on?
+  BootReceiver.kt           Restart after reboot if it was running
+  Store.kt                  Saved server, token, on/off
+```

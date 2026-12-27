@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">UX4U Relay</string>
+    <string name="accessibility_desc">Lets UX4U Relay tap WhatsApp\'s send button so messages queued in your dashboard go out automatically. It only runs for WhatsApp and only when you have queued a message.</string>
+    <string name="channel_name">Relay running</string>
+    <string name="channel_desc">Shows while the phone is sending messages from your dashboard.</string>
+</resources>
