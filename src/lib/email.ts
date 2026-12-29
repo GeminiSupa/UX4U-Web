@@ -7,7 +7,8 @@ import { COMPANY_EMAIL, COMPANY_NAME } from "./site";
  * 1. SMTP_USER + SMTP_PASS: the studio's own mailbox (Namecheap Private Email unless SMTP_HOST says otherwise).
  * 2. RESEND_API_KEY + RESEND_FROM: Resend, which needs the domain verified there first.
  */
-export type Delivery = { ok: true; id: string } | { ok: false; error: string };
+/** `uncertain`: the connection broke after the message was handed over, so it may have arrived. `refused`: the address itself was turned down. */
+export type Delivery = { ok: true; id: string } | { ok: false; error: string; uncertain?: boolean; refused?: boolean };
 export type Email = {
   to: string;
   subject: string;
@@ -20,7 +21,12 @@ export type Email = {
   /** Message-ID of the email being answered, so mail apps keep the conversation together. */
   inReplyTo?: string;
   idempotencyKey?: string;
+  /** The rest is only used for SMTP. */
+  messageId?: string;
+  references?: string[];
+  headers?: Record<string, string>;
 };
+export type SmtpSettings = { host: string; port: number; user: string; pass: string; from: string };
 
 const ADDRESS = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/;
 
@@ -28,7 +34,7 @@ export function isEmailAddress(value: string) {
   return ADDRESS.test(value);
 }
 
-function smtpSettings() {
+function smtpSettings(): SmtpSettings | null {
   const user = (process.env.SMTP_USER || "").trim();
   const pass = process.env.SMTP_PASS || "";
   if (!user || !pass) return null;
@@ -71,7 +77,15 @@ function smtpProblem(error: unknown) {
   return "The mail server did not accept the message.";
 }
 
-async function viaSmtp(settings: NonNullable<ReturnType<typeof smtpSettings>>, mail: Email): Promise<Delivery> {
+/** A connection lost midway says nothing about the message, unless it clearly broke before anything was handed over. */
+function maybeDelivered(error: unknown) {
+  const { code = "", responseCode, message = "" } = error as { code?: string; responseCode?: number; message?: string };
+  if (responseCode || ["EAUTH", "EDNS", "EENVELOPE", "ETLS", "EREQUIRETLS"].includes(code)) return false;
+  return !/connection timeout|greeting never|refused|notfound|unreach|certificate/i.test(message);
+}
+
+/** Sends through one given mailbox. Never throws. */
+export async function viaSmtp(settings: SmtpSettings, mail: Email): Promise<Delivery> {
   const secure = settings.port === 465;
   const local = settings.host === "localhost" || settings.host === "127.0.0.1";
   const transport = nodemailer.createTransport({
@@ -93,12 +107,21 @@ async function viaSmtp(settings: NonNullable<ReturnType<typeof smtpSettings>>, m
       text: mail.text,
       html: mail.html,
       replyTo: mail.replyTo,
-      ...(mail.inReplyTo ? { inReplyTo: mail.inReplyTo, references: [mail.inReplyTo] } : {})
+      ...(mail.messageId ? { messageId: mail.messageId } : {}),
+      ...(mail.headers ? { headers: mail.headers } : {}),
+      ...(mail.inReplyTo ? { inReplyTo: mail.inReplyTo, references: mail.references || [mail.inReplyTo] } : {})
     });
     return { ok: true, id: info.messageId || "" };
   } catch (error) {
     console.error("SMTP send failed", (error as { code?: string })?.code, (error as { responseCode?: number })?.responseCode);
-    return { ok: false, error: smtpProblem(error) };
+    const detail = error as { code?: string; command?: string; responseCode?: number };
+    return {
+      ok: false,
+      error: smtpProblem(error),
+      uncertain: maybeDelivered(error),
+      // 550, 551 and 553 while naming the recipient: that mailbox does not exist or is closed.
+      refused: detail?.code === "EENVELOPE" && detail.command === "RCPT TO" && [550, 551, 553].includes(detail.responseCode || 0)
+    };
   } finally {
     transport.close();
   }

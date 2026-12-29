@@ -193,7 +193,8 @@ export const PUSH_TITLES: Record<string, string> = {
   inquiry: "New inquiry",
   answer: "New answer",
   opportunity: "New opportunity",
-  whatsapp: "WhatsApp alert failed"
+  whatsapp: "WhatsApp alert failed",
+  sales: "Sales rep"
 };
 
 /** In-app notification, a phone push when the person turned it on, plus an email when email is connected and `email` is set. */

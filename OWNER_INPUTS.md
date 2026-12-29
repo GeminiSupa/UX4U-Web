@@ -26,3 +26,6 @@
 | 22 | Update the Privacy page to cover job applications (CVs kept up to 12 months, deletion on request) | Recommended before collecting CVs |
 | 23 | Run `supabase/inbox.sql` in the Supabase SQL editor (after users.sql) | Needed for read, star and done on inquiries, to keep sent replies, and to show customers' answers from the mailbox |
 | 24 | Run `supabase/opportunities.sql` in the Supabase SQL editor (after users.sql) | Needed for Opportunities, which finds posts by people who want to hire. See OPPORTUNITIES.md |
+| 25 | Run `supabase/sales.sql` in the Supabase SQL editor (after users.sql and growth.sql) | Needed for the Sales rep, which finds companies and writes to them. See SALES_REP.md |
+| 26 | A second domain with its own mailbox, then Vercel env `OUTREACH_SMTP_USER` and `OUTREACH_SMTP_PASS`. First ask the mail provider if emails to companies that did not write first are allowed | Needed for the Sales rep to send. Finding and writing work without it |
+| 27 | Update the Privacy page to cover business contacts taken from company websites (what is kept, why, for how long, how to be removed) | Needed before the Sales rep writes to anyone |
