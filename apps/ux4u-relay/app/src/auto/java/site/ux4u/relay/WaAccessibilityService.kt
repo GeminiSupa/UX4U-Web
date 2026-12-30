@@ -55,7 +55,7 @@ class WaAccessibilityService : AccessibilityService() {
     private fun whatsAppOnScreen(): Pair<AccessibilityNodeInfo, String>? {
         val root = rootInActiveWindow ?: return null
         val pkg = root.packageName?.toString() ?: return null
-        return if (pkg in PACKAGES) root to pkg else null
+        return if (pkg in WhatsAppApps.NAMES) root to pkg else null
     }
 
     private fun messageBox(root: AccessibilityNodeInfo, pkg: String): AccessibilityNodeInfo? =
@@ -79,8 +79,6 @@ class WaAccessibilityService : AccessibilityService() {
     }
 
     companion object {
-        val PACKAGES = listOf("com.whatsapp", "com.whatsapp.w4b")
-
         /** The running service, or null when it is switched off. */
         @Volatile
         var instance: WaAccessibilityService? = null

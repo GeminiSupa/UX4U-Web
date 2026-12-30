@@ -13,7 +13,7 @@ class RelayApi(base: String, private val token: String) {
 
     private val base = base.trimEnd('/')
 
-    data class Job(val id: String, val channel: String, val to: String, val body: String)
+    data class Job(val id: String, val channel: String, val to: String, val body: String, val name: String = "")
     data class PairResult(val token: String, val name: String, val base: String)
 
     class ApiException(message: String) : Exception(message)
@@ -80,7 +80,8 @@ class RelayApi(base: String, private val token: String) {
                     id = item.getString("id"),
                     channel = item.optString("channel", "sms"),
                     to = item.optString("to", ""),
-                    body = item.optString("body", "")
+                    body = item.optString("body", ""),
+                    name = item.optString("name", "")
                 )
             )
         }

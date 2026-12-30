@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- Opens one WhatsApp chat with the text typed, then asks if it was sent. -->
+        <activity
+            android:name=".WhatsAppActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="WhatsApp message"
+            android:taskAffinity="" />
+    </application>
+
+</manifest>

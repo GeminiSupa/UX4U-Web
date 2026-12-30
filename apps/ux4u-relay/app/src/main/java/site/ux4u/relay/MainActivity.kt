@@ -26,6 +26,7 @@ class MainActivity : Activity() {
         val pairButton: Button = findViewById(R.id.pairButton)
         val smsButton: Button = findViewById(R.id.smsButton)
         val batteryButton: Button = findViewById(R.id.batteryButton)
+        val waitingButton: Button = findViewById(R.id.waitingButton)
         val accessibilityButton: Button = findViewById(R.id.accessibilityButton)
         val serviceButton: Button = findViewById(R.id.serviceButton)
         val unpairButton: Button = findViewById(R.id.unpairButton)
@@ -44,7 +45,8 @@ class MainActivity : Activity() {
         ui.pairButton.setOnClickListener { pair() }
         ui.smsButton.setOnClickListener { requestSending() }
         ui.batteryButton.setOnClickListener { allowBackground() }
-        ui.accessibilityButton.visibility = if (WhatsApp.SUPPORTED) View.VISIBLE else View.GONE
+        ui.waitingButton.setOnClickListener { WhatsApp.openNext(this) }
+        ui.accessibilityButton.visibility = if (WhatsApp.AUTOMATIC) View.VISIBLE else View.GONE
         ui.accessibilityButton.setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             Toast.makeText(this, "Find \"UX4U Relay\" in the list and turn it on.", Toast.LENGTH_LONG).show()
@@ -160,7 +162,7 @@ class MainActivity : Activity() {
         }
         if (Store.enabled(this)) {
             RelayService.stop(this)
-        } else if (smsAllowed() || WhatsApp.SUPPORTED) {
+        } else if (smsAllowed() || WhatsAppApps.installed(this).isNotEmpty()) {
             startSending()
         } else {
             requestSending()
@@ -187,6 +189,7 @@ class MainActivity : Activity() {
 
     private fun unpair() {
         RelayService.stop(this)
+        WhatsApp.forget(this)
         Store.clear(this)
         Toast.makeText(this, "Unlinked.", Toast.LENGTH_SHORT).show()
         refresh()
@@ -201,7 +204,10 @@ class MainActivity : Activity() {
         ui.serviceButton.text = if (runningOn) "Stop sending" else "Start sending"
         ui.smsButton.text = if (smsOk) "Texts allowed ✓" else "Allow sending texts (SMS)"
         ui.batteryButton.text = if (backgroundOk) "Runs with the screen off ✓" else "Keep running with the screen off"
-        if (WhatsApp.SUPPORTED) {
+        val waiting = WhatsApp.waiting(this)
+        ui.waitingButton.visibility = if (waiting > 0) View.VISIBLE else View.GONE
+        ui.waitingButton.text = if (waiting == 1) "Send 1 waiting WhatsApp message" else "Send $waiting waiting WhatsApp messages"
+        if (WhatsApp.AUTOMATIC) {
             ui.accessibilityButton.text =
                 if (WhatsApp.automationOn(this)) "WhatsApp automation on ✓" else "Turn on WhatsApp automation"
         }
@@ -213,10 +219,12 @@ class MainActivity : Activity() {
             appendLine("Last check:    " + lastCheck())
             appendLine("SMS allowed:   " + yesNo(smsOk))
             appendLine("Screen off:    " + if (backgroundOk) "keeps running" else "may stop")
-            if (WhatsApp.SUPPORTED) {
-                appendLine("WhatsApp auto: " + yesNo(WhatsApp.automationOn(this@MainActivity)))
-                appendLine("WhatsApp app:  " + if (WhatsApp.installed(this@MainActivity)) "installed" else "not found")
-            }
+            appendLine("WhatsApp app:  " + if (WhatsAppApps.installed(this@MainActivity).isEmpty()) "not found" else "installed")
+            appendLine("WhatsApp:      " + when {
+                !WhatsApp.AUTOMATIC -> "you press Send"
+                WhatsApp.automationOn(this@MainActivity) -> "sends by itself"
+                else -> "automation is off"
+            })
             append("Version:       " + BuildConfig.VERSION_NAME)
             if (RelayService.problem.isNotEmpty()) append("\n\n" + RelayService.problem)
         }

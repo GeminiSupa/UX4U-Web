@@ -35,6 +35,7 @@ class RelayService : Service() {
         // Keeps the phone checking while its screen is off.
         awake = getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ux4u:relay").also { it.acquire() }
+        WhatsApp.remind(this)
         worker = Thread { loop() }.also { it.start() }
         return START_STICKY
     }
@@ -58,6 +59,7 @@ class RelayService : Service() {
             } catch (e: RelayApi.ApiException) {
                 if (e.message == "unauthorized") {
                     // The dashboard unlinked this phone. Stop and let the user pair again.
+                    WhatsApp.forget(this)
                     Store.clear(this)
                     problem = "The dashboard unlinked this phone. Make a new code and pair again."
                     getSystemService(NotificationManager::class.java)
@@ -94,13 +96,18 @@ class RelayService : Service() {
             if (jobs.isEmpty()) return
             for (job in jobs) {
                 val error = try {
-                    if (job.channel == "whatsapp") WhatsApp.send(this, job.to, job.body) else SmsSender.send(this, job.to, job.body)
+                    if (job.channel == "whatsapp") WhatsApp.send(this, job) else SmsSender.send(this, job.to, job.body)
                 } catch (e: InterruptedException) {
                     // Stopped halfway: it may or may not have gone out, so report neither.
                     // The dashboard then shows "Not confirmed".
                     throw e
                 } catch (e: Exception) {
                     e.message ?: "Could not send."
+                }
+                if (error == null) {
+                    // Waiting for a person to press Send. Their answer is reported later.
+                    update("A WhatsApp message is waiting for you")
+                    continue
                 }
                 // Saved before reporting, so a lost connection or a restart cannot lose the result.
                 Store.addReport(this, Store.Report(job.id, error))

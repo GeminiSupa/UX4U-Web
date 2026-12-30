@@ -2,34 +2,38 @@ package site.ux4u.relay
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import java.util.concurrent.TimeUnit
 
 /** Opens a chat with the text prefilled and lets WaAccessibilityService tap send. */
 object WhatsApp {
-    const val SUPPORTED = true
+    const val AUTOMATIC = true
     private const val WAIT_SECONDS = 25L
 
     fun automationOn(context: Context) = AccessibilityUtil.enabled(context)
-    fun installed(context: Context) = app(context) != null
+
+    // Nothing waits for a person in this version.
+    fun waiting(context: Context) = 0
+    fun openNext(context: Context) {}
+    fun remind(context: Context) {}
+    fun forget(context: Context) {}
 
     /** Returns "" on success, or a short error to report back to the dashboard. */
-    fun send(context: Context, number: String, body: String): String {
+    fun send(context: Context, job: RelayApi.Job): String? {
+        val body = job.body
         if (!automationOn(context)) {
             return "Turn on WhatsApp automation (accessibility) in the UX4U Relay app."
         }
         val tapper = WaAccessibilityService.instance
             ?: return "WhatsApp automation is not running. Turn it off and on again in Accessibility settings."
-        val pkg = app(context) ?: return "WhatsApp is not installed on this phone."
+        val pkg = WhatsAppApps.installed(context).firstOrNull() ?: return "WhatsApp is not installed on this phone."
         if (tapper.draftOnScreen()) {
             return "Not sent: someone was writing in WhatsApp on the phone. Try again when that chat is closed."
         }
         val waiting = WaBridge.begin(body)
         try {
-            val url = "https://api.whatsapp.com/send?phone=$number&text=" + Uri.encode(body)
             // CLEAR_TASK closes whatever chat was open, so only the queued chat can come to the screen.
             context.startActivity(
-                Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(pkg)
+                WhatsAppApps.chat(pkg, job.to, body)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
             )
             waiting.latch.await(WAIT_SECONDS, TimeUnit.SECONDS)
@@ -49,9 +53,5 @@ object WhatsApp {
         } finally {
             WaBridge.clear()
         }
-    }
-
-    private fun app(context: Context): String? = WaAccessibilityService.PACKAGES.firstOrNull { pkg ->
-        runCatching { context.packageManager.getPackageInfo(pkg, 0) }.isSuccess
     }
 }

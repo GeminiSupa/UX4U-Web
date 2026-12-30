@@ -39,6 +39,7 @@ export default async function PhoneLinkPage() {
     : [[] as RelayDevice[], [] as OutboxItem[]];
   const anyOnline = devices.some((device) => device.online);
   const linked = devices.some((device) => device.status === "active");
+  const tapPhones = new Set(devices.filter((device) => device.tapToSend).map((device) => device.id));
   const changing = devices.some((device) => device.status === "pending") || outbox.some((item) => item.status === "queued" || item.status === "sending");
 
   return (
@@ -77,7 +78,7 @@ export default async function PhoneLinkPage() {
                           : device.lastSeenAt
                             ? `Last seen ${deskTime(device.lastSeenAt)}`
                             : "Not sending yet"}
-                      {device.appVersion ? ` · app ${device.appVersion.replace("-texts", ", texts only")}` : ""}
+                      {device.appVersion ? ` · app ${device.appVersion.replace("-texts", ", texts only").replace("-tap", "")}` : ""}
                     </span>
                     {device.status === "active" && !device.online ? (
                       <span className="block text-xs text-amber-800">This phone is not asking for messages. Open UX4U Relay on it and press Start sending. If the app says it is not paired, unlink it here and make a new code.</span>
@@ -120,7 +121,9 @@ export default async function PhoneLinkPage() {
           {outbox.length ? (
             <ul className="mt-3 divide-y divide-ink/5">
               {outbox.map((item) => {
-                const badge = STATUS[item.status];
+                // The phone has it and a person has to press Send, however long that takes.
+                const onPhone = item.channel === "whatsapp" && tapPhones.has(item.deviceId) && (item.status === "sending" || item.status === "unconfirmed");
+                const badge = onPhone ? { label: "Waiting on the phone", className: "bg-amber-100 text-amber-800" } : STATUS[item.status];
                 return (
                   <li key={item.id} className="flex flex-wrap items-start gap-x-3 gap-y-1 py-2.5 text-sm">
                     <span className={`mt-0.5 rounded-full px-2 py-0.5 text-xs ${badge.className}`}>{badge.label}</span>
@@ -130,7 +133,10 @@ export default async function PhoneLinkPage() {
                         {item.channel === "whatsapp" ? "WhatsApp" : "SMS"} · {item.toLabel ? `${item.toLabel} · ` : ""}{item.toNumber} · {deskTime(item.createdAt)}
                         {item.createdByName ? ` · by ${item.createdByName}` : ""}
                       </span>
-                      {item.status === "unconfirmed" ? (
+                      {onPhone ? (
+                        <span className="block text-xs text-amber-800">On the phone, tap the notification or open UX4U Relay. Press Send in WhatsApp, then Yes, sent.</span>
+                      ) : null}
+                      {item.status === "unconfirmed" && !onPhone ? (
                         <span className="block text-xs text-orange-900">The phone did not report back. Check the phone before sending this again, it may have gone out.</span>
                       ) : null}
                       {item.status === "failed" && item.error ? <span className="block text-xs text-red-700">{item.error}</span> : null}

@@ -24,6 +24,14 @@
             android:layout_marginTop="4dp"
             android:text="Links this phone to your UX4U dashboard so it can send the messages you queue there." />
 
+        <!-- Only shown while a WhatsApp message waits for someone to press Send. -->
+        <Button
+            android:id="@+id/waitingButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:visibility="gone" />
+
         <!-- Pairing -->
         <TextView
             android:layout_width="wrap_content"

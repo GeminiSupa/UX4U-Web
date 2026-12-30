@@ -4,13 +4,13 @@ The phone half of the dashboard's **Phone link** feature. It pairs with your UX4
 the message queue, and sends each message you queue there:
 
 - **SMS** — through this phone's own SIM, using your normal texting plan.
-- **WhatsApp** — by opening the chat with the text prefilled and tapping send for you (an Accessibility
-  service drives WhatsApp's own screen).
+- **WhatsApp** — by opening the chat with the text prefilled. Then either you press Send (`tap`, the version
+  the dashboard offers) or an Accessibility service presses it for you (`auto`, installed over USB).
 
 The dashboard never sends anything itself; it only queues. This phone does the sending, so messages
 come from *your* number. Built to send one message at a time — **not** for bulk blasts.
 
-> **WhatsApp warning.** Driving WhatsApp this way is against WhatsApp's terms and can get the number
+> **WhatsApp warning (`auto` only).** Driving WhatsApp this way is against WhatsApp's terms and can get the number
 > **banned**. Use a secondary number you can afford to lose, keep volume low, and never use it to spam.
 
 ---
@@ -25,20 +25,20 @@ come from *your* number. Built to send one message at a time — **not** for bul
 
 | Version | Sends | How to install |
 |---|---|---|
-| `texts` (`1.3-texts`) | Texts | **Get the app** on the dashboard |
-| `whatsapp` (`1.3`) | Texts and WhatsApp | From a computer, over USB |
+| `tap` (`1.4-tap`) | Texts by itself; WhatsApp after you press Send | **Get the app** on the dashboard |
+| `auto` (`1.4`) | Texts and WhatsApp by itself | From a computer, over USB |
 
 Google Play Protect blocks apps downloaded from the internet that declare an accessibility service
-("App blocked to protect your device"), and tapping Send in WhatsApp needs one. So the download has none.
+("App blocked to protect your device"), and pressing Send in WhatsApp for you needs one. So the download has none.
 Both have the same app id and key, so installing one replaces the other and keeps the link.
-To install the WhatsApp version, plug the phone in with USB debugging on:
-`adb install -r app/build/outputs/apk/whatsapp/release/app-whatsapp-release.apk`.
+To install the `auto` version, plug the phone in with USB debugging on:
+`adb install -r app/build/outputs/apk/auto/release/app-auto-release.apk`.
 
 ## Get the app
 
 Open **Phone link** in the dashboard on the phone and press **Get the app**. That file is
 `release/ux4u-relay.apk`. After changing the app, raise `versionCode`, run `assembleRelease` and copy
-`app/build/outputs/apk/texts/release/app-texts-release.apk` over it. Build on the same computer: a phone only
+`app/build/outputs/apk/tap/release/app-tap-release.apk` over it. Build on the same computer: a phone only
 accepts an update signed with the same key (`~/.android/debug.keystore`), so keep a copy of that file.
 
 ## Build
@@ -71,7 +71,7 @@ The APKs land in `app/build/outputs/apk/<version>/debug/`.
    - **Server** — leave as `https://www.ux4u.site` (or your own URL).
    - **Pairing code** — type the 8-character code (e.g. `ABCD-EFGH`), or press **Open in the app** when the dashboard is open on the phone. Then **Pair this phone**.
 3. **Allow sending texts (SMS)** and **keep running with the screen off** when asked. Sending then starts by itself, and a quiet notification shows while it's running.
-4. WhatsApp version only: **Turn on WhatsApp automation** opens Android's Accessibility settings; find **UX4U Relay** and switch it on.
+4. `auto` version only: **Turn on WhatsApp automation** opens Android's Accessibility settings; find **UX4U Relay** and switch it on.
 
 Now queue a message from any lead, inquiry, or the Phone link page. Within a few seconds the phone
 picks it up and sends it; the dashboard shows **Sent** or **Failed**.
@@ -80,7 +80,10 @@ picks it up and sends it; the dashboard shows **Sent** or **Failed**.
 
 - Polls `GET /api/relay/pull` every ~6 seconds with its paired token.
 - **SMS** via `SmsManager`, waiting for the carrier's sent result.
-- **WhatsApp** opens `https://api.whatsapp.com/send?phone=…&text=…` in WhatsApp; the Accessibility
+- **WhatsApp in `tap`** shows a notification per message. Tapping it opens the chat with the text typed. WhatsApp
+  tells other apps nothing, so the result is what the person answers: **Yes, sent** or **Don't send**. Until
+  then the message is kept on the phone and the dashboard shows **Waiting on the phone**.
+- **WhatsApp in `auto`** opens `https://api.whatsapp.com/send?phone=…&text=…` in WhatsApp; the Accessibility
   service (`WaAccessibilityService`) taps send only when the message box holds exactly the queued text.
   If the phone is showing someone's unsent draft, the message is reported as failed instead.
 - Reports each result to `POST /api/relay/ack`. Results are saved first and retried until the dashboard
@@ -92,7 +95,7 @@ picks it up and sends it; the dashboard shows **Sent** or **Failed**.
 
 ## Limits & tips
 
-- **WhatsApp automation is fragile.** It relies on WhatsApp's send-button id (`com.whatsapp:id/send`);
+- **WhatsApp automation (`auto`) is fragile.** It relies on WhatsApp's send-button id (`com.whatsapp:id/send`);
   a WhatsApp redesign can break it. It also pops WhatsApp to the screen for each message.
 - **Battery.** The app keeps the phone awake so it can check with the screen off. Leave the phone
   charging, or press **Stop sending** when you don't need it. Some phones (Samsung, Xiaomi, Oppo) also
@@ -111,9 +114,11 @@ app/src/main/java/site/ux4u/relay/       both versions
   SmsSender.kt              SMS via SmsManager + delivery result
   BootReceiver.kt           Restart after reboot if it was running
   Store.kt                  Saved server, token, on/off
-app/src/texts/java/site/ux4u/relay/
-  WhatsApp.kt               Says it cannot send WhatsApp
-app/src/whatsapp/java/site/ux4u/relay/
+  WhatsAppApps.kt           Which WhatsApp is installed, and the chat link
+app/src/tap/java/site/ux4u/relay/
+  WhatsApp.kt               Notification per message, and the answer
+  WhatsAppActivity.kt       Opens the chat, then asks if it was sent
+app/src/auto/java/site/ux4u/relay/
   WhatsApp.kt               Opens the chat and waits for the tap
   WaAccessibilityService.kt Taps WhatsApp's send button
   WaBridge.kt               Hand-off between the two

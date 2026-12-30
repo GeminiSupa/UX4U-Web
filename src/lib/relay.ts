@@ -23,12 +23,16 @@ export type RelayDevice = {
   createdAt: string;
   /** True when the phone has checked in within the last few minutes. */
   online: boolean;
-  /** The app version that cannot send WhatsApp (see apps/ux4u-relay). */
+  /** App 1.3 from the dashboard, which could not send WhatsApp at all. */
   textsOnly: boolean;
+  /** The app from the dashboard since 1.4: a person presses Send in WhatsApp (see apps/ux4u-relay). */
+  tapToSend: boolean;
 };
 
 export type OutboxItem = {
   id: string;
+  /** The phone that took it. */
+  deviceId: string;
   channel: Channel;
   toNumber: string;
   toLabel: string;
@@ -42,7 +46,7 @@ export type OutboxItem = {
 };
 
 /** One job as the phone receives it. */
-export type RelayJob = { id: string; channel: Channel; to: string; body: string };
+export type RelayJob = { id: string; channel: Channel; to: string; body: string; name: string };
 
 const PAIR_TTL_MS = 10 * 60 * 1000; // ten minutes to type the code into the phone
 const ONLINE_MS = 3 * 60 * 1000; // "online" if seen within three minutes
@@ -110,7 +114,8 @@ function mapDevice(row: Record<string, unknown>): RelayDevice {
     lastSeenAt,
     createdAt: String(row.created_at || ""),
     online,
-    textsOnly: isTextsOnly(row.app_version)
+    textsOnly: isTextsOnly(row.app_version),
+    tapToSend: String(row.app_version || "").endsWith("-tap")
   };
 }
 
@@ -120,6 +125,7 @@ function mapOutbox(row: Record<string, unknown>): OutboxItem {
     row.status === "sending" && Date.now() - Date.parse(String(row.claimed_at || row.created_at)) > UNCONFIRMED_MS;
   return {
     id: String(row.id),
+    deviceId: String(row.device_id || ""),
     channel: (row.channel === "whatsapp" ? "whatsapp" : "sms") as Channel,
     toNumber: String(row.to_number || ""),
     toLabel: String(row.to_label || ""),
@@ -258,7 +264,7 @@ export async function queueMessage(input: {
   const { data: active } = await admin().from("relay_devices").select("app_version").eq("status", "active");
   if (!active?.length) return "Link your phone first on the Phone link page.";
   if (input.channel === "whatsapp" && active.every((device) => isTextsOnly(device.app_version))) {
-    return "The linked phone has the texts-only app, so it cannot send WhatsApp. Send a text instead.";
+    return "The app on the phone is an older one that only sends texts. On the phone, open Phone link and press Get the app to update it.";
   }
   const row: Record<string, string | null> = {
     channel: input.channel,
@@ -295,12 +301,13 @@ export async function claimForDevice(deviceId: string, appVersion = ""): Promise
     .update({ status: "sending", device_id: deviceId, claimed_at: new Date().toISOString() })
     .in("id", ids)
     .eq("status", "queued") // only the ones still unclaimed
-    .select("id, channel, to_number, body");
+    .select("id, channel, to_number, to_label, body");
   return (claimed || []).map((row) => ({
     id: String(row.id),
     channel: (row.channel === "whatsapp" ? "whatsapp" : "sms") as Channel,
     to: String(row.to_number),
-    body: String(row.body)
+    body: String(row.body),
+    name: String(row.to_label || "")
   }));
 }
 

@@ -11,22 +11,23 @@ android {
         applicationId = "site.ux4u.relay"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "1.4"
     }
 
     buildFeatures { buildConfig = true }
 
-    // Same app, two versions. The dashboard offers "texts": Play Protect blocks downloaded apps that
-    // have an accessibility service, and only WhatsApp needs one.
+    // Same app, two versions. Texts go out by themselves in both. For WhatsApp, "tap" asks a person to
+    // press Send and "auto" does it with an accessibility service. The dashboard offers "tap", because
+    // Play Protect blocks downloaded apps that have such a service.
     flavorDimensions += "sends"
     productFlavors {
-        create("texts") {
+        create("tap") {
             dimension = "sends"
-            // The dashboard reads this ending to know the phone cannot send WhatsApp.
-            versionNameSuffix = "-texts"
+            // The dashboard reads this ending to know that a person presses Send in WhatsApp.
+            versionNameSuffix = "-tap"
         }
-        create("whatsapp") { dimension = "sends" }
+        create("auto") { dimension = "sends" }
     }
 
     buildTypes {

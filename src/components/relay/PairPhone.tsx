@@ -37,7 +37,7 @@ export function PairPhone({ base }: { base: string }) {
         <li>Make a code below, type it into the UX4U Relay app and press Pair this phone.</li>
         <li>
           Allow texts, then allow the app to keep running in the background. Sending starts by itself.
-          <span className="mt-1 block text-xs text-ink/60">This app sends texts only. Android blocks downloaded apps that press Send in WhatsApp, so the WhatsApp version is installed from a computer with a USB cable.</span>
+          <span className="mt-1 block text-xs text-ink/60">Texts go out by themselves. For WhatsApp the phone shows a notification: tap it, press Send in WhatsApp, then press Yes, sent. Android blocks downloaded apps that press Send for you.</span>
         </li>
       </ol>
 

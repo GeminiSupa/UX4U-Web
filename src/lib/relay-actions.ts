@@ -66,6 +66,9 @@ export async function sendMessage(_previous: ReplyState, form: FormData): Promis
       waiting: true
     } as ReplyState;
   }
+  if (channel === "whatsapp" && phones.every((phone) => phone.tapToSend)) {
+    return reply(true, "On its way to the phone. Tap the notification there and press Send in WhatsApp.");
+  }
   return reply(true, channel === "whatsapp" ? "Queued. Your phone will send it on WhatsApp." : "Queued. Your phone will text it.");
 }
 

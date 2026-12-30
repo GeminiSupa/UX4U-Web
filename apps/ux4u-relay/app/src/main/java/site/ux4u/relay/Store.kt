@@ -1,6 +1,7 @@
 package site.ux4u.relay
 
 import android.content.Context
+import org.json.JSONArray
 import org.json.JSONObject
 
 /** Remembers the dashboard address, the device token, and whether sending is switched on. */
@@ -11,6 +12,7 @@ object Store {
     private const val KEY_NAME = "name"
     private const val KEY_ENABLED = "enabled"
     private const val KEY_REPORTS = "reports"
+    private const val KEY_WAITING = "waiting"
 
     const val DEFAULT_BASE = "https://www.ux4u.site"
 
@@ -56,11 +58,35 @@ object Store {
         prefs(context).edit().putString(KEY_REPORTS, saved.toString()).commit()
     }
 
+    /** WhatsApp messages a person still has to send, oldest first. */
+    @Synchronized
+    fun waiting(context: Context): List<RelayApi.Job> {
+        val saved = JSONArray(prefs(context).getString(KEY_WAITING, "[]") ?: "[]")
+        return (0 until saved.length()).map { saved.getJSONObject(it) }.map {
+            RelayApi.Job(it.getString("id"), "whatsapp", it.getString("to"), it.getString("body"), it.optString("name"))
+        }
+    }
+
+    @Synchronized
+    fun addWaiting(context: Context, job: RelayApi.Job) =
+        saveWaiting(context, waiting(context).filter { it.id != job.id } + job)
+
+    @Synchronized
+    fun removeWaiting(context: Context, id: String) = saveWaiting(context, waiting(context).filter { it.id != id })
+
+    private fun saveWaiting(context: Context, jobs: List<RelayApi.Job>) {
+        val list = JSONArray()
+        jobs.forEach { list.put(JSONObject().put("id", it.id).put("to", it.to).put("body", it.body).put("name", it.name)) }
+        // commit, not apply: the dashboard has already handed the message over.
+        prefs(context).edit().putString(KEY_WAITING, list.toString()).commit()
+    }
+
     fun clear(context: Context) {
         prefs(context).edit()
             .remove(KEY_TOKEN)
             .remove(KEY_NAME)
             .remove(KEY_REPORTS)
+            .remove(KEY_WAITING)
             .putBoolean(KEY_ENABLED, false)
             .apply()
     }
