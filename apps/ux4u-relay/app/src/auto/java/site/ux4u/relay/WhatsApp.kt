@@ -1,7 +1,9 @@
 package site.ux4u.relay
 
+import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
+import android.os.PowerManager
 import java.util.concurrent.TimeUnit
 
 /** Opens a chat with the text prefilled and lets WaAccessibilityService tap send. */
@@ -26,6 +28,33 @@ object WhatsApp {
         val tapper = WaAccessibilityService.instance
             ?: return "WhatsApp automation is not running. Turn it off and on again in Accessibility settings."
         val pkg = WhatsAppApps.installed(context).firstOrNull() ?: return "WhatsApp is not installed on this phone."
+        // WhatsApp can only be opened and pressed on a lit, unlocked screen.
+        @Suppress("DEPRECATION")
+        val screen = context.getSystemService(PowerManager::class.java).newWakeLock(
+            PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP, "ux4u:whatsapp"
+        )
+        screen.acquire(60_000)
+        try {
+            if (!unlock(context)) return "Not sent: the phone is locked. Take the PIN or pattern off this phone, or unlock it and send again."
+            return sendOnScreen(context, tapper, pkg, job.to, body)
+        } finally {
+            if (screen.isHeld) screen.release()
+        }
+    }
+
+    private fun unlock(context: Context): Boolean {
+        val lock = context.getSystemService(KeyguardManager::class.java)
+        if (!lock.isKeyguardLocked) return true
+        if (lock.isDeviceLocked) return false
+        context.startActivity(Intent(context, UnlockActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        repeat(20) {
+            Thread.sleep(250)
+            if (!lock.isKeyguardLocked) return true
+        }
+        return false
+    }
+
+    private fun sendOnScreen(context: Context, tapper: WaAccessibilityService, pkg: String, to: String, body: String): String {
         if (tapper.draftOnScreen()) {
             return "Not sent: someone was writing in WhatsApp on the phone. Try again when that chat is closed."
         }
@@ -33,13 +62,15 @@ object WhatsApp {
         try {
             // CLEAR_TASK closes whatever chat was open, so only the queued chat can come to the screen.
             context.startActivity(
-                WhatsAppApps.chat(pkg, job.to, body)
+                WhatsAppApps.chat(pkg, to, body)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
             )
-            waiting.latch.await(WAIT_SECONDS, TimeUnit.SECONDS)
+            // Android also calls the tapper when the screen changes. Looking ourselves covers a missed call.
+            val end = System.currentTimeMillis() + WAIT_SECONDS * 1000
+            while (System.currentTimeMillis() < end && !waiting.latch.await(700, TimeUnit.MILLISECONDS)) tapper.look()
             if (waiting.expire()) {
                 tapper.removeOurText(body)
-                return "Not sent: the chat did not open with the message in time. Check that the phone is unlocked and the number uses WhatsApp."
+                return "Not sent: the chat did not open with the message in time. Check that the number uses WhatsApp, with its country code."
             }
             // The tap had started, so let it finish.
             waiting.latch.await(5, TimeUnit.SECONDS)

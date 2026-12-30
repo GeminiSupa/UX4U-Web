@@ -26,7 +26,10 @@ class WaAccessibilityService : AccessibilityService() {
 
     override fun onInterrupt() {}
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) = look()
+
+    /** Presses send if the waiting message is on the screen. Only ever once per message. */
+    fun look() {
         val waiting = WaBridge.pending ?: return
         val (root, pkg) = whatsAppOnScreen() ?: return
         if (!WaBridge.sameText(waiting.text, typedText(messageBox(root, pkg)))) return
@@ -68,8 +71,12 @@ class WaAccessibilityService : AccessibilityService() {
 
     private fun findSendButton(root: AccessibilityNodeInfo, pkg: String): AccessibilityNodeInfo? =
         // These ids are WhatsApp's own and are the fragile part if WhatsApp changes them.
-        root.findAccessibilityNodeInfosByViewId("$pkg:id/send").firstOrNull { it.isClickable && it.isVisibleToUser }
+        root.findAccessibilityNodeInfosByViewId("$pkg:id/send").firstOrNull { it.isVisibleToUser }?.let(::clickable)
             ?: find(root) { it.isClickable && it.isVisibleToUser && it.contentDescription?.toString().equals("send", ignoreCase = true) }
+
+    /** The button itself, or the box around it that takes the press. */
+    private fun clickable(node: AccessibilityNodeInfo): AccessibilityNodeInfo? =
+        generateSequence(node) { it.parent }.take(3).firstOrNull { it.isClickable }
 
     private fun find(node: AccessibilityNodeInfo?, test: (AccessibilityNodeInfo) -> Boolean): AccessibilityNodeInfo? {
         if (node == null) return null

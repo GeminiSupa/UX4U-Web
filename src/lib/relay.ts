@@ -23,6 +23,8 @@ export type RelayDevice = {
   createdAt: string;
   /** True when the phone has checked in within the last few minutes. */
   online: boolean;
+  /** Older than the app on the Phone link page. Before 1.3 it stops when the screen goes off and hides errors. */
+  outdated: boolean;
   /** App 1.3 from the dashboard, which could not send WhatsApp at all. */
   textsOnly: boolean;
   /** The app from the dashboard since 1.4: a person presses Send in WhatsApp (see apps/ux4u-relay). */
@@ -53,6 +55,9 @@ const ONLINE_MS = 3 * 60 * 1000; // "online" if seen within three minutes
 const PULL_LIMIT = 1; // one at a time, so a phone that dies mid-send leaves at most one message in doubt
 const UNCONFIRMED_MS = 10 * 60 * 1000; // no report after this long means we do not know if it was sent
 const MAX_PENDING_PER_OWNER = 3; // stale pairing codes to keep around
+
+/** The version of the files in apps/ux4u-relay/release. Raise it together with them. */
+const CURRENT_APP = 1.5;
 
 const isTextsOnly = (appVersion: unknown) => String(appVersion || "").endsWith("-texts");
 
@@ -114,6 +119,7 @@ function mapDevice(row: Record<string, unknown>): RelayDevice {
     lastSeenAt,
     createdAt: String(row.created_at || ""),
     online,
+    outdated: row.status === "active" && !!row.app_version && !(Number.parseFloat(String(row.app_version)) >= CURRENT_APP),
     textsOnly: isTextsOnly(row.app_version),
     tapToSend: String(row.app_version || "").endsWith("-tap")
   };

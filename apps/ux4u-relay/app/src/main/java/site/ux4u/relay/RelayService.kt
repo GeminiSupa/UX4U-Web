@@ -111,6 +111,7 @@ class RelayService : Service() {
                 }
                 // Saved before reporting, so a lost connection or a restart cannot lose the result.
                 Store.addReport(this, Store.Report(job.id, error))
+                Store.setLastResult(this, (if (job.channel == "whatsapp") "WhatsApp" else "Text") + " to " + job.to + ": " + error.ifEmpty { "sent" })
                 update(if (error.isEmpty()) "Sent a message" else "A message failed")
                 Thread.sleep(BETWEEN_MS)
             }

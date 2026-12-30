@@ -2,13 +2,15 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { control } from "@/lib/ui";
+import { AutoVersion } from "./AutoVersion";
 import { startPairing, type PairState } from "@/lib/relay-actions";
 
 /**
- * Owner-only: get the phone app and make a one-time pairing code for it.
+ * Get the phone app, and for owners make a one-time pairing code. The code works on any phone, so an
+ * owner can read it out to a team member somewhere else.
  * On the phone itself, ux4u-relay://pair?base=<site>&code=<CODE> opens the app with both filled in.
  */
-export function PairPhone({ base }: { base: string }) {
+export function PairPhone({ base, isOwner }: { base: string; isOwner: boolean }) {
   const [state, pair, pending] = useActionState<PairState, FormData>(startPairing, null);
   const [left, setLeft] = useState(0);
 
@@ -32,16 +34,20 @@ export function PairPhone({ base }: { base: string }) {
         <li>
           On your Android phone, sign in here, open Phone link and press
           <a href="/api/relay/app" className="mx-1.5 inline-flex min-h-9 items-center rounded-full bg-moss px-4 text-white">Get the app</a>
-          <span className="mt-1 block text-xs text-ink/60">Open the downloaded file. Android asks to allow installing apps from your browser, because the app is not from the Play Store. Allow it.</span>
+          <span className="mt-1 block text-xs text-ink/60">Open the downloaded file. Android asks to allow installing apps from your browser, because the app is not from the Play Store. Allow it. If it says the app was not installed, uninstall the old UX4U Relay first.</span>
         </li>
-        <li>Make a code below, type it into the UX4U Relay app and press Pair this phone.</li>
+        <li>
+          {isOwner
+            ? "Make a code below, type it into the UX4U Relay app and press Pair this phone. For a team member's phone, send them the code: it works from anywhere for 10 minutes."
+            : "Ask an owner for a code. They make it on this page and it works for 10 minutes. Type it into the UX4U Relay app and press Pair this phone."}
+        </li>
         <li>
           Allow texts, then allow the app to keep running in the background. Sending starts by itself.
           <span className="mt-1 block text-xs text-ink/60">Texts go out by themselves. For WhatsApp the phone shows a notification: tap it, press Send in WhatsApp, then press Yes, sent. Android blocks downloaded apps that press Send for you.</span>
         </li>
       </ol>
 
-      {code && !expired ? (
+      {!isOwner ? null : code && !expired ? (
         <div className="mt-4 flex flex-col items-center gap-3 rounded-xl border border-ink/10 bg-paper/60 p-4 text-center">
           <div>
             <p className="text-xs uppercase tracking-[0.16em] text-ink/45">Pairing code</p>
@@ -69,6 +75,7 @@ export function PairPhone({ base }: { base: string }) {
 
       {state && !state.ok && !pending ? <p role="status" className="mt-3 text-sm text-red-800">{state.message}</p> : null}
       {expired ? <p className="mt-3 text-sm text-ink/60">That code expired. Make a new one.</p> : null}
+      <AutoVersion />
     </section>
   );
 }

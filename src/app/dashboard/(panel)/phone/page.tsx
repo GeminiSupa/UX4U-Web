@@ -58,7 +58,7 @@ export default async function PhoneLinkPage() {
         </div>
       ) : null}
 
-      {ready && isOwner ? <PairPhone base={base} /> : null}
+      {ready ? <PairPhone base={base} isOwner={isOwner} /> : null}
 
       {ready ? (
         <section className="rounded-2xl border border-ink/10 bg-white p-5">
@@ -80,6 +80,9 @@ export default async function PhoneLinkPage() {
                             : "Not sending yet"}
                       {device.appVersion ? ` · app ${device.appVersion.replace("-texts", ", texts only").replace("-tap", "")}` : ""}
                     </span>
+                    {device.outdated ? (
+                      <span className="block text-xs font-medium text-red-800">This phone has an old version of the app, which can stop sending without saying so. Install the new one with the steps above.</span>
+                    ) : null}
                     {device.status === "active" && !device.online ? (
                       <span className="block text-xs text-amber-800">This phone is not asking for messages. Open UX4U Relay on it and press Start sending. If the app says it is not paired, unlink it here and make a new code.</span>
                     ) : null}
@@ -98,7 +101,7 @@ export default async function PhoneLinkPage() {
               ))}
             </ul>
           ) : (
-            <p className="mt-2 text-sm text-ink/55">No phone linked yet.{isOwner ? " Make a code above to add one." : ""}</p>
+            <p className="mt-2 text-sm text-ink/55">No phone linked yet.{isOwner ? " Make a code above to add one." : " Ask an owner for a code."}</p>
           )}
         </section>
       ) : null}

@@ -25,20 +25,21 @@ come from *your* number. Built to send one message at a time — **not** for bul
 
 | Version | Sends | How to install |
 |---|---|---|
-| `tap` (`1.4-tap`) | Texts by itself; WhatsApp after you press Send | **Get the app** on the dashboard |
-| `auto` (`1.4`) | Texts and WhatsApp by itself | From a computer, over USB |
+| `tap` (`1.5-tap`) | Texts by itself; WhatsApp after you press Send | **Get the app** on the dashboard |
+| `auto` (`1.5`) | Texts and WhatsApp by itself | From any Windows computer over USB, with the steps on the **Phone link** page |
 
 Google Play Protect blocks apps downloaded from the internet that declare an accessibility service
 ("App blocked to protect your device"), and pressing Send in WhatsApp for you needs one. So the download has none.
 Both have the same app id and key, so installing one replaces the other and keeps the link.
-To install the `auto` version, plug the phone in with USB debugging on:
-`adb install -r app/build/outputs/apk/auto/release/app-auto-release.apk`.
+By hand: plug the phone in with USB debugging on and run `adb install -r release/ux4u-relay-auto.apk`.
 
 ## Get the app
 
 Open **Phone link** in the dashboard on the phone and press **Get the app**. That file is
-`release/ux4u-relay.apk`. After changing the app, raise `versionCode`, run `assembleRelease` and copy
-`app/build/outputs/apk/tap/release/app-tap-release.apk` over it. Build on the same computer: a phone only
+`release/ux4u-relay.apk`. After changing the app, raise `versionCode`, `versionName` and
+`CURRENT_APP` in `src/lib/relay.ts` (the dashboard flags older phones), run `assembleRelease` and copy
+`app/build/outputs/apk/tap/release/app-tap-release.apk` over it, and `auto/release/app-auto-release.apk` over
+`release/ux4u-relay-auto.apk`. Build on the same computer: a phone only
 accepts an update signed with the same key (`~/.android/debug.keystore`), so keep a copy of that file.
 
 ## Build
@@ -119,7 +120,8 @@ app/src/tap/java/site/ux4u/relay/
   WhatsApp.kt               Notification per message, and the answer
   WhatsAppActivity.kt       Opens the chat, then asks if it was sent
 app/src/auto/java/site/ux4u/relay/
-  WhatsApp.kt               Opens the chat and waits for the tap
+  WhatsApp.kt               Lights the screen, opens the chat and waits for the tap
+  UnlockActivity.kt         Swipes the lock screen away (not a PIN or pattern)
   WaAccessibilityService.kt Taps WhatsApp's send button
   WaBridge.kt               Hand-off between the two
   AccessibilityUtil.kt      Is our accessibility service switched on?

@@ -226,6 +226,8 @@ class MainActivity : Activity() {
                 else -> "automation is off"
             })
             append("Version:       " + BuildConfig.VERSION_NAME)
+            val last = Store.lastResult(this@MainActivity)
+            if (last.isNotEmpty()) append("\n\nLast message: $last")
             if (RelayService.problem.isNotEmpty()) append("\n\n" + RelayService.problem)
         }
     }
