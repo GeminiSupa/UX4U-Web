@@ -32,10 +32,13 @@ export function PairPhone({ base }: { base: string }) {
         <li>
           On your Android phone, sign in here, open Phone link and press
           <a href="/api/relay/app" className="mx-1.5 inline-flex min-h-9 items-center rounded-full bg-moss px-4 text-white">Get the app</a>
-          <span className="mt-1 block text-xs text-ink/60">Open the downloaded file. Android asks to allow installing apps from your browser, because the app is not from the Play Store. Allow it. If Play Protect asks, choose More details, then Install anyway.</span>
+          <span className="mt-1 block text-xs text-ink/60">Open the downloaded file. Android asks to allow installing apps from your browser, because the app is not from the Play Store. Allow it.</span>
         </li>
-        <li>Make a code below and type it into the UX4U Relay app.</li>
-        <li>In the app, allow texts and press Start sending. For WhatsApp, also turn on WhatsApp automation. WhatsApp can ban a number for this, so use a second number.</li>
+        <li>Make a code below, type it into the UX4U Relay app and press Pair this phone.</li>
+        <li>
+          Allow texts, then allow the app to keep running in the background. Sending starts by itself.
+          <span className="mt-1 block text-xs text-ink/60">This app sends texts only. Android blocks downloaded apps that press Send in WhatsApp, so the WhatsApp version is installed from a computer with a USB cable.</span>
+        </li>
       </ol>
 
       {code && !expired ? (

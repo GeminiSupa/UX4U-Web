@@ -10,6 +10,7 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Build
 import android.telephony.SmsManager
+import android.telephony.SubscriptionManager
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
@@ -26,10 +27,12 @@ object SmsSender {
 
         val action = "site.ux4u.relay.SMS_SENT." + System.nanoTime()
         val result = AtomicReference("")
-        val latch = CountDownLatch(1)
+        val parts = manager.divideMessage(body)
+        // One "sent" result per part. The text counts as sent only when every part was.
+        val latch = CountDownLatch(parts.size)
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(c: Context?, intent: Intent?) {
-                result.set(mapResult(resultCode))
+                result.compareAndSet("", mapResult(resultCode))
                 latch.countDown()
             }
         }
@@ -44,14 +47,13 @@ object SmsSender {
         val pending = PendingIntent.getBroadcast(context, 0, Intent(action).setPackage(context.packageName), flags)
 
         return try {
-            val parts = manager.divideMessage(body)
             if (parts.size > 1) {
                 val intents = ArrayList<PendingIntent>(parts.size).apply { repeat(parts.size) { add(pending) } }
                 manager.sendMultipartTextMessage(number, null, parts, intents, null)
             } else {
                 manager.sendTextMessage(number, null, body, pending, null)
             }
-            if (!latch.await(45, TimeUnit.SECONDS)) "The carrier did not confirm in time. Check the phone before sending again." else result.get()
+            if (!latch.await(45, TimeUnit.SECONDS)) "The carrier did not confirm in time. Check the phone before sending again. If it has two SIMs, choose one for text messages in its settings." else result.get()
         } catch (e: InterruptedException) {
             throw e
         } catch (e: SecurityException) {
@@ -63,13 +65,21 @@ object SmsSender {
         }
     }
 
-    private fun smsManager(context: Context): SmsManager? =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            context.getSystemService(SmsManager::class.java)
+    /**
+     * The SIM chosen for texts. With two SIMs and none chosen, Android would ask on the screen and the
+     * text would never leave, so the phone's main SIM is used then.
+     */
+    private fun smsManager(context: Context): SmsManager? {
+        val sim = listOf(SubscriptionManager.getDefaultSmsSubscriptionId(), SubscriptionManager.getDefaultSubscriptionId())
+            .firstOrNull { it != SubscriptionManager.INVALID_SUBSCRIPTION_ID }
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val manager = context.getSystemService(SmsManager::class.java)
+            if (sim == null) manager else manager?.createForSubscriptionId(sim)
         } else {
             @Suppress("DEPRECATION")
-            SmsManager.getDefault()
+            if (sim == null) SmsManager.getDefault() else SmsManager.getSmsManagerForSubscriptionId(sim)
         }
+    }
 
     private fun mapResult(code: Int): String = when (code) {
         Activity.RESULT_OK -> ""

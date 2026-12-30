@@ -32,7 +32,7 @@ export function SendPanel({
     if (result?.ok) {
       // Keep anything typed while this one was on its way.
       setBody((current) => (current === body ? "" : current));
-      onSent?.();
+      if (!result.waiting) onSent?.();
     }
     return result;
   }, null);
@@ -78,7 +78,7 @@ export function SendPanel({
         <button type="submit" disabled={pending} className="min-h-10 rounded-full bg-lime px-5 text-sm font-medium text-ink disabled:opacity-60">
           {pending ? "Queuing…" : channel === "whatsapp" ? "Send on WhatsApp" : "Send text"}
         </button>
-        {state && !pending ? <span role="status" className={`text-sm ${state.ok ? "text-moss" : "text-red-800"}`}>{state.message}</span> : null}
+        {state && !pending ? <span role="status" className={`text-sm ${!state.ok ? "text-red-800" : state.waiting ? "text-amber-800" : "text-moss"}`}>{state.message}</span> : null}
       </div>
     </form>
   );

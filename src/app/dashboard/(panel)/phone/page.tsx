@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { deskTime } from "@/lib/time";
 import { cancelMessage, revokePhone } from "@/lib/relay-actions";
 import { listDevices, listOutbox, relayReady, type OutboxItem, type RelayDevice } from "@/lib/relay";
+import { KeepFresh } from "@/components/relay/KeepFresh";
 import { PairPhone } from "@/components/relay/PairPhone";
 import { SendPanel } from "@/components/relay/SendPanel";
 import { ConfirmSubmit } from "@/components/careers/ConfirmSubmit";
@@ -30,15 +31,19 @@ export default async function PhoneLinkPage() {
   const headerList = await headers();
   const host = headerList.get("host") || "";
   const proto = headerList.get("x-forwarded-proto") || "https";
-  const base = (process.env.APP_URL || `${proto}://${host}`).replace(/\/$/, "");
+  // The address this page is open on. A forwarding one (ux4u.site) would lose the phone's token.
+  const base = `${proto}://${host}`;
 
   const [devices, outbox] = ready
     ? await Promise.all([listDevices(), listOutbox(50)])
     : [[] as RelayDevice[], [] as OutboxItem[]];
   const anyOnline = devices.some((device) => device.online);
+  const linked = devices.some((device) => device.status === "active");
+  const changing = devices.some((device) => device.status === "pending") || outbox.some((item) => item.status === "queued" || item.status === "sending");
 
   return (
     <div className="max-w-3xl space-y-6">
+      {changing ? <KeepFresh /> : null}
       <div>
         <h1 className="font-serif text-2xl">Phone link</h1>
         <p className="mt-1 text-sm text-ink/65">
@@ -71,9 +76,12 @@ export default async function PhoneLinkPage() {
                           ? "Online now"
                           : device.lastSeenAt
                             ? `Last seen ${deskTime(device.lastSeenAt)}`
-                            : "Not seen yet"}
-                      {device.appVersion ? ` · app ${device.appVersion}` : ""}
+                            : "Not sending yet"}
+                      {device.appVersion ? ` · app ${device.appVersion.replace("-texts", ", texts only")}` : ""}
                     </span>
+                    {device.status === "active" && !device.online ? (
+                      <span className="block text-xs text-amber-800">This phone is not asking for messages. Open UX4U Relay on it and press Start sending. If the app says it is not paired, unlink it here and make a new code.</span>
+                    ) : null}
                   </span>
                   {isOwner ? (
                     <form action={revokePhone}>
@@ -98,7 +106,7 @@ export default async function PhoneLinkPage() {
         <section className="rounded-2xl border border-ink/10 bg-white p-5">
           <h2 className="font-serif text-xl">Send a message</h2>
           {!anyOnline ? (
-            <p className="mt-1 text-sm text-ink/55">Your phone is offline right now. Messages wait in the queue and go out when it is back online.</p>
+            <p className="mt-1 text-sm text-ink/55">{linked ? "The phone is not connected right now. Messages wait here and go out when it is." : "No phone is linked yet, so nothing can be sent."}</p>
           ) : null}
           <div className="mt-4">
             <SendPanel />

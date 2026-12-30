@@ -8,7 +8,13 @@ function json(data: unknown, status = 200) {
 }
 
 export async function POST(request: Request) {
-  const device = await deviceByToken(bearerToken(request));
+  let device;
+  try {
+    device = await deviceByToken(bearerToken(request));
+  } catch (error) {
+    console.error(error);
+    return json({ error: "The dashboard is busy. Try again soon." }, 503);
+  }
   if (!device) return json({ error: "Pair this phone again in the dashboard." }, 401);
   const raw = await request.text().catch(() => "");
   if (raw.length > 1000) return json({ error: "Bad request" }, 400);

@@ -9,12 +9,14 @@ import { admin } from "./supabase";
 import {
   cancelQueued,
   createPairing,
+  listDevices,
   queueMessage,
   revokeDevice,
   type Channel
 } from "./relay";
 
-export type ReplyState = { ok: boolean; message: string; at: number } | null;
+/** "waiting": saved, but no phone is there to send it yet. */
+export type ReplyState = { ok: boolean; message: string; at: number; waiting?: boolean } | null;
 export type PairState = { ok: boolean; message: string; code?: string; expiresAt?: string; at: number } | null;
 
 const reply = (ok: boolean, message: string): ReplyState => ({ ok, message, at: Date.now() });
@@ -57,6 +59,13 @@ export async function sendMessage(_previous: ReplyState, form: FormData): Promis
   }
   if (about) revalidatePath("/dashboard", "layout");
   revalidatePath("/dashboard/phone");
+  const phones = (await listDevices()).filter((phone) => phone.online && !(channel === "whatsapp" && phone.textsOnly));
+  if (!phones.length) {
+    return {
+      ...reply(true, "Saved, but not sent yet: the phone is not connected. Open UX4U Relay on the phone and press Start sending."),
+      waiting: true
+    } as ReplyState;
+  }
   return reply(true, channel === "whatsapp" ? "Queued. Your phone will send it on WhatsApp." : "Queued. Your phone will text it.");
 }
 

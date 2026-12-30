@@ -5,12 +5,17 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.net.Uri
 import android.os.Bundle
+import android.os.PowerManager
 import android.provider.Settings
+import android.text.format.DateFormat
+import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
+import java.util.Date
 
 class MainActivity : Activity() {
 
@@ -20,6 +25,7 @@ class MainActivity : Activity() {
         val codeInput: EditText = findViewById(R.id.codeInput)
         val pairButton: Button = findViewById(R.id.pairButton)
         val smsButton: Button = findViewById(R.id.smsButton)
+        val batteryButton: Button = findViewById(R.id.batteryButton)
         val accessibilityButton: Button = findViewById(R.id.accessibilityButton)
         val serviceButton: Button = findViewById(R.id.serviceButton)
         val unpairButton: Button = findViewById(R.id.unpairButton)
@@ -37,6 +43,8 @@ class MainActivity : Activity() {
 
         ui.pairButton.setOnClickListener { pair() }
         ui.smsButton.setOnClickListener { requestSending() }
+        ui.batteryButton.setOnClickListener { allowBackground() }
+        ui.accessibilityButton.visibility = if (WhatsApp.SUPPORTED) View.VISIBLE else View.GONE
         ui.accessibilityButton.setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             Toast.makeText(this, "Find \"UX4U Relay\" in the list and turn it on.", Toast.LENGTH_LONG).show()
@@ -70,11 +78,31 @@ class MainActivity : Activity() {
         super.onResume()
         // Android may have stopped the service. Starting it when it already runs changes nothing.
         if (Store.paired(this) && Store.enabled(this)) RelayService.start(this)
-        refresh()
+        ui.statusText.post(keepFresh)
+    }
+
+    override fun onPause() {
+        ui.statusText.removeCallbacks(keepFresh)
+        super.onPause()
+    }
+
+    private val keepFresh = object : Runnable {
+        override fun run() {
+            refresh()
+            ui.statusText.postDelayed(this, 2000)
+        }
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (grantResults.isEmpty()) return // interrupted, nothing was answered
+        if (smsAllowed()) {
+            startSending()
+        } else if (!shouldShowRequestPermissionRationale(Manifest.permission.SEND_SMS)) {
+            // Android will not ask again, so the only way left is the app's settings page.
+            Toast.makeText(this, "Open Permissions, then SMS, and choose Allow.", Toast.LENGTH_LONG).show()
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, appUri()))
+        }
         refresh()
     }
 
@@ -93,7 +121,8 @@ class MainActivity : Activity() {
                 ui.pairButton.isEnabled = true
                 ui.pairButton.text = "Pair this phone"
                 outcome.onSuccess { result ->
-                    Store.savePairing(this, base.trimEnd('/'), result.token, result.name)
+                    Store.savePairing(this, result.base, result.token, result.name)
+                    ui.serverInput.setText(result.base)
                     ui.codeInput.setText("")
                     Toast.makeText(this, "Paired as \"${result.name}\".", Toast.LENGTH_LONG).show()
                     requestSending()
@@ -105,6 +134,7 @@ class MainActivity : Activity() {
         }.start()
     }
 
+    /** Asks for whatever is missing, then starts. Pairing ends here too, so nobody has to press Start. */
     private fun requestSending() {
         val wanted = mutableListOf(Manifest.permission.SEND_SMS)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -113,11 +143,14 @@ class MainActivity : Activity() {
         val missing = wanted.filter {
             checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED
         }
-        if (missing.isEmpty()) {
-            Toast.makeText(this, "Texting is already allowed.", Toast.LENGTH_SHORT).show()
-        } else {
-            requestPermissions(missing.toTypedArray(), 1)
-        }
+        if (missing.isEmpty()) startSending() else requestPermissions(missing.toTypedArray(), 1)
+    }
+
+    private fun startSending() {
+        if (!Store.paired(this)) return
+        RelayService.start(this)
+        if (!backgroundAllowed()) allowBackground()
+        ui.serviceButton.postDelayed({ refresh() }, 400)
     }
 
     private fun toggleService() {
@@ -127,10 +160,29 @@ class MainActivity : Activity() {
         }
         if (Store.enabled(this)) {
             RelayService.stop(this)
+        } else if (smsAllowed() || WhatsApp.SUPPORTED) {
+            startSending()
         } else {
-            RelayService.start(this)
+            requestSending()
         }
         ui.serviceButton.postDelayed({ refresh() }, 400)
+    }
+
+    private fun appUri() = Uri.fromParts("package", packageName, null)
+
+    private fun smsAllowed() = checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
+
+    private fun backgroundAllowed() =
+        getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
+
+    /** Battery saving cuts the internet of a phone lying still, and messages would wait until someone picks it up. */
+    private fun allowBackground() {
+        if (backgroundAllowed()) {
+            Toast.makeText(this, "Already allowed.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        runCatching { startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, appUri())) }
+            .onFailure { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
     }
 
     private fun unpair() {
@@ -141,35 +193,38 @@ class MainActivity : Activity() {
     }
 
     private fun refresh() {
-        val smsOk = checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
-        val accessOk = AccessibilityUtil.enabled(this)
-        val waOk = whatsAppInstalled()
+        val smsOk = smsAllowed()
+        val backgroundOk = backgroundAllowed()
         val paired = Store.paired(this)
         val runningOn = Store.enabled(this)
 
         ui.serviceButton.text = if (runningOn) "Stop sending" else "Start sending"
         ui.smsButton.text = if (smsOk) "Texts allowed ✓" else "Allow sending texts (SMS)"
-        ui.accessibilityButton.text = if (accessOk) "WhatsApp automation on ✓" else "Turn on WhatsApp automation"
+        ui.batteryButton.text = if (backgroundOk) "Runs with the screen off ✓" else "Keep running with the screen off"
+        if (WhatsApp.SUPPORTED) {
+            ui.accessibilityButton.text =
+                if (WhatsApp.automationOn(this)) "WhatsApp automation on ✓" else "Turn on WhatsApp automation"
+        }
 
         ui.statusText.text = buildString {
             appendLine("Paired:        " + if (paired) "yes — ${Store.name(this@MainActivity)}" else "no")
             appendLine("Server:        " + Store.base(this@MainActivity))
             appendLine("Sending:       " + if (runningOn) "running" else "stopped")
+            appendLine("Last check:    " + lastCheck())
             appendLine("SMS allowed:   " + yesNo(smsOk))
-            appendLine("WhatsApp auto: " + yesNo(accessOk))
-            append("WhatsApp app:  " + if (waOk) "installed" else "not found")
+            appendLine("Screen off:    " + if (backgroundOk) "keeps running" else "may stop")
+            if (WhatsApp.SUPPORTED) {
+                appendLine("WhatsApp auto: " + yesNo(WhatsApp.automationOn(this@MainActivity)))
+                appendLine("WhatsApp app:  " + if (WhatsApp.installed(this@MainActivity)) "installed" else "not found")
+            }
+            append("Version:       " + BuildConfig.VERSION_NAME)
+            if (RelayService.problem.isNotEmpty()) append("\n\n" + RelayService.problem)
         }
     }
 
-    private fun whatsAppInstalled(): Boolean {
-        for (pkg in WaAccessibilityService.PACKAGES) {
-            try {
-                packageManager.getPackageInfo(pkg, 0)
-                return true
-            } catch (_: Exception) {
-            }
-        }
-        return false
+    private fun lastCheck(): String {
+        val time = RelayService.lastCheck
+        return if (time == 0L) "not yet" else DateFormat.getTimeFormat(this).format(Date(time))
     }
 
     private fun yesNo(value: Boolean) = if (value) "yes" else "no"

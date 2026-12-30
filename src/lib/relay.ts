@@ -23,6 +23,8 @@ export type RelayDevice = {
   createdAt: string;
   /** True when the phone has checked in within the last few minutes. */
   online: boolean;
+  /** The app version that cannot send WhatsApp (see apps/ux4u-relay). */
+  textsOnly: boolean;
 };
 
 export type OutboxItem = {
@@ -47,6 +49,8 @@ const ONLINE_MS = 3 * 60 * 1000; // "online" if seen within three minutes
 const PULL_LIMIT = 1; // one at a time, so a phone that dies mid-send leaves at most one message in doubt
 const UNCONFIRMED_MS = 10 * 60 * 1000; // no report after this long means we do not know if it was sent
 const MAX_PENDING_PER_OWNER = 3; // stale pairing codes to keep around
+
+const isTextsOnly = (appVersion: unknown) => String(appVersion || "").endsWith("-texts");
 
 function hashToken(token: string) {
   return sha256Hex(`relay:${process.env.DASHBOARD_SECRET || ""}:${token}`);
@@ -105,7 +109,8 @@ function mapDevice(row: Record<string, unknown>): RelayDevice {
     pairedAt: row.paired_at ? String(row.paired_at) : null,
     lastSeenAt,
     createdAt: String(row.created_at || ""),
-    online
+    online,
+    textsOnly: isTextsOnly(row.app_version)
   };
 }
 
@@ -193,8 +198,8 @@ export async function redeemPairing(
       pair_code: null,
       pair_expires: null,
       app_version: appVersion.slice(0, 40),
-      paired_at: now,
-      last_seen_at: now
+      paired_at: now
+      // last_seen_at stays empty until the phone asks for messages, so "Online" always means it is sending.
     })
     .eq("id", data.id)
     .eq("status", "pending"); // guard against a second phone racing for the same code
@@ -204,7 +209,10 @@ export async function redeemPairing(
 
 // ---------------------------------------------------------------- Device auth (phone side)
 
-/** Find the active phone behind a bearer token, or null. */
+/**
+ * Find the active phone behind a bearer token, or null when it is not linked. Throws when the database
+ * cannot be asked: the phone forgets its link on "not linked", so a hiccup must not look like that.
+ */
 export async function deviceByToken(token: string): Promise<{ id: string; name: string } | null> {
   if (!token || token.length > 200) return null;
   const { data, error } = await admin()
@@ -214,7 +222,8 @@ export async function deviceByToken(token: string): Promise<{ id: string; name: 
     .eq("token_hash", await hashToken(token))
     .limit(1)
     .maybeSingle();
-  if (error || !data) return null;
+  if (error) throw new Error(`Could not look up the phone: ${error.message}`);
+  if (!data) return null;
   return { id: String(data.id), name: String(data.name || "Phone") };
 }
 
@@ -246,8 +255,11 @@ export async function queueMessage(input: {
   const body = input.body.replace(/\r\n/g, "\n").trim().slice(0, 2000);
   if (!body) return "Write a message first.";
   // Nothing sends until a phone is linked and online, so say so early.
-  const { data: active } = await admin().from("relay_devices").select("id").eq("status", "active").limit(1);
+  const { data: active } = await admin().from("relay_devices").select("app_version").eq("status", "active");
   if (!active?.length) return "Link your phone first on the Phone link page.";
+  if (input.channel === "whatsapp" && active.every((device) => isTextsOnly(device.app_version))) {
+    return "The linked phone has the texts-only app, so it cannot send WhatsApp. Send a text instead.";
+  }
   const row: Record<string, string | null> = {
     channel: input.channel,
     to_number: number,
@@ -265,15 +277,18 @@ export async function queueMessage(input: {
 }
 
 /** The phone takes the next jobs: mark them sending and hand them over. */
-export async function claimForDevice(deviceId: string): Promise<RelayJob[]> {
+export async function claimForDevice(deviceId: string, appVersion = ""): Promise<RelayJob[]> {
   const supabase = admin();
   const { data, error } = await supabase
     .from("relay_outbox")
     .select("id")
     .eq("status", "queued")
+    // WhatsApp messages wait for a phone that can send them.
+    .in("channel", isTextsOnly(appVersion) ? ["sms"] : ["sms", "whatsapp"])
     .order("created_at", { ascending: true })
     .limit(PULL_LIMIT);
-  if (error || !data?.length) return [];
+  if (error) throw new Error(`Could not read the queue: ${error.message}`);
+  if (!data?.length) return [];
   const ids = data.map((row) => String(row.id));
   const { data: claimed } = await supabase
     .from("relay_outbox")

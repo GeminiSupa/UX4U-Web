@@ -22,7 +22,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="Links this phone to your UX4U dashboard so it can send the texts and WhatsApp messages you queue there." />
+            android:text="Links this phone to your UX4U dashboard so it can send the messages you queue there." />
 
         <!-- Pairing -->
         <TextView
@@ -74,6 +74,13 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="Allow sending texts (SMS)" />
+
+        <Button
+            android:id="@+id/batteryButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Keep running with the screen off" />
 
         <Button
             android:id="@+id/accessibilityButton"
