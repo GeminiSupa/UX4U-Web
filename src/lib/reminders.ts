@@ -1,4 +1,5 @@
 import "server-only";
+import { can, cleanPermissions } from "./access";
 import { admin } from "./supabase";
 import { notify } from "./team";
 
@@ -45,7 +46,7 @@ export async function runTaskReminders(now = new Date()) {
 }
 
 /**
- * Friday nudge: people with task access who have not posted this week's update get one reminder.
+ * Friday nudge: people with access to Weekly updates who have not posted this week's update get one reminder.
  * Runs from the daily cron; does nothing on other days or before supabase/workspace.sql has run.
  */
 export async function runWeeklyUpdateReminders(now = new Date()) {
@@ -60,8 +61,7 @@ export async function runWeeklyUpdateReminders(now = new Date()) {
   const { data: people } = await supabase.from("admins").select("id, email, role, permissions, active");
   let sent = 0;
   for (const person of people || []) {
-    const permissions = (person.permissions || {}) as Record<string, string>;
-    const allowed = person.role === "owner" || permissions.tasks === "view" || permissions.tasks === "edit";
+    const allowed = can({ role: person.role === "owner" ? "owner" : "member", permissions: cleanPermissions(person.permissions) }, "updates", "view");
     if (!person.active || !allowed || done.has(String(person.id))) continue;
     await notify(String(person.id), {
       kind: "weekly",

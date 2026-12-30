@@ -29,7 +29,7 @@ export default async function ApplicantsPage({
 }: {
   searchParams: Promise<{ job?: string; status?: string; q?: string; told?: string; deleted?: string }>;
 }) {
-  const canEdit = can(await requireArea("careers", "view"), "careers", "edit");
+  const canEdit = can(await requireArea("applicants", "view"), "applicants", "edit");
   const query = await searchParams;
   const [jobs, counts, found] = await Promise.all([
     getAllJobs(),

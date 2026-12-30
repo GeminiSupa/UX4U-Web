@@ -337,7 +337,7 @@ export default async function LeadsPage({
                     <input className={control} name="website" form={formId} defaultValue={lead.website} placeholder="Website" aria-label="Website" />
                     <div className="mt-2 flex flex-wrap gap-1">
                       <ContactLinks phones={lead.phones} emails={lead.emails} name={lead.business_name} />
-                      {canEdit ? (
+                      {canEdit && can(user, "phone", "edit") ? (
                         <SendMessageButton
                           phone={lead.phones}
                           whatsapp={lead.whatsapp}

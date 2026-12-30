@@ -24,7 +24,7 @@ function Outcome({ id, outcome, label }: { id: string; outcome: string; label: s
   );
 }
 
-function Conversation({ reply, prospect, mails, canEdit, marked }: { reply: SalesEmail; prospect: Prospect; mails: SalesEmail[]; canEdit: boolean; marked: boolean }) {
+function Conversation({ reply, prospect, mails, canEdit, seesLeads, marked }: { reply: SalesEmail; prospect: Prospect; mails: SalesEmail[]; canEdit: boolean; seesLeads: boolean; marked: boolean }) {
   const thread = mails.filter((mail) => ["sent", "unknown", "received"].includes(mail.status) && mail.kind !== "bounce");
   const draft = mails.find((mail) => mail.kind === "answer" && mail.status === "draft");
   const over = prospect.status === "declined";
@@ -70,7 +70,7 @@ function Conversation({ reply, prospect, mails, canEdit, marked }: { reply: Sale
             {aiConfigured() ? <StateForm action={suggestAnswer} label={draft ? "Suggest another" : "Suggest an answer"} pendingLabel="Writing…" small><input type="hidden" name="reply" value={reply.id} /></StateForm> : null}
             {prospect.status !== "interested" && prospect.status !== "won" ? <Outcome id={prospect.id} outcome="interested" label="Interested" /> : null}
             {prospect.status !== "won" ? <Outcome id={prospect.id} outcome="won" label="Won" /> : null}
-            {prospect.lead_id ? <Link href={`/dashboard/leads/${prospect.lead_id}`} className="inline-flex min-h-8 items-center px-2 text-sm text-moss">Open lead</Link> : null}
+            {prospect.lead_id && seesLeads ? <Link href={`/dashboard/leads/${prospect.lead_id}`} className="inline-flex min-h-8 items-center px-2 text-sm text-moss">Open lead</Link> : null}
             <Outcome id={prospect.id} outcome="declined" label="Not interested" />
             {reply.handled ? <Outcome id={prospect.id} outcome="open" label="Put back" /> : <Outcome id={prospect.id} outcome="handled" label="Done" />}
           </div>
@@ -81,8 +81,8 @@ function Conversation({ reply, prospect, mails, canEdit, marked }: { reply: Sale
 }
 
 export default async function RepliesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const user = await requireArea("leads", "view");
-  const canEdit = can(user, "leads", "edit");
+  const user = await requireArea("sales", "view");
+  const canEdit = can(user, "sales", "edit");
   if (!(await getSalesSettings())) return <NeedsSetup />;
   const query = await searchParams;
   const marked = typeof query.id === "string" ? query.id : "";
@@ -102,7 +102,7 @@ export default async function RepliesPage({ searchParams }: { searchParams: Prom
         <Link href={`${SALES}/replies?show=done`} aria-current={done ? "page" : undefined} className={pill(done)}>Done</Link>
       </nav>
       {rows.length ? (
-        <ul className="mt-4 grid gap-3">{rows.map((item) => <Conversation key={item.reply.id} {...item} mails={mails.get(item.prospect.id) || []} canEdit={canEdit} marked={item.prospect.id === marked} />)}</ul>
+        <ul className="mt-4 grid gap-3">{rows.map((item) => <Conversation key={item.reply.id} {...item} mails={mails.get(item.prospect.id) || []} canEdit={canEdit} seesLeads={can(user, "leads", "view")} marked={item.prospect.id === marked} />)}</ul>
       ) : (
         <p className="mt-8 text-sm text-ink/55">{done ? "Nothing finished yet." : "No answers waiting."}</p>
       )}

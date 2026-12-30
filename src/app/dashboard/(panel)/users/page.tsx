@@ -3,7 +3,7 @@ import { AREAS, levelOf, type StaffUser } from "@/lib/access";
 import { INVITE_FLASH, listUsers, recentActivity, requireOwner, usersReady } from "@/lib/auth";
 import { deleteUser, inviteUser, reissueInvite, signOutEverywhere, updateEmail, updateUser } from "@/lib/user-actions";
 import { control } from "@/lib/ui";
-import { AccessGrid } from "@/components/AccessGrid";
+import { RoleAccess } from "@/components/RoleAccess";
 import { CopyButton } from "@/components/CopyButton";
 import { ConfirmSubmit } from "@/components/careers/ConfirmSubmit";
 import { deskTime } from "@/lib/time";
@@ -94,19 +94,11 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         <details className="mt-6 rounded-xl border border-ink/10 bg-white p-4" open={!users.length || Boolean(query.name)}>
           <summary className="cursor-pointer text-sm font-medium">Invite a person</summary>
           <form action={inviteUser} className="mt-4 grid gap-4">
-            <div className="grid gap-3 md:grid-cols-2">
+            <RoleAccess idPrefix="new" role={users.length ? "member" : "owner"} columns="md:grid-cols-2">
               <label className="text-sm">Name<input className={control} name="name" required maxLength={120} defaultValue={query.name || ""} /></label>
               <label className="text-sm">Email<input className={control} name="email" type="email" required maxLength={200} /></label>
               <label className="text-sm">Job title<input className={control} name="title" maxLength={120} placeholder="Designer, Writer, Sales" defaultValue={query.title || ""} /></label>
-              <label className="text-sm">
-                Role
-                <select className={control} name="role" defaultValue={users.length ? "member" : "owner"}>
-                  <option value="member">Member: only the areas below</option>
-                  <option value="owner">Owner: everything</option>
-                </select>
-              </label>
-            </div>
-            <AccessGrid idPrefix="new" />
+            </RoleAccess>
             <div><SubmitButton label="Create sign-in link" pendingLabel="Creating" dark /></div>
           </form>
         </details>
@@ -140,18 +132,10 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             </form>
             <form action={updateUser} className="mt-4 grid gap-4">
               <input type="hidden" name="id" value={user.id} />
-              <div className="grid gap-3 md:grid-cols-3">
+              <RoleAccess idPrefix={user.id} role={user.role} permissions={user.permissions} columns="md:grid-cols-3">
                 <label className="text-sm">Name<input className={control} name="name" defaultValue={user.name} maxLength={120} /></label>
                 <label className="text-sm">Job title<input className={control} name="title" defaultValue={user.title} maxLength={120} /></label>
-                <label className="text-sm">
-                  Role
-                  <select className={control} name="role" defaultValue={user.role}>
-                    <option value="member">Member</option>
-                    <option value="owner">Owner</option>
-                  </select>
-                </label>
-              </div>
-              <AccessGrid idPrefix={user.id} permissions={user.permissions} role={user.role} />
+              </RoleAccess>
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" name="active" defaultChecked={user.active} /> Active (switch off and save to block sign-in immediately)
               </label>

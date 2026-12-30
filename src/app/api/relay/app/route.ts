@@ -12,8 +12,8 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(request: Request) {
   const user = await currentUser();
-  if (!user || !(user.role === "owner" || can(user, "leads", "edit") || can(user, "inquiries", "edit"))) {
-    return new Response("Sign in with an account that can message customers to download the app.", { status: 403 });
+  if (!can(user, "phone", "view")) {
+    return new Response("Sign in with an account that can open Phone link to download the app.", { status: 403 });
   }
   const auto = new URL(request.url).searchParams.get("version") === "auto";
   const folder = path.join(process.cwd(), "apps/ux4u-relay/release");

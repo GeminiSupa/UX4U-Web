@@ -274,7 +274,7 @@ export default async function TaskPage({
                   </span>
                   <span className="flex items-center gap-3">
                     <span className={entry.ended_at ? "tabular-nums" : "font-medium text-moss"}>{entry.ended_at ? formatMinutes(entry.minutes) : `running ${formatMinutes(minutesOf(entry))}`}</span>
-                    {entry.user_id === user.id || manage ? (
+                    {entry.user_id === user.id || can(user, "timesheets", "edit") ? (
                       <form action={deleteTimeEntry}>
                         <input type="hidden" name="id" value={entry.id} />
                         <input type="hidden" name="next" value={here} />

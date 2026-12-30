@@ -16,7 +16,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (!user) return say("Sign in to open this file.", 403);
   if (!/^[0-9a-f-]{36}$/i.test(id)) return say("This file is gone.", 404);
   const { data } = await admin().from("email_messages").select("*").eq("id", id).maybeSingle();
-  if (!can(user, data?.kind === "application" ? "careers" : "inquiries", "view")) return say("You do not have access to this file.", 403);
+  if (!can(user, data?.kind === "application" ? "applicants" : "inquiries", "view")) return say("You do not have access to this file.", 403);
   const file = ((data?.files || []) as MailFile[])[Number(new URL(request.url).searchParams.get("n")) || 0];
   if (!data || !file) return say("This file is gone.", 404);
   const outgoing = data.direction === "out";

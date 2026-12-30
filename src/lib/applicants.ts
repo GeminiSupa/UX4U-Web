@@ -53,7 +53,7 @@ export async function recordStage(user: StaffUser, moved: { id: string; name: st
   await supabase.from("application_events").insert(changed.map((person) => ({ application_id: person.id, from_status: person.from, to_status: to, by_name: user.name || user.email })));
   // Older rows have no record of what the applicant knows. From this change on there is one.
   await supabase.from("job_applications").update({ told_status: "" }).in("id", changed.map((person) => person.id)).is("told_status", null);
-  const team = (await listUsers()).filter((person) => person.active && person.id !== user.id && can(person, "careers", "view"));
+  const team = (await listUsers()).filter((person) => person.active && person.id !== user.id && can(person, "applicants", "view"));
   const stage = applicationStatus(to).label;
   const one = changed.length === 1;
   const body = `${user.name || "Someone"} moved ${one ? changed[0].name : `${changed.length} applicants`} to ${stage}.`;

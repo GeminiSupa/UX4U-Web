@@ -1,13 +1,13 @@
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { can } from "@/lib/access";
-import { requireUser } from "@/lib/auth";
+import { requireArea } from "@/lib/auth";
 import { deskTime } from "@/lib/time";
 import { cancelMessage, revokePhone } from "@/lib/relay-actions";
 import { listDevices, listOutbox, relayReady, type OutboxItem, type RelayDevice } from "@/lib/relay";
 import { KeepFresh } from "@/components/relay/KeepFresh";
 import { PairPhone } from "@/components/relay/PairPhone";
 import { SendPanel } from "@/components/relay/SendPanel";
+import { ViewOnly } from "@/components/ViewOnly";
 import { ConfirmSubmit } from "@/components/careers/ConfirmSubmit";
 
 export const dynamic = "force-dynamic";
@@ -22,10 +22,9 @@ const STATUS: Record<OutboxItem["status"], { label: string; className: string }>
 };
 
 export default async function PhoneLinkPage() {
-  const user = await requireUser();
+  const user = await requireArea("phone", "view");
   const isOwner = user.role === "owner";
-  const canMessage = can(user, "leads", "edit") || can(user, "inquiries", "edit");
-  if (!isOwner && !canMessage) redirect("/dashboard?denied=leads");
+  const canMessage = can(user, "phone", "edit");
 
   const ready = await relayReady();
   const headerList = await headers();
@@ -57,6 +56,8 @@ export default async function PhoneLinkPage() {
           Almost ready. Run <code>supabase/messaging.sql</code> in the Supabase SQL editor once, then reload this page.
         </div>
       ) : null}
+
+      <ViewOnly show={!canMessage} />
 
       {ready ? <PairPhone base={base} isOwner={isOwner} /> : null}
 
@@ -118,7 +119,7 @@ export default async function PhoneLinkPage() {
         </section>
       ) : null}
 
-      {ready && canMessage ? (
+      {ready ? (
         <section className="rounded-2xl border border-ink/10 bg-white p-5">
           <h2 className="font-serif text-xl">Recent messages</h2>
           {outbox.length ? (
@@ -144,7 +145,7 @@ export default async function PhoneLinkPage() {
                       ) : null}
                       {item.status === "failed" && item.error ? <span className="block text-xs text-red-700">{item.error}</span> : null}
                     </span>
-                    {item.status === "queued" ? (
+                    {item.status === "queued" && canMessage ? (
                       <form action={cancelMessage}>
                         <input type="hidden" name="id" value={item.id} />
                         <button type="submit" className="min-h-8 rounded-full px-3 text-xs text-ink/60 hover:bg-ink/5">Cancel</button>

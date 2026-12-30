@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { can } from "@/lib/access";
-import { requireArea } from "@/lib/auth";
+import { requireArea, requireUser } from "@/lib/auth";
 import { loadFeed, popularTags, topPosters } from "@/lib/feed";
 import { cleanTag } from "@/lib/feed-shared";
 import { pushConfigured, pushPublicKey } from "@/lib/push";
@@ -12,7 +13,7 @@ import { PhoneApp } from "@/components/PhoneApp";
 
 export const dynamic = "force-dynamic";
 
-type Query = { tag?: string; author?: string; view?: string; before?: string; posted?: string; reblogged?: string; error?: string };
+type Query = { source?: string; tag?: string; author?: string; view?: string; before?: string; posted?: string; reblogged?: string; error?: string };
 
 const ERRORS: Record<string, string> = {
   empty: "Write something, or add a photo or link.",
@@ -33,8 +34,10 @@ function link(query: Query, change: Partial<Query>) {
 }
 
 export default async function FeedPage({ searchParams }: { searchParams: Promise<Query> }) {
-  const user = await requireArea("tasks", "view");
   const query = await searchParams;
+  // The installed app opens here. Someone without the feed starts on Home instead of on a refusal.
+  if (query.source === "app" && !can(await requireUser(), "feed", "view")) redirect("/dashboard");
+  const user = await requireArea("feed", "view");
   const tag = cleanTag(query.tag || "");
   const author = /^[0-9a-f-]{36}$/i.test(query.author || "") ? query.author : undefined;
   const liked = query.view === "liked";
@@ -101,7 +104,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
           </nav>
 
           {posts.map((post) => (
-            <FeedPostCard key={post.id} post={post} me={user.id} moderate={can(user, "tasks", "edit")} next={here} />
+            <FeedPostCard key={post.id} post={post} me={user.id} moderate={can(user, "feed", "edit")} next={here} />
           ))}
 
           {ready && !posts.length ? (

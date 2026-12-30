@@ -15,8 +15,8 @@ export const dynamic = "force-dynamic";
 const DAY = 86400000;
 
 export default async function WeeklyUpdatesPage({ searchParams }: { searchParams: Promise<{ week?: string; saved?: string; error?: string }> }) {
-  const user = await requireArea("tasks", "view");
-  const manage = can(user, "tasks", "edit");
+  const user = await requireArea("updates", "view");
+  const manage = can(user, "updates", "edit");
   const query = await searchParams;
   const current = weekStart();
   const asked = /^\d{4}-\d{2}-\d{2}$/.test(query.week || "") ? new Date(`${query.week}T00:00:00Z`) : null;
@@ -36,7 +36,7 @@ export default async function WeeklyUpdatesPage({ searchParams }: { searchParams
     entriesBetween(from, to, manage ? undefined : user.id).catch(() => []),
     user.bootstrap ? [] : sentBetween(user.id, from, to)
   ]);
-  const team = users.filter((person) => person.active && can(person, "tasks", "view"));
+  const team = users.filter((person) => person.active && can(person, "updates", "view"));
   const byUser = new Map(updates.map((update) => [update.user_id, update]));
   const mine = byUser.get(user.id);
   const now = Date.now();
@@ -67,7 +67,7 @@ export default async function WeeklyUpdatesPage({ searchParams }: { searchParams
 
   return (
     <div>
-      <Link href="/dashboard/tasks" className="text-sm text-ink/60">← Tasks</Link>
+      {can(user, "tasks", "view") ? <Link href="/dashboard/tasks" className="text-sm text-ink/60">← Tasks</Link> : null}
       <div className="mt-1 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-serif text-2xl">Weekly updates</h1>

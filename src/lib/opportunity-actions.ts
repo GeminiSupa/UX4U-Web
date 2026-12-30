@@ -17,7 +17,7 @@ const text = (form: FormData, name: string, max = 2000) => String(form.get(name)
 const refresh = () => revalidatePath("/dashboard", "layout");
 
 export async function checkNow(_previous: OpportunityState, _form: FormData): Promise<OpportunityState> {
-  const user = await requireArea("leads", "edit");
+  const user = await requireArea("opportunities", "edit");
   const result = await findOpportunities(false);
   refresh();
   if (result.state === "skipped") return { ok: false, message: "A check ran less than 2 minutes ago. Wait a moment, then try again." };
@@ -29,7 +29,7 @@ export async function checkNow(_previous: OpportunityState, _form: FormData): Pr
 }
 
 export async function addPost(_previous: OpportunityState, form: FormData): Promise<OpportunityState> {
-  const user = await requireArea("leads", "edit");
+  const user = await requireArea("opportunities", "edit");
   const shared = splitShared([text(form, "link", 2000), text(form, "words", 5000)]);
   if (shared.words.length < 20) {
     return { ok: false, message: "Paste the words of the post too, at least a sentence. The link alone cannot be read." };
@@ -47,7 +47,7 @@ export async function addPost(_previous: OpportunityState, form: FormData): Prom
 }
 
 export async function writeReply(_previous: OpportunityState, form: FormData): Promise<OpportunityState> {
-  await requireArea("leads", "edit");
+  await requireArea("opportunities", "edit");
   const id = text(form, "id", 60);
   if (!UUID.test(id)) return { ok: false, message: "That post no longer exists." };
   try {
@@ -60,7 +60,7 @@ export async function writeReply(_previous: OpportunityState, form: FormData): P
 }
 
 export async function setOpportunityStatus(form: FormData) {
-  const user = await requireArea("leads", "edit");
+  const user = await requireArea("opportunities", "edit");
   const id = text(form, "id", 60);
   const status = text(form, "status", 20);
   if (!UUID.test(id) || !isOpportunityStatus(status)) return;
@@ -77,6 +77,7 @@ export async function setOpportunityStatus(form: FormData) {
 }
 
 export async function opportunityToLead(form: FormData) {
+  await requireArea("opportunities", "edit");
   const user = await requireArea("leads", "edit");
   const id = text(form, "id", 60);
   if (!UUID.test(id)) return;
@@ -106,7 +107,7 @@ export async function opportunityToLead(form: FormData) {
 }
 
 export async function saveOpportunitySettings(_previous: OpportunityState, form: FormData): Promise<OpportunityState> {
-  const user = await requireArea("leads", "edit");
+  const user = await requireArea("opportunities", "edit");
   const checks = Number(form.get("checks_per_day"));
   const alert = Number(form.get("alert_score"));
   const { data, error } = await admin()

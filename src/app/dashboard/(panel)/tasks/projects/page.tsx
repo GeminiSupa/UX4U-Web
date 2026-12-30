@@ -54,8 +54,9 @@ function ProjectFields({ project, people, wide = true }: { project?: WorkProject
 }
 
 export default async function WorkProjectsPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; show?: string }> }) {
-  const user = await requireArea("tasks", "view");
-  const manage = can(user, "tasks", "edit");
+  const user = await requireArea("work_projects", "view");
+  const manage = can(user, "work_projects", "edit");
+  const seesTasks = can(user, "tasks", "view");
   const query = await searchParams;
   const [{ ready, projects }, { tasks }, people] = await Promise.all([listProjects(), listTasks(), staffDirectory().catch(() => [])]);
   const showAll = query.show === "all";
@@ -64,7 +65,7 @@ export default async function WorkProjectsPage({ searchParams }: { searchParams:
 
   return (
     <div>
-      <Link href="/dashboard/tasks" className="text-sm text-ink/60">← Tasks</Link>
+      {can(user, "tasks", "view") ? <Link href="/dashboard/tasks" className="text-sm text-ink/60">← Tasks</Link> : null}
       <div className="mt-1 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-serif text-2xl">Projects</h1>
@@ -104,7 +105,7 @@ export default async function WorkProjectsPage({ searchParams }: { searchParams:
               <div className="flex flex-1 flex-col p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <Link href={`/dashboard/tasks?project=${project.id}`} className="block truncate text-lg font-medium hover:underline">{project.name}</Link>
+                    {seesTasks ? <Link href={`/dashboard/tasks?project=${project.id}`} className="block truncate text-lg font-medium hover:underline">{project.name}</Link> : <p className="truncate text-lg font-medium">{project.name}</p>}
                     <p className="truncate text-xs text-ink/55">{[project.client, project.lead_name ? `Lead: ${project.lead_name}` : ""].filter(Boolean).join(" · ") || "No client"}</p>
                   </div>
                   <span className="shrink-0 rounded-full bg-ink/5 px-2 py-0.5 text-xs">{PROJECT_STATUSES.find((s) => s.id === project.status)?.label}</span>
@@ -125,7 +126,7 @@ export default async function WorkProjectsPage({ searchParams }: { searchParams:
                 </dl>
                 </>
                 ) : (
-                  <p className="mt-4 rounded-lg bg-ink/[0.03] px-3 py-4 text-sm text-ink/65">No tasks yet. Open the board to add the first one.</p>
+                  <p className="mt-4 rounded-lg bg-ink/[0.03] px-3 py-4 text-sm text-ink/65">No tasks yet.{seesTasks ? " Open the board to add the first one." : ""}</p>
                 )}
                 <p className="mt-3 text-xs text-ink/55">
                   {project.start_date && project.due_date ? `${fmt(project.start_date)} → ${fmt(project.due_date)}` : project.due_date ? `Deadline ${fmt(project.due_date)}` : project.start_date ? `Started ${fmt(project.start_date)}, no deadline` : "No dates set"}
@@ -143,9 +144,13 @@ export default async function WorkProjectsPage({ searchParams }: { searchParams:
                 ) : null}
                 <div className="mt-auto flex flex-wrap gap-2 pt-4 text-xs">
                   {project.customer_id && can(user, "leads", "view") ? <Link href={`/dashboard/leads/${project.customer_id}`} className="rounded-full bg-lime/40 px-3 py-1.5">Customer</Link> : null}
+                  {seesTasks ? (
+                  <>
                   <Link href={`/dashboard/tasks?project=${project.id}`} className="rounded-full bg-ink px-3 py-1.5 text-paper">Board</Link>
                   <Link href={`/dashboard/tasks?project=${project.id}&view=timeline`} className="rounded-full border border-ink/15 px-3 py-1.5">Timeline</Link>
                   <Link href={`/dashboard/tasks?project=${project.id}&view=list`} className="rounded-full border border-ink/15 px-3 py-1.5">List</Link>
+                  </>
+                  ) : null}
                 </div>
                 {manage ? (
                   <details className="mt-3 border-t border-ink/10 pt-3">

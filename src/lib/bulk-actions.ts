@@ -278,7 +278,7 @@ export async function bulkTasks(_previous: BulkState, form: FormData): Promise<B
 /* ---------------------------------------------------------------- Applicants */
 
 export async function bulkApplicants(_previous: BulkState, form: FormData): Promise<BulkState> {
-  const user = await requireArea("careers", "edit");
+  const user = await requireArea("applicants", "edit");
   const what = text(form, "do");
   const chosen = ids(form);
   if (!chosen.length) return answer(false, NONE);

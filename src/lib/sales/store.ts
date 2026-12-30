@@ -191,8 +191,8 @@ export async function salesFollowsLead(leadId: string, status: "interested" | "w
   }
 }
 
-/** Tells everyone who can see Leads. */
+/** Tells everyone who can see the Sales rep. */
 export async function tellSales(body: string, link: string, ownersOnly = false) {
-  const people = (await listUsers()).filter((person) => person.active && (ownersOnly ? person.role === "owner" : can(person, "leads", "view")));
+  const people = (await listUsers()).filter((person) => person.active && (ownersOnly ? person.role === "owner" : can(person, "sales", "view")));
   await Promise.all(people.map((person) => notify(person.id, { kind: "sales", body, link })));
 }

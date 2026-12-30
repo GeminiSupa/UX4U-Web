@@ -18,7 +18,7 @@ export async function YourDay({ user }: { user: StaffUser }) {
     seesTasks ? listTasks() : { tasks: [] },
     seesContent ? piecesOf(user.id) : [],
     can(user, "content", "edit") ? reviewCount() : 0,
-    seesTasks ? weeklyUpdates(weekStart()) : null,
+    can(user, "updates", "view") ? weeklyUpdates(weekStart()) : null,
     dayWork(user, today)
   ]);
   const taskReviews = can(user, "tasks", "edit") ? tasks.filter((task) => task.status === "review").length : 0;
@@ -36,7 +36,7 @@ export async function YourDay({ user }: { user: StaffUser }) {
       const due = dueWords(piece.due_on, piece.stage, today);
       return { key: piece.id, href: `${STUDIO}/${piece.id}`, title: nameOf(piece), what: kindOf(piece.kind).label, when: piece.returned ? "Sent back" : due.text, urgent: piece.returned || due.tone === "late", order: piece.returned ? "0" : piece.due_on || "9999" };
     }),
-    ...work.interviews.map((item) => ({ key: `interview-${item.id}`, href: can(user, "careers", "view") ? `/dashboard/careers/applicants/${item.id}` : /^https:\/\//i.test(item.where) ? item.where : "/dashboard", title: `${item.name}, ${item.job}`, what: "Interview", when: deskTime(item.at), urgent: studioDay(item.at) === today, order: studioDay(item.at) })),
+    ...work.interviews.map((item) => ({ key: `interview-${item.id}`, href: can(user, "applicants", "view") ? `/dashboard/careers/applicants/${item.id}` : /^https:\/\//i.test(item.where) ? item.where : "/dashboard", title: `${item.name}, ${item.job}`, what: "Interview", when: deskTime(item.at), urgent: studioDay(item.at) === today, order: studioDay(item.at) })),
     ...work.leads.map((item) => ({ key: `lead-${item.id}`, href: `/dashboard/leads/${item.id}`, title: item.name, what: "Lead", when: item.on < today ? "Follow-up late" : "Follow up today", urgent: item.on < today, order: item.on }))
   ].sort((a, b) => a.order.localeCompare(b.order));
   // The weekly update is asked for from Friday on.

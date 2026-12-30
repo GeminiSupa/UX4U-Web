@@ -116,7 +116,7 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
   const emails = current && ready ? await sentEmails("inquiry", current.id) : [];
   const status = emailStatus();
   const seesLeads = can(user, "leads", "edit");
-  const movesApplicants = canEdit && can(user, "careers", "edit") && current?.source === "email" && !current.spam;
+  const movesApplicants = canEdit && can(user, "applicants", "edit") && current?.source === "email" && !current.spam;
   const jobs = movesApplicants ? (await getAllJobs()).filter((job) => job.status !== "draft") : [];
   const links = current ? phoneLinks(current) : null;
 
@@ -243,7 +243,7 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
                 {canEdit && isEmailAddress(current.email) ? <a className="inline-flex h-8 items-center rounded-full bg-ink px-3 text-paper" href="#reply">Reply</a> : null}
                 {links.whatsapp ? <a className="inline-flex h-8 items-center rounded-full bg-moss px-3 text-white" href={links.whatsapp} target="_blank" rel="noreferrer">WhatsApp</a> : null}
                 {links.call ? <a className="inline-flex h-8 items-center rounded-full border border-ink/15 px-3" href={links.call}>Call</a> : null}
-                {canEdit && current.phone ? (
+                {canEdit && current.phone && can(user, "phone", "edit") ? (
                   <SendMessageButton
                     phone={current.phone}
                     whatsapp={current.phone.replace(/\D/g, "").replace(/^00/, "").replace(/^0/, "92")}

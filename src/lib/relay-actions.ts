@@ -34,10 +34,10 @@ export async function startPairing(_previous: PairState, form: FormData): Promis
   }
 }
 
-/** Members who can edit leads or inquiries may send a message. */
+/** Members with Edit on Phone link may send a message. */
 export async function sendMessage(_previous: ReplyState, form: FormData): Promise<ReplyState> {
   const user = await requireUser();
-  if (!(can(user, "leads", "edit") || can(user, "inquiries", "edit"))) {
+  if (!can(user, "phone", "edit")) {
     return reply(false, "You do not have permission to send messages.");
   }
   const channel = (String(form.get("channel") || "") === "whatsapp" ? "whatsapp" : "sms") as Channel;
@@ -83,7 +83,7 @@ export async function revokePhone(form: FormData): Promise<void> {
 
 export async function cancelMessage(form: FormData): Promise<void> {
   const user = await requireUser();
-  if (!(can(user, "leads", "edit") || can(user, "inquiries", "edit"))) return;
+  if (!can(user, "phone", "edit")) return;
   const id = String(form.get("id") || "");
   if (id) {
     await cancelQueued(id);

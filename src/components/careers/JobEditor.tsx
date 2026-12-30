@@ -53,7 +53,7 @@ const STATUS_CHIP: Record<JobStatus, string> = {
   closed: "bg-amber-50 text-amber-900"
 };
 
-export function JobEditor({ initial, applicants }: { initial: EditorJob; applicants: number }) {
+export function JobEditor({ initial, applicants, seesApplicants }: { initial: EditorJob; applicants: number; seesApplicants: boolean }) {
   const [job, setJob] = useState<EditorJob>(initial);
   const [dirty, setDirty] = useState(false);
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
@@ -149,7 +149,7 @@ export function JobEditor({ initial, applicants }: { initial: EditorJob; applica
         <span className={`rounded-full px-2.5 py-1 text-xs ${STATUS_CHIP[job.status]}`}>{{ draft: "Draft", open: "Open", closed: "Closed" }[job.status]}</span>
         <span className="text-xs text-ink/50" aria-live="polite">{pending ? "Saving…" : dirty ? "Unsaved changes" : message?.tone === "ok" ? message.text : ""}</span>
         <span className="flex-1" />
-        {job.id ? (
+        {job.id && seesApplicants ? (
           <Link href={`/dashboard/careers/applicants?job=${job.id}`} className={ghost}>
             {applicants} applicant{applicants === 1 ? "" : "s"}
           </Link>

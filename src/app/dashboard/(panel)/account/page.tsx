@@ -1,4 +1,4 @@
-import { knownMessage, PASSWORD_MIN, visibleAreas } from "@/lib/access";
+import { knownMessage, levelOf, PASSWORD_MIN, visibleAreas } from "@/lib/access";
 import { requireUser } from "@/lib/auth";
 import { changePassword, updateProfile } from "@/lib/user-actions";
 import { control } from "@/lib/ui";
@@ -33,7 +33,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           {user.role !== "owner"
             ? areas.map((area) => (
                 <li key={area.id} className="rounded-full bg-ink/5 px-3 py-1">
-                  {area.label} · {user.permissions[area.id]}
+                  {area.label} · {levelOf(user, area.id)}
                 </li>
               ))
             : null}

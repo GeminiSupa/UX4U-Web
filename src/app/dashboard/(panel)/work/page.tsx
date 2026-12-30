@@ -32,8 +32,8 @@ function period(kind: string, offset: number) {
 }
 
 export default async function WorkPage({ searchParams }: { searchParams: Promise<{ p?: string; o?: string; error?: string }> }) {
-  const user = await requireArea("tasks", "view");
-  const manage = can(user, "tasks", "edit");
+  const user = await requireArea("timesheets", "view");
+  const manage = can(user, "timesheets", "edit");
   const query = await searchParams;
   const kind = query.p === "month" ? "month" : "week";
   const offset = Math.max(-52, Math.min(0, Number(query.o) || 0));
@@ -73,7 +73,7 @@ export default async function WorkPage({ searchParams }: { searchParams: Promise
 
   return (
     <div className="max-w-6xl">
-      <Link href="/dashboard/tasks" className="text-sm text-ink/60">← Tasks</Link>
+      {can(user, "tasks", "view") ? <Link href="/dashboard/tasks" className="text-sm text-ink/60">← Tasks</Link> : null}
       <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-serif text-2xl">Timesheets & work reports</h1>

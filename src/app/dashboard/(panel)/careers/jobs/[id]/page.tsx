@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { can } from "@/lib/access";
 import { requireArea } from "@/lib/auth";
 import { applicationCounts, getJobById } from "@/lib/careers";
 import { JobEditor, type EditorJob } from "@/components/careers/JobEditor";
@@ -12,7 +13,7 @@ function dateInput(iso: string | null) {
 }
 
 export default async function EditJobPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireArea("careers", "edit");
+  const user = await requireArea("careers", "edit");
   const { id } = await params;
 
   let initial: EditorJob;
@@ -66,5 +67,5 @@ export default async function EditJobPage({ params }: { params: Promise<{ id: st
     };
   }
 
-  return <JobEditor initial={initial} applicants={applicants} />;
+  return <JobEditor initial={initial} applicants={applicants} seesApplicants={can(user, "applicants", "view")} />;
 }

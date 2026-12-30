@@ -19,9 +19,10 @@ function jobState(job: { status: string; closesAt: string | null }) {
 export default async function CareersDeskPage({ searchParams }: { searchParams: Promise<{ deleted?: string; error?: string }> }) {
   const user = await requireArea("careers", "view");
   const canEdit = can(user, "careers", "edit");
+  const seesApplicants = can(user, "applicants", "view");
   const query = await searchParams;
   const ready = await careersReady();
-  const [jobs, counts, recent] = await Promise.all([getAllJobs(), applicationCounts(), getApplications({}, 6)]);
+  const [jobs, counts, recent] = await Promise.all([getAllJobs(), applicationCounts(), seesApplicants ? getApplications({}, 6) : []]);
   const open = jobs.filter((job) => job.status === "open" && isAccepting(job)).length;
   const fresh = counts.byStatus.new || 0;
   const inPlay = ["shortlisted", "interview", "offer"].reduce((sum, id) => sum + (counts.byStatus[id] || 0), 0);
@@ -53,7 +54,7 @@ export default async function CareersDeskPage({ searchParams }: { searchParams: 
           ["New applicants", fresh, "/dashboard/careers/applicants?status=new"],
           ["Shortlist → offer", inPlay, "/dashboard/careers/applicants?status=shortlisted"],
           ["All applicants", counts.total, "/dashboard/careers/applicants"]
-        ].map(([label, value, href]) => (
+        ].slice(0, seesApplicants ? 4 : 1).map(([label, value, href]) => (
           <Link key={String(label)} href={String(href)} className="rounded-xl border border-ink/10 bg-white p-4 hover:border-ink/25">
             <dt className="text-xs text-ink/60">{label}</dt>
             <dd className="mt-1 font-serif text-2xl">{value}</dd>
@@ -95,7 +96,7 @@ export default async function CareersDeskPage({ searchParams }: { searchParams: 
                   </td>
                   <td data-label="Status" className="px-4 py-3"><span className={`rounded-full px-2 py-0.5 text-xs ${state.tone}`}>{state.label}</span></td>
                   <td data-label="Applicants" className="px-4 py-3">
-                    <Link href={`/dashboard/careers/applicants?job=${job.id}`} className="text-moss hover:underline">{total}</Link>
+                    {seesApplicants ? <Link href={`/dashboard/careers/applicants?job=${job.id}`} className="text-moss hover:underline">{total}</Link> : total}
                   </td>
                   <td data-label="Closes" className="px-4 py-3 text-xs text-ink/55">{dateLabel(job.closesAt) || "—"}</td>
                   <td data-label="Updated" className="px-4 py-3 text-xs text-ink/55">{dateLabel(job.updatedAt)}</td>
@@ -122,6 +123,8 @@ export default async function CareersDeskPage({ searchParams }: { searchParams: 
         </table>
       </div>
 
+      {seesApplicants ? (
+        <>
       <div className="mt-8 flex items-center justify-between">
         <h2 className="text-lg font-medium">Latest applicants</h2>
         <Link href="/dashboard/careers/applicants" className="text-sm text-moss">All applicants →</Link>
@@ -149,6 +152,8 @@ export default async function CareersDeskPage({ searchParams }: { searchParams: 
       <p className="mt-6 text-xs text-ink/45">
         Pipeline: {APPLICATION_STATUSES.map((status) => `${status.label} ${counts.byStatus[status.id] || 0}`).join(" · ")}
       </p>
+        </>
+      ) : null}
     </div>
   );
 }

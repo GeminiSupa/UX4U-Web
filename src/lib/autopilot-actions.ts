@@ -15,7 +15,7 @@ function on(form: FormData, name: string) {
 }
 
 export async function saveAutomationSettings(form: FormData) {
-  const user = await requireArea("posts", "edit");
+  const user = await requireArea("autopilot", "edit");
   const frequency = Math.min(30, Math.max(1, Number(form.get("frequency_days")) || 7));
   const leadLimit = [25, 50, 80].includes(Number(form.get("lead_limit"))) ? Number(form.get("lead_limit")) : 25;
   const row = {
@@ -35,7 +35,7 @@ export async function saveAutomationSettings(form: FormData) {
 }
 
 export async function runAutomationNow() {
-  const user = await requireArea("posts", "edit");
+  const user = await requireArea("autopilot", "edit");
   const result = await runGrowthAutopilot("manual", true);
   await logActivity(user, "posts", "Ran Growth Autopilot", result.ok ? "Complete" : (result.error || result.errors?.join(" | ") || "Failed"));
   revalidatePath("/dashboard/posts/autopilot");

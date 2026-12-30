@@ -14,8 +14,8 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 export default async function SalesSetupPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const user = await requireArea("leads", "view");
-  const canEdit = can(user, "leads", "edit");
+  const user = await requireArea("sales", "view");
+  const canEdit = can(user, "sales", "edit");
   const owner = user.role === "owner";
   const settings = await getSalesSettings();
   if (!settings) return <NeedsSetup />;

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { can } from "./access";
 import { getUserById, logActivity, requireArea, requireUser } from "./auth";
-import { isAboutKind } from "./crm-shared";
+import { aboutArea, isAboutKind } from "./crm-shared";
 import { admin } from "./supabase";
 import { canCloseTask, canModifyTask, getTask, isPriority, isStatus, notify, runningEntry, type TaskStatus } from "./team";
 import { getProject } from "./workspace";
@@ -102,7 +102,7 @@ export async function createTask(form: FormData) {
   // A task made from a customer or applicant keeps a link to them (supabase/crm.sql).
   const kind = form.get("about_kind");
   const aboutId = uuid(text(form, "about_id"));
-  const sees = isAboutKind(kind) && can(user, kind === "inquiry" ? "inquiries" : kind === "application" ? "careers" : "leads", "view");
+  const sees = isAboutKind(kind) && can(user, aboutArea(kind), "view");
   const about = sees && aboutId ? { about_kind: kind, about_id: aboutId } : {};
   let result = await admin().from("tasks").insert({ ...row, ...about }).select("id").single();
   if (missingColumn(result.error)) result = await admin().from("tasks").insert(row).select("id").single();
@@ -233,8 +233,14 @@ export async function stopTimer(form: FormData) {
   redirect(next.startsWith("/dashboard") ? next : "/dashboard/tasks");
 }
 
+/** Hours are logged on a task or on Timesheets, so either area is enough. */
+async function requireTime() {
+  const user = await requireUser();
+  return can(user, "tasks", "view") ? user : requireArea("timesheets", "view");
+}
+
 export async function addTimeEntry(form: FormData) {
-  const user = await requireArea("tasks", "view");
+  const user = await requireTime();
   if (user.bootstrap) redirect("/dashboard/work?error=setup");
   const minutes = Math.round(Number(text(form, "hours", 10) || 0) * 60) + Math.round(Number(text(form, "minutes", 10) || 0));
   const day = Date.parse(text(form, "date", 20) || "");
@@ -258,10 +264,10 @@ export async function addTimeEntry(form: FormData) {
 }
 
 export async function deleteTimeEntry(form: FormData) {
-  const user = await requireArea("tasks", "view");
+  const user = await requireTime();
   const id = uuid(text(form, "id"));
   const { data } = await admin().from("time_entries").select("user_id").eq("id", id).maybeSingle();
-  if (data && (data.user_id === user.id || can(user, "tasks", "edit"))) {
+  if (data && (data.user_id === user.id || can(user, "timesheets", "edit"))) {
     await admin().from("time_entries").delete().eq("id", id);
     await logActivity(user, "tasks", "Deleted a time entry");
   }

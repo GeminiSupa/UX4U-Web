@@ -2,7 +2,7 @@ import Link from "next/link";
 import { SiteBadge } from "@/components/SiteBadge";
 import { AlertsPrompt } from "@/components/AlertsPrompt";
 import { SitePicker } from "@/components/SitePicker";
-import { AREAS, can } from "@/lib/access";
+import { AREAS, can, visibleAreas } from "@/lib/access";
 import { requireUser } from "@/lib/auth";
 import { contentSite, HOME_SITE, siteFace } from "@/lib/content-sites";
 import { countRows, databaseReady, ensureSeed, getPosts, getProjects, getTeam } from "@/lib/data";
@@ -55,7 +55,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
       <h1 className="font-serif text-2xl">Hello{user.name ? `, ${user.name.split(" ")[0]}` : ""}</h1>
       {deniedLabel ? (
         <p className="mt-3 rounded-lg border border-amber-800/20 bg-amber-50 px-3 py-2 text-sm">
-          You do not have access to {deniedLabel}, or only have view access. Ask an owner if you need it.
+          You do not have access to {deniedLabel}, or can only view it. Ask an owner if you need it.
         </p>
       ) : null}
       {!ready && user.role === "owner" ? (
@@ -98,8 +98,14 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
             </Link>
           ))}
         </div>
+      ) : visibleAreas(user).length ? (
+        <ul className="mt-6 grid max-w-5xl grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
+          {visibleAreas(user).map((area) => (
+            <li key={area.id}><Link href={area.href} className="flex min-h-11 items-center rounded-xl border border-ink/10 bg-white px-3 py-2 text-sm hover:border-ink/25">{area.label}</Link></li>
+          ))}
+        </ul>
       ) : (
-        <p className="mt-6 text-sm text-ink/60">No areas are shared with you yet. An owner can give you access on the People page.</p>
+        <p className="mt-6 text-sm text-ink/60">No pages are shared with you yet. An owner can give you access on the People page.</p>
       )}
       {inbox ? (
         <section className="mt-6 max-w-5xl">

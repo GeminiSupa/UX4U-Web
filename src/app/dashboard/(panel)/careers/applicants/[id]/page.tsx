@@ -35,8 +35,8 @@ export default async function ApplicantPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ saved?: string; error?: string }>;
 }) {
-  const user = await requireArea("careers", "view");
-  const canEdit = can(user, "careers", "edit");
+  const user = await requireArea("applicants", "view");
+  const canEdit = can(user, "applicants", "edit");
   const { id } = await params;
   const query = await searchParams;
   const item = await getApplication(id);

@@ -1,19 +1,35 @@
 /** Desk areas and who may see or change them. Pure logic, safe on client and server. */
 
+/** Menu headings, in menu order. */
+export const AREA_GROUPS = ["Posts by website", "Customers", "Team work", "UX4U website", "Reports"] as const;
+
+/**
+ * Every page in the menu, in menu order. The menu and the access choices are both made from this list,
+ * so a page added here shows up in both.
+ */
 export const AREAS = [
-  { id: "analytics", label: "Analytics", href: "/dashboard/analytics", hint: "Visitors, sources and KPIs" },
-  { id: "tasks", label: "Tasks & time", href: "/dashboard/tasks", hint: "View: own tasks and timer. Edit: manage everyone" },
-  { id: "content", label: "Content studio", href: "/dashboard/studio", hint: "View: write and send for review. Edit: approve, assign, manage brands" },
-  { id: "chat", label: "Team chat", href: "/dashboard/chat", hint: "Channels for the team" },
-  { id: "trends", label: "Trend watch", href: "/dashboard/trends", hint: "Weekly AI and web briefing" },
-  { id: "team", label: "Team page", href: "/dashboard/team", hint: "Public team profiles" },
-  { id: "projects", label: "Case studies", href: "/dashboard/projects", hint: "Finished work shown on ux4u.site" },
-  { id: "offers", label: "Offers", href: "/dashboard/offers", hint: "Packages on the home page" },
-  { id: "posts", label: "Posts", href: "/dashboard/posts", hint: "Edit: write and publish on every website" },
-  { id: "directory", label: "Directory", href: "/dashboard/directory", hint: "Public map search" },
-  { id: "leads", label: "Leads", href: "/dashboard/leads", hint: "Customers, the sales rep and opportunities" },
-  { id: "inquiries", label: "Inbox", href: "/dashboard/inquiries", hint: "Contact form messages and every email to the studio mailbox" },
-  { id: "careers", label: "Careers", href: "/dashboard/careers", hint: "View: jobs and applicants. Edit: post jobs and move applicants" }
+  { id: "posts", group: "Posts by website", label: "Posts", href: "/dashboard/posts", hint: "Edit: write and publish on every website" },
+  { id: "autopilot", group: "Posts by website", label: "Growth Autopilot", href: "/dashboard/posts/autopilot", hint: "Edit: change the settings and run it. Sending its emails also needs Edit on Leads" },
+  { id: "inquiries", group: "Customers", label: "Inbox", href: "/dashboard/inquiries", hint: "Contact form messages and every email to the studio mailbox" },
+  { id: "sales", group: "Customers", label: "Sales rep", href: "/dashboard/sales", hint: "View: campaigns and answers. Edit: approve and send emails" },
+  { id: "opportunities", group: "Customers", label: "Opportunities", href: "/dashboard/opportunities", hint: "Public posts by people who want to hire. Edit: search, reply and sort them" },
+  { id: "leads", group: "Customers", label: "Leads", href: "/dashboard/leads", hint: "Customers and their details" },
+  { id: "directory", group: "Customers", label: "Find businesses", href: "/dashboard/directory", hint: "Map search. Saving what you find needs Edit on Leads" },
+  { id: "phone", group: "Customers", label: "Phone link", href: "/dashboard/phone", hint: "View: phones and sent messages. Edit: send texts and WhatsApp" },
+  { id: "tasks", group: "Team work", label: "Tasks", href: "/dashboard/tasks", hint: "View: own tasks and timer. Edit: manage everyone" },
+  { id: "work_projects", group: "Team work", label: "Work projects", href: "/dashboard/tasks/projects", hint: "Edit: create, change and delete projects. Opening a board needs Tasks" },
+  { id: "content", group: "Team work", label: "Content studio", href: "/dashboard/studio", hint: "View: write and send for review. Edit: approve, assign, manage brands" },
+  { id: "feed", group: "Team work", label: "Team feed", href: "/dashboard/feed", hint: "View: read, post and like. Edit: also remove what others post" },
+  { id: "chat", group: "Team work", label: "Team chat", href: "/dashboard/chat", hint: "Channels for the team" },
+  { id: "updates", group: "Team work", label: "Weekly updates", href: "/dashboard/updates", hint: "View: post an own update. Edit: follow everyone's hours and blockers" },
+  { id: "timesheets", group: "Team work", label: "Timesheets", href: "/dashboard/work", hint: "View: own hours. Edit: everyone's hours" },
+  { id: "projects", group: "UX4U website", label: "Case studies", href: "/dashboard/projects", hint: "Finished work shown on ux4u.site" },
+  { id: "offers", group: "UX4U website", label: "Offers", href: "/dashboard/offers", hint: "Packages on the home page" },
+  { id: "team", group: "UX4U website", label: "Team page", href: "/dashboard/team", hint: "Public team profiles" },
+  { id: "careers", group: "UX4U website", label: "Careers", href: "/dashboard/careers", hint: "Edit: post and change jobs" },
+  { id: "applicants", group: "UX4U website", label: "Applicants", href: "/dashboard/careers/applicants", hint: "View: applications and CVs. Edit: move, email and delete applicants" },
+  { id: "analytics", group: "Reports", label: "Analytics", href: "/dashboard/analytics", hint: "Visitors, sources and KPIs" },
+  { id: "trends", group: "Reports", label: "Trend watch", href: "/dashboard/trends", hint: "Weekly AI and web briefing" }
 ] as const;
 
 export type Area = (typeof AREAS)[number]["id"];
@@ -39,6 +55,22 @@ export type StaffUser = {
 const LEVELS: Level[] = ["none", "view", "edit"];
 const AREA_IDS = new Set<string>(AREAS.map((area) => area.id));
 
+/**
+ * Pages that used to be part of another area. Until an owner saves a choice for them, they follow that
+ * area, so nobody gained or lost a page when they got their own line. `editOnly`: View there gave nothing here.
+ */
+const FOLLOWS: Partial<Record<Area, { areas: Area[]; editOnly?: boolean }>> = {
+  autopilot: { areas: ["posts"] },
+  sales: { areas: ["leads"] },
+  opportunities: { areas: ["leads"] },
+  phone: { areas: ["leads", "inquiries"], editOnly: true },
+  work_projects: { areas: ["tasks"] },
+  feed: { areas: ["tasks"] },
+  updates: { areas: ["tasks"] },
+  timesheets: { areas: ["tasks"] },
+  applicants: { areas: ["careers"] }
+};
+
 export function isArea(value: string): value is Area {
   return AREA_IDS.has(value);
 }
@@ -51,7 +83,12 @@ export function levelOf(user: Pick<StaffUser, "role" | "permissions"> | null, ar
   if (!user) return "none";
   if (user.role === "owner") return "edit";
   const level = user.permissions[area];
-  return isLevel(level) ? level : "none";
+  if (isLevel(level)) return level;
+  const follows = FOLLOWS[area];
+  if (!follows) return "none";
+  const levels = follows.areas.map((other) => levelOf(user, other));
+  if (levels.includes("edit")) return "edit";
+  return !follows.editOnly && levels.includes("view") ? "view" : "none";
 }
 
 export function can(user: Pick<StaffUser, "role" | "permissions"> | null, area: Area, need: "view" | "edit") {
@@ -63,12 +100,12 @@ export function isOwner(user: Pick<StaffUser, "role"> | null) {
   return user?.role === "owner";
 }
 
-/** Keeps only known areas with known levels; drops "none" to keep rows small. */
+/** Keeps only known areas with known levels. "none" is kept only where leaving it out would mean "same as another area". */
 export function cleanPermissions(raw: unknown): Permissions {
   const result: Permissions = {};
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return result;
   for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
-    if (isArea(key) && isLevel(value) && value !== "none") result[key] = value;
+    if (isArea(key) && isLevel(value) && (value !== "none" || FOLLOWS[key])) result[key] = value;
   }
   return result;
 }
@@ -82,8 +119,18 @@ export function permissionsFromEntries(entries: Iterable<[string, unknown]>): Pe
   return cleanPermissions(raw);
 }
 
+/** Short text that changes whenever a person's role or access does. Open tabs compare it to keep their menu current. */
+export function accessKey(user: Pick<StaffUser, "role" | "permissions">) {
+  return [user.role, ...AREAS.map((area) => `${area.id}:${levelOf(user, area.id)}`)].join(" ");
+}
+
 export function visibleAreas(user: Pick<StaffUser, "role" | "permissions"> | null) {
   return AREAS.filter((area) => can(user, area.id, "view"));
+}
+
+/** A project's board is on the Tasks page. Without Tasks, the project list is as far as someone gets. */
+export function projectHref(user: Pick<StaffUser, "role" | "permissions">, id: string) {
+  return can(user, "tasks", "view") ? `/dashboard/tasks?project=${id}` : "/dashboard/tasks/projects";
 }
 
 /** Directory saves rows into Leads, so saving needs edit rights on Leads. */

@@ -31,6 +31,7 @@ export function Desk({
   who,
   canWrite,
   unread: unreadAtLoad = 0,
+  access,
   timer = null
 }: {
   children: React.ReactNode;
@@ -39,12 +40,14 @@ export function Desk({
   /** May write posts, so the write buttons are shown. */
   canWrite: boolean;
   unread?: number;
+  /** What this person could open when the menu was drawn. */
+  access: string;
   timer?: { startedAt: string; title: string } | null;
 }) {
   const path = usePathname();
   const site = useSearchParams().get("site") || "";
   const menu = useRef<HTMLDialogElement>(null);
-  const { unread, toast } = useLiveAlerts(unreadAtLoad, !who.setup);
+  const { unread, toast } = useLiveAlerts(unreadAtLoad, access, !who.setup);
   const links = groups.flatMap((group) => group.links);
   const matches = (href: string) => (href === "/dashboard" ? path === href : path === href || path.startsWith(`${href}/`));
   const inPosts = path.startsWith("/dashboard/posts") && !path.startsWith("/dashboard/posts/autopilot");
@@ -67,6 +70,11 @@ export function Desk({
     { href: "/dashboard/tasks", label: "Tasks", icon: "tasks", show: has("/dashboard/tasks") },
     { href: "/dashboard/feed", label: "Feed", icon: "feed", show: !canWrite && has("/dashboard/feed") }
   ].filter((tab) => tab.show);
+  // Someone without those screens gets the ones they do have, in menu order.
+  for (const link of links) {
+    if (tabs.length >= 4) break;
+    if (TAB_ICONS[link.href] && !tabs.some((tab) => tab.href === link.href)) tabs.push({ href: link.href, label: link.label, icon: TAB_ICONS[link.href], show: true });
+  }
   const tabOn = tabs.map((tab) => tab.href).filter(matches).sort((a, b) => b.length - a.length)[0];
 
   const bell = !who.setup ? (
@@ -218,6 +226,20 @@ function Icon({ name, size }: { name: string; size: number }) {
   );
 }
 
+/** Pages that may fill an empty place in the phone tab bar. Their names fit under an icon. */
+const TAB_ICONS: Record<string, string> = {
+  "/dashboard/inquiries": "inbox",
+  "/dashboard/sales": "people",
+  "/dashboard/opportunities": "search",
+  "/dashboard/leads": "people",
+  "/dashboard/phone": "phone",
+  "/dashboard/feed": "feed",
+  "/dashboard/work": "clock",
+  "/dashboard/careers": "people",
+  "/dashboard/careers/applicants": "people",
+  "/dashboard/analytics": "chart"
+};
+
 const ICONS: Record<string, React.ReactNode> = {
   home: <><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="M9 22V12h6v10" /></>,
   posts: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6M8 13h8M8 17h5" /></>,
@@ -226,6 +248,12 @@ const ICONS: Record<string, React.ReactNode> = {
   tasks: <><path d="m9 11 3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></>,
   studio: <><rect x="3" y="4" width="5" height="16" rx="1.5" /><rect x="10" y="4" width="5" height="10" rx="1.5" /><rect x="17" y="4" width="4" height="13" rx="1.5" /></>,
   chat: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
+  inbox: <><path d="M3 13h5l2 3h4l2-3h5" /><path d="M5.5 5h13L21 13v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5z" /></>,
+  people: <><circle cx="9" cy="8" r="4" /><path d="M2 21a7 7 0 0 1 14 0M16 4.5a4 4 0 0 1 0 7M18.5 15a7 7 0 0 1 3.5 6" /></>,
+  search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></>,
+  phone: <><rect x="6" y="2" width="12" height="20" rx="2.5" /><path d="M11 18h2" /></>,
+  clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
+  chart: <path d="M4 20V10M10 20V4M16 20v-7M21 20H3" />,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   bell: <><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></>
 };

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CopyButton } from "@/components/CopyButton";
 import { StateForm } from "@/components/StateForm";
 import { ViewOnly } from "@/components/ViewOnly";
-import { can } from "@/lib/access";
+import { can, levelOf, type Level } from "@/lib/access";
 import { aiConfigured } from "@/lib/ai";
 import { requireArea } from "@/lib/auth";
 import { getOpportunitySettings, listOpportunities, opportunityTotals, type Opportunity } from "@/lib/opportunities";
@@ -25,7 +25,7 @@ const MOVES: Record<OpportunityStatus, { to: OpportunityStatus; label: string }[
 const postedOn = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 const small = "min-h-8 rounded-full border border-ink/15 bg-white px-3 text-sm hover:bg-ink/5";
 
-function Card({ post, canEdit, marked }: { post: Opportunity; canEdit: boolean; marked: boolean }) {
+function Card({ post, canEdit, leads, marked }: { post: Opportunity; canEdit: boolean; leads: Level; marked: boolean }) {
   const facts = [post.service, post.budget && `Budget: ${post.budget}`, post.location].filter(Boolean);
   return (
     <li id={post.id} className={`rounded-xl border bg-white p-4 ${marked ? "border-moss" : "border-ink/10"}`}>
@@ -72,14 +72,14 @@ function Card({ post, canEdit, marked }: { post: Opportunity; canEdit: boolean; 
                 <button type="submit" className={small}>{move.label}</button>
               </form>
             ))}
-            {post.lead_id ? (
+            {post.lead_id ? leads === "none" ? null : (
               <Link href={`/dashboard/leads/${post.lead_id}`} className="inline-flex min-h-8 items-center px-2 text-sm text-moss">Open lead</Link>
-            ) : (
+            ) : leads === "edit" ? (
               <form action={opportunityToLead}>
                 <input type="hidden" name="id" value={post.id} />
                 <button type="submit" className={small}>Save to Leads</button>
               </form>
-            )}
+            ) : null}
           </>
         ) : null}
       </div>
@@ -88,8 +88,8 @@ function Card({ post, canEdit, marked }: { post: Opportunity; canEdit: boolean; 
 }
 
 export default async function OpportunitiesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const user = await requireArea("leads", "view");
-  const canEdit = can(user, "leads", "edit");
+  const user = await requireArea("opportunities", "view");
+  const canEdit = can(user, "opportunities", "edit");
   const raw = await searchParams;
   const one = (name: string) => (typeof raw[name] === "string" ? (raw[name] as string) : "");
   const settings = await getOpportunitySettings();
@@ -221,7 +221,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
       </nav>
 
       {ordered.length ? (
-        <ul className="mt-4 grid gap-3">{ordered.map((post) => <Card key={post.id} post={post} canEdit={canEdit} marked={post.id === marked} />)}</ul>
+        <ul className="mt-4 grid gap-3">{ordered.map((post) => <Card key={post.id} post={post} canEdit={canEdit} leads={levelOf(user, "leads")} marked={post.id === marked} />)}</ul>
       ) : (
         <p className="mt-8 text-sm text-ink/55">{status === "new" ? "Nothing waiting. Press Check now, or add a post you saw." : "Nothing here yet."}</p>
       )}

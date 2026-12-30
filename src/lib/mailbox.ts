@@ -72,7 +72,7 @@ type Header = {
 };
 type Person = { kind: Kind; id: string; name: string; email: string; created: number; spam: boolean };
 type Match = { kind: Kind; refId: string; person: string; spam: boolean };
-type Alert = { area: "inquiries" | "careers"; body: string; link: string; kind: string };
+type Alert = { area: "inquiries" | "applicants"; body: string; link: string; kind: string };
 
 function chunks<T>(items: T[], size = 40) {
   return Array.from({ length: Math.ceil(items.length / size) }, (_, index) => items.slice(index * size, (index + 1) * size));
@@ -178,7 +178,7 @@ async function storeAnswer(save: Save, fresh: boolean): Promise<{ stored: boolea
     await supabase.from("inquiries").update(patch).eq("id", match.refId);
   }
   if (item.seen) return { stored: true };
-  return { stored: true, alert: { area: inquiry ? "inquiries" : "careers", kind: "answer", body: `${match.person} answered your email.`, link: pathOf(match.kind, match.refId) } };
+  return { stored: true, alert: { area: inquiry ? "inquiries" : "applicants", kind: "answer", body: `${match.person} answered your email.`, link: pathOf(match.kind, match.refId) } };
 }
 
 /** The first email from someone new: starts a conversation in the inbox. */
@@ -246,7 +246,7 @@ async function storeSent(item: Header, match: Match, body: string) {
 async function tell(alerts: Alert[]) {
   if (!alerts.length) return;
   const staff = (await listUsers()).filter((person) => person.active);
-  for (const area of ["inquiries", "careers"] as const) {
+  for (const area of ["inquiries", "applicants"] as const) {
     const mine = alerts.filter((alert) => alert.area === area);
     if (!mine.length) continue;
     const list = mine.length <= ALERTS_PER_RUN ? mine : [{ area, kind: "email", body: `${mine.length} new emails are waiting.`, link: area === "inquiries" ? "/dashboard/inquiries" : "/dashboard/careers/applicants" }];

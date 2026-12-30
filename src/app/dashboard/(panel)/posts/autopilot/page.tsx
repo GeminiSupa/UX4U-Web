@@ -18,8 +18,8 @@ function when(value: string | null | undefined) {
 }
 
 export default async function AutopilotPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const user = await requireArea("posts", "view");
-  const canEdit = can(user, "posts", "edit");
+  const user = await requireArea("autopilot", "view");
+  const canEdit = can(user, "autopilot", "edit");
   const canSend = can(user, "leads", "edit");
   const query = await searchParams;
   const dashboard = await getAutomationDashboard();

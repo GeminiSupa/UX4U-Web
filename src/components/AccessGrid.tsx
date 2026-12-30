@@ -1,4 +1,5 @@
-import { AREAS, levelOf, type Permissions, type Role } from "@/lib/access";
+import { Fragment } from "react";
+import { AREA_GROUPS, AREAS, levelOf, type Permissions } from "@/lib/access";
 
 const LEVELS = [
   ["none", "No access"],
@@ -6,25 +7,31 @@ const LEVELS = [
   ["edit", "Edit"]
 ] as const;
 
-/** Radio grid that submits `perm_<area>` = none | view | edit. Owners always have full access. */
-export function AccessGrid({ permissions = {}, role = "member", idPrefix }: { permissions?: Permissions; role?: Role; idPrefix: string }) {
-  const subject = { role, permissions };
+/** Radio grid that submits `perm_<area>` = none | view | edit. For members; owners always have full access. */
+export function AccessGrid({ permissions = {}, idPrefix }: { permissions?: Permissions; idPrefix: string }) {
+  const subject = { role: "member" as const, permissions };
   return (
     <fieldset className="min-w-0">
-      <legend className="text-sm">Area access <span className="text-ink/50">(members only; owners can do everything)</span></legend>
+      <legend className="text-sm">Page access</legend>
+      <p className="mt-1 text-xs text-ink/60">Every page in the menu. People &amp; access is for owners only.</p>
       <div className="mt-2 overflow-x-auto rounded-lg border border-ink/10">
         <table className="w-full text-left sm:min-w-[460px] text-sm">
           <thead className="bg-ink/[0.03] text-xs text-ink/60">
             <tr>
-              <th className="px-3 py-2 font-medium">Area</th>
+              <th className="px-3 py-2 font-medium">Page</th>
               {LEVELS.map(([, label]) => (
                 <th key={label} className="px-1 py-2 text-center font-medium sm:px-3">{label}</th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {AREAS.map((area) => {
-              const current = role === "owner" ? "none" : levelOf(subject, area.id);
+            {AREA_GROUPS.map((group) => (
+            <Fragment key={group}>
+            <tr className="border-t border-ink/10 bg-ink/[0.03]">
+              <th scope="colgroup" colSpan={LEVELS.length + 1} className="px-3 py-1.5 text-xs font-medium text-ink/60">{group}</th>
+            </tr>
+            {AREAS.filter((area) => area.group === group).map((area) => {
+              const current = levelOf(subject, area.id);
               return (
                 <tr key={area.id} className="border-t border-ink/5">
                   <td className="px-3 py-2">
@@ -47,6 +54,8 @@ export function AccessGrid({ permissions = {}, role = "member", idPrefix }: { pe
                 </tr>
               );
             })}
+            </Fragment>
+            ))}
           </tbody>
         </table>
       </div>

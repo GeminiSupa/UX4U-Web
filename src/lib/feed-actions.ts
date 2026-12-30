@@ -40,12 +40,12 @@ function withFlag(path: string, flag: string) {
 }
 
 async function feedUser() {
-  const user = await requireArea("tasks", "view");
+  const user = await requireArea("feed", "view");
   if (user.bootstrap) redirect(withFlag(FEED, "error=setup"));
   return user;
 }
 
-const canModerate = (user: StaffUser) => can(user, "tasks", "edit");
+const canModerate = (user: StaffUser) => can(user, "feed", "edit");
 
 /** @First or @"Full Name" in a post or comment notifies that person (once). */
 async function tellMentioned(body: string, user: StaffUser, link: string, where: string, skip: Set<string>) {
@@ -131,7 +131,7 @@ export async function reblogPost(form: FormData) {
 
 /** Called from the heart button. Likes always land on the original post. */
 export async function toggleLike(postId: string): Promise<{ ok: boolean; liked?: boolean; error?: string }> {
-  const user = await requireArea("tasks", "view");
+  const user = await requireArea("feed", "view");
   if (user.bootstrap) return { ok: false, error: "Sign in with your own account to like posts." };
   const post = uuid(postId) ? await getPostRow(postId) : null;
   if (!post) return { ok: false, error: "That post is gone." };

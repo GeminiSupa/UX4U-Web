@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { can } from "./access";
+import { can, projectHref } from "./access";
 import { getUserById, listUsers, logActivity, requireArea } from "./auth";
 import { announceShipped } from "./feed";
 import { admin } from "./supabase";
@@ -65,7 +65,7 @@ function safeUrl(value: string) {
 /* ---------------------------------------------------------------- Projects */
 
 export async function saveWorkProject(form: FormData) {
-  const user = await requireArea("tasks", "edit");
+  const user = await requireArea("work_projects", "edit");
   const id = uuid(text(form, "id"));
   const name = text(form, "name", 120);
   const to = back(form, "/dashboard/tasks/projects");
@@ -92,14 +92,14 @@ export async function saveWorkProject(form: FormData) {
   if (result.error || !result.data) redirect(withFlag(to, "error=save"));
   await logActivity(user, "tasks", id ? "Updated a project" : "Created a project", name);
   if (lead && lead.id !== user.id && !id) {
-    await notify(lead.id, { kind: "project", body: `You are leading the project: ${name}`, link: `/dashboard/tasks?project=${result.data.id}` });
+    await notify(lead.id, { kind: "project", body: `You are leading the project: ${name}`, link: projectHref(lead, String(result.data.id)) });
   }
   revalidatePath("/dashboard/tasks", "layout");
-  redirect(id ? withFlag(to, "saved=1") : `/dashboard/tasks?project=${result.data.id}`);
+  redirect(id ? withFlag(to, "saved=1") : projectHref(user, String(result.data.id)));
 }
 
 export async function deleteWorkProject(form: FormData) {
-  const user = await requireArea("tasks", "edit");
+  const user = await requireArea("work_projects", "edit");
   const project = await getProject(text(form, "id"));
   if (project) {
     // Tasks stay; their project link is cleared by the foreign key.
@@ -246,7 +246,7 @@ export async function addComment(form: FormData) {
 /* ---------------------------------------------------------------- Weekly updates */
 
 export async function saveWeeklyUpdate(form: FormData) {
-  const user = await requireArea("tasks", "view");
+  const user = await requireArea("updates", "view");
   const to = back(form, "/dashboard/updates");
   if (user.bootstrap) redirect(withFlag(to, "error=setup"));
   const requested = dateOnly(text(form, "week_of", 10));
@@ -274,7 +274,7 @@ export async function saveWeeklyUpdate(form: FormData) {
   const blockers = text(form, "blockers", 300);
   if (blockers) {
     const users = await listUsers().catch(() => []);
-    for (const person of users.filter((p) => p.active && p.id !== user.id && can(p, "tasks", "edit"))) {
+    for (const person of users.filter((p) => p.active && p.id !== user.id && can(p, "updates", "edit"))) {
       await notify(person.id, { kind: "blocker", body: `${user.name} is blocked: ${blockers}`, link: `/dashboard/updates?week=${week_of}` });
     }
   }

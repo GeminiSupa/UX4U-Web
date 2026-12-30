@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 type Newest = { at: number; title: string; body: string; link: string };
@@ -8,15 +9,28 @@ const EVERY = 60_000;
 
 /**
  * Keeps the bell current while the dashboard is open and shows what just arrived.
- * It never refreshes the page, so writing in progress is left alone.
+ * It never refreshes a page someone may be writing on. When an owner changes this person's access, the menu
+ * is redrawn at once on Home and otherwise as soon as they open another page.
  */
-export function useLiveAlerts(atLoad: number, on: boolean) {
+export function useLiveAlerts(atLoad: number, accessAtLoad: string, on: boolean) {
   const [unread, setUnread] = useState(atLoad);
   const [arrived, setArrived] = useState<Newest | null>(null);
   const known = useRef<number | null>(null);
+  const [access, setAccess] = useState(accessAtLoad);
+  const path = usePathname();
+  const router = useRouter();
+  const drawnOn = useRef(path);
 
   // A page change or a "mark read" brings a fresh number from the server.
   useEffect(() => setUnread(atLoad), [atLoad]);
+  useEffect(() => setAccess(accessAtLoad), [accessAtLoad]);
+
+  // Next keeps the menu between pages, so it has to be asked for again after an access change.
+  useEffect(() => {
+    const moved = drawnOn.current !== path;
+    drawnOn.current = path;
+    if (access !== accessAtLoad && (moved || path === "/dashboard")) router.refresh();
+  }, [access, accessAtLoad, path, router]);
 
   useEffect(() => {
     if (!on) return;
@@ -27,8 +41,9 @@ export function useLiveAlerts(atLoad: number, on: boolean) {
       try {
         const response = await fetch("/api/notifications", { cache: "no-store" });
         if (!response.ok) return;
-        const now = (await response.json()) as { unread: number; newest: Newest | null };
+        const now = (await response.json()) as { unread: number; access: string; newest: Newest | null };
         setUnread(now.unread);
+        setAccess(now.access);
         const at = now.newest?.at || 0;
         // The first answer only sets the starting point. Comparing times keeps older ones quiet after the newest is read.
         if (known.current !== null && now.newest && at > known.current) setArrived(now.newest);

@@ -13,7 +13,7 @@ export const maxDuration = 60;
  */
 export async function POST(request: Request) {
   const user = await currentUser();
-  if (!can(user, "inquiries", "view") && !can(user, "careers", "view")) return Response.json({ error: "Sign in" }, { status: 403 });
+  if (!can(user, "inquiries", "view") && !can(user, "applicants", "view")) return Response.json({ error: "Sign in" }, { status: 403 });
   const asked = new URL(request.url).searchParams.has("asked");
   const result = await checkMailbox(asked ? 10 : 120);
   if (result.added) revalidatePath("/dashboard", "layout");

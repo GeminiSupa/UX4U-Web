@@ -296,7 +296,7 @@ export async function applyForJob(_previous: ApplyState, form: FormData): Promis
     const link = `/dashboard/careers/applicants/${inserted.id}`;
     try {
       const staff = await listUsers();
-      const reviewers = staff.filter((person) => person.active && can(person, "careers", "view"));
+      const reviewers = staff.filter((person) => person.active && can(person, "applicants", "view"));
       await Promise.all(
         reviewers.map((person) =>
           notify(person.id, {
@@ -327,7 +327,7 @@ export async function applyForJob(_previous: ApplyState, form: FormData): Promis
 /* ———————————————————————————————— Applications (dashboard) ———————————————————————————————— */
 
 export async function updateApplication(form: FormData) {
-  const user = await requireArea("careers", "edit");
+  const user = await requireArea("applicants", "edit");
   const id = field(form, "id", 40);
   if (!/^[0-9a-f-]{36}$/i.test(id)) redirect("/dashboard/careers/applicants");
   const back = `/dashboard/careers/applicants/${id}`;
@@ -353,7 +353,7 @@ export async function updateApplication(form: FormData) {
 
 /** For news given by phone or WhatsApp: the applicant counts as told without an email. */
 export async function markApplicantTold(form: FormData) {
-  const user = await requireArea("careers", "edit");
+  const user = await requireArea("applicants", "edit");
   const item = await getApplication(field(form, "id", 40));
   if (!item) redirect("/dashboard/careers/applicants");
   await markTold(item.id, item.status);
@@ -364,7 +364,7 @@ export async function markApplicantTold(form: FormData) {
 
 /** Date, place and interviewer. They fill the invitation, and the interviewer hears about it. */
 export async function saveInterview(form: FormData) {
-  const user = await requireArea("careers", "edit");
+  const user = await requireArea("applicants", "edit");
   const item = await getApplication(field(form, "id", 40));
   if (!item) redirect("/dashboard/careers/applicants");
   const back = `/dashboard/careers/applicants/${item.id}`;
@@ -394,7 +394,7 @@ export async function saveInterview(form: FormData) {
   if (error) redirect(`${back}?error=interview-setup`);
   await recordStage(user, [{ id: item.id, name: item.name, from: item.status }], status);
   if (person?.active && person.id !== user.id && (changed || person.id !== item.interviewerId)) {
-    await notify(person.id, { kind: "interview", body: `You interview ${item.name} on ${deskTime(at.toISOString())}${where ? `, ${where}` : ""}.`, link: can(person, "careers", "view") ? back : "/dashboard", email: { to: person.email, subject: `Interview: ${item.name}` } });
+    await notify(person.id, { kind: "interview", body: `You interview ${item.name} on ${deskTime(at.toISOString())}${where ? `, ${where}` : ""}.`, link: can(person, "applicants", "view") ? back : "/dashboard", email: { to: person.email, subject: `Interview: ${item.name}` } });
   }
   await logActivity(user, "careers", "Planned an interview", item.name);
   revalidatePath("/dashboard/careers", "layout");
@@ -402,7 +402,7 @@ export async function saveInterview(form: FormData) {
 }
 
 export async function deleteApplication(form: FormData) {
-  const user = await requireArea("careers", "edit");
+  const user = await requireArea("applicants", "edit");
   const id = field(form, "id", 40);
   const supabase = admin();
   const { data } = await supabase.from("job_applications").select("name, cv_path").eq("id", id).maybeSingle();

@@ -25,7 +25,7 @@ function answer(ok: boolean, message: string): ReplyState {
  */
 export async function sendReply(_previous: ReplyState, form: FormData): Promise<ReplyState> {
   const kind = form.get("kind") === "application" ? "application" : "inquiry";
-  const user = await requireArea(kind === "application" ? "careers" : "inquiries", "edit");
+  const user = await requireArea(kind === "application" ? "applicants" : "inquiries", "edit");
   const refId = String(form.get("ref_id") || "");
   const messageId = String(form.get("message_id") || "");
   const subject = String(form.get("subject") || "").replace(/[\r\n]+/g, " ").trim().slice(0, 200);

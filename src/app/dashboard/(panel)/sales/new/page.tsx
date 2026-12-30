@@ -10,7 +10,7 @@ import { getSalesSettings, SALES } from "@/lib/sales/store";
 export const dynamic = "force-dynamic";
 
 export default async function NewCampaignPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const user = await requireArea("leads", "edit");
+  const user = await requireArea("sales", "edit");
   const settings = await getSalesSettings();
   if (!settings) return <NeedsSetup />;
   if (!settings.offer) redirect(`${SALES}/setup`);

@@ -136,8 +136,8 @@ function Card({ prospect, mails, canEdit }: { prospect: Prospect; mails: SalesEm
 }
 
 export default async function CampaignPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const user = await requireArea("leads", "view");
-  const canEdit = can(user, "leads", "edit");
+  const user = await requireArea("sales", "view");
+  const canEdit = can(user, "sales", "edit");
   const { id } = await params;
   const settings = await getSalesSettings();
   if (!settings) return <NeedsSetup />;

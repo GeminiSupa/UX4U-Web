@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { can } from "./access";
+import { can, projectHref } from "./access";
 import { getUserById, logActivity, requireArea } from "./auth";
 import { CV_MAX_BYTES, CV_TYPES, looksLikeCv } from "./careers-shared";
 import { getJobById } from "./careers";
@@ -61,7 +61,7 @@ export async function inquiryToLead(form: FormData) {
 /** A CV that came by email: moves the conversation to Applicants, with the attached CV. */
 export async function inquiryToApplicant(form: FormData) {
   await requireArea("inquiries", "edit");
-  const user = await requireArea("careers", "edit");
+  const user = await requireArea("applicants", "edit");
   const item = await inquiryOf(form);
   const supabase = admin();
   const back = `/dashboard/inquiries?id=${item.id}`;
@@ -160,7 +160,7 @@ export async function saveLeadDetails(form: FormData) {
 /** The customer said yes: opens a work project that stays linked to the lead. */
 export async function startProject(form: FormData) {
   await requireArea("leads", "view");
-  const user = await requireArea("tasks", "edit");
+  const user = await requireArea("work_projects", "edit");
   const lead = await getLead(id(form));
   if (!lead) redirect("/dashboard/leads?error=That%20lead%20no%20longer%20exists");
   const client = lead.business_name || lead.contact_name || "Customer";
@@ -172,5 +172,5 @@ export async function startProject(form: FormData) {
   if (error || !data) redirect(`/dashboard/leads/${lead.id}?error=project`);
   await logActivity(user, "tasks", "Started a project from a lead", client);
   revalidatePath("/dashboard/tasks", "layout");
-  redirect(`/dashboard/tasks?project=${data.id}`);
+  redirect(projectHref(user, String(data.id)));
 }

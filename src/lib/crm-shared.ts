@@ -39,6 +39,8 @@ export function phoneKeys(text: string) {
 
 export type AboutKind = "inquiry" | "application" | "lead";
 export const isAboutKind = (value: unknown): value is AboutKind => value === "inquiry" || value === "application" || value === "lead";
+/** The area someone needs to open what a task or message is about. */
+export const aboutArea = (kind: AboutKind) => (kind === "inquiry" ? "inquiries" : kind === "application" ? "applicants" : "leads");
 export const aboutHref = (kind: AboutKind, id: string) =>
   kind === "inquiry" ? `/dashboard/inquiries?id=${id}` : kind === "application" ? `/dashboard/careers/applicants/${id}` : `/dashboard/leads/${id}`;
 

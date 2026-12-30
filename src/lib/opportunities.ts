@@ -256,7 +256,7 @@ function toRow(item: Scored) {
 async function tellTeam(rows: { title: string; source: string }[]) {
   if (!rows.length) return;
   const body = rows.length === 1 ? `${sourceLabel(rows[0].source)}: ${rows[0].title}` : `${rows.length} strong opportunities. First: ${rows[0].title}`;
-  const people = (await listUsers()).filter((person) => person.active && can(person, "leads", "view"));
+  const people = (await listUsers()).filter((person) => person.active && can(person, "opportunities", "view"));
   await Promise.all(people.map((person) => notify(person.id, { kind: "opportunity", body, link: "/dashboard/opportunities" })));
 }
 

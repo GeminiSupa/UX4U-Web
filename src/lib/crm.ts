@@ -1,7 +1,7 @@
 import "server-only";
-import { can, type StaffUser } from "./access";
+import { can, projectHref, type StaffUser } from "./access";
 import { applicationStatus } from "./careers-shared";
-import { aboutHref, toldAbout, TELL_STAGES, addressesIn, leadStage, LEAD_STAGES, movesForward, phoneKeys, stagePatch, type AboutKind, type LeadStage } from "./crm-shared";
+import { aboutArea, aboutHref, toldAbout, TELL_STAGES, addressesIn, leadStage, LEAD_STAGES, movesForward, phoneKeys, stagePatch, type AboutKind, type LeadStage } from "./crm-shared";
 import type { Lead } from "./data";
 import { PROSPECT_STATUSES, type ProspectStatus } from "./sales/shared";
 import { admin } from "./supabase";
@@ -61,7 +61,7 @@ export async function relatedTo(
 ): Promise<Related[]> {
   const supabase = admin();
   const emails = addressesIn(who.emails);
-  const [seesLeads, seesInbox, seesCareers, seesTasks] = (["leads", "inquiries", "careers", "tasks"] as const).map((area) => can(user, area, "view"));
+  const [seesLeads, seesInbox, seesApplicants, seesTasks, seesSales, seesPosts, seesProjects] = (["leads", "inquiries", "applicants", "tasks", "sales", "opportunities", "work_projects"] as const).map((area) => can(user, area, "view"));
   const leadIds = new Set<string>([who.kind === "lead" ? who.id : "", who.leadId || ""].filter(Boolean));
   if (who.kind === "inquiry") for (const email of emails) leadIds.add((await leadWithEmail(email))?.id || "");
   leadIds.delete("");
@@ -75,11 +75,11 @@ export async function relatedTo(
     seesLeads && leads.length ? rows(supabase.from("leads").select("*").in("id", leads)) : none,
     seesInbox ? byEmail("inquiries") : none,
     seesInbox ? byLead("inquiries") : none,
-    seesCareers ? byEmail("job_applications") : none,
-    seesLeads ? byEmail("sales_prospects") : none,
-    seesLeads ? byLead("sales_prospects") : none,
-    seesLeads ? byLead("opportunities") : none,
-    seesTasks ? byLead("work_projects", "customer_id") : none
+    seesApplicants ? byEmail("job_applications") : none,
+    seesSales ? byEmail("sales_prospects") : none,
+    seesSales ? byLead("sales_prospects") : none,
+    seesPosts ? byLead("opportunities") : none,
+    seesProjects ? byLead("work_projects", "customer_id") : none
   ]);
   const inbox = [...inboxByEmail, ...inboxByLead].filter((row) => !row.spam);
   const inquiryIds = [...new Set([...(who.kind === "inquiry" ? [who.id] : []), ...(who.kind === "lead" ? inbox.map((row) => String(row.id)) : [])])];
@@ -88,7 +88,7 @@ export async function relatedTo(
     seesTasks && who.kind === "application" ? tasksOf("application", [who.id]) : none,
     seesTasks ? tasksOf("lead", leads) : none,
     seesTasks ? tasksOf("inquiry", inquiryIds) : none,
-    (can(user, "leads", "edit") || can(user, "inquiries", "edit")) && keys.length
+    can(user, "phone", "view") && keys.length
       ? Promise.all(keys.slice(0, 4).map((key) => rows(supabase.from("relay_outbox").select("*").like("to_number", `%${key}`).order("created_at", { ascending: false }).limit(5)))).then((lists) => lists.flat())
       : none
   ]);
@@ -100,7 +100,7 @@ export async function relatedTo(
     ...applications.map((row) => ({ key: `application:${row.id}`, what: "Application", title: text(row.job_title), note: applicationStatus(text(row.status)).label, href: aboutHref("application", text(row.id)), at: text(row.created_at) })),
     ...[...salesByEmail, ...salesByLead].map((row) => ({ key: `sales:${row.id}`, what: "Sales rep", title: text(row.company) || text(row.domain), note: PROSPECT_STATUSES[row.status as ProspectStatus] || "", href: ["replied", "interested", "won", "later"].includes(text(row.status)) ? `/dashboard/sales/replies?id=${row.id}` : `/dashboard/sales/${row.campaign_id}`, at: text(row.updated_at) })),
     ...posts.map((row) => ({ key: `post:${row.id}`, what: "Opportunity", title: text(row.title), note: text(row.status), href: `/dashboard/opportunities?status=${row.status}&id=${row.id}`, at: text(row.created_at) })),
-    ...projects.map((row) => ({ key: `project:${row.id}`, what: "Project", title: text(row.name), note: text(row.status), href: `/dashboard/tasks?project=${row.id}`, at: text(row.created_at) })),
+    ...projects.map((row) => ({ key: `project:${row.id}`, what: "Project", title: text(row.name), note: text(row.status), href: projectHref(user, text(row.id)), at: text(row.created_at) })),
     ...[...own, ...viaLead, ...viaInbox].map((row) => ({ key: `task:${row.id}`, what: "Task", title: text(row.title), note: [STATUSES.find((status) => status.id === row.status)?.label, text(row.assignee_name)].filter(Boolean).join(", "), href: `/dashboard/tasks/${row.id}`, at: text(row.created_at) })),
     ...texts.map((row) => ({ key: `text:${row.id}`, what: row.channel === "whatsapp" ? "WhatsApp" : "SMS", title: text(row.body).slice(0, 80), note: text(row.status), href: "/dashboard/phone", at: text(row.created_at) }))
   ];
@@ -115,7 +115,7 @@ export async function relatedTo(
 export async function aboutTask(user: StaffUser, task: { about_kind?: AboutKind | null; about_id?: string | null }) {
   const { about_kind: kind, about_id: id } = task;
   if (!kind || !id) return null;
-  if (!can(user, kind === "inquiry" ? "inquiries" : kind === "application" ? "careers" : "leads", "view")) return null;
+  if (!can(user, aboutArea(kind), "view")) return null;
   const table = kind === "inquiry" ? "inquiries" : kind === "application" ? "job_applications" : "leads";
   const [row] = await rows(admin().from(table).select("*").eq("id", id).limit(1));
   if (!row) return null;
@@ -125,13 +125,13 @@ export async function aboutTask(user: StaffUser, task: { about_kind?: AboutKind 
 /** What Home shows from hiring and customers: someone's own interviews, leads to follow up, and applicants who wait. */
 export async function dayWork(user: StaffUser, today: string) {
   const supabase = admin();
-  const seesCareers = can(user, "careers", "edit");
+  const movesApplicants = can(user, "applicants", "edit");
   const none = Promise.resolve([] as Row[]);
   const [interviews, leads, fresh, moved] = await Promise.all([
     rows(supabase.from("job_applications").select("id, name, job_title, interview_at, interview_where").eq("interviewer_id", user.id).eq("status", "interview").gte("interview_at", new Date(Date.now() - 3600000).toISOString()).order("interview_at", { ascending: true }).limit(5)),
     can(user, "leads", "edit") ? rows(supabase.from("leads").select("*").lte("follow_up_on", today).or(`owner_id.eq.${user.id},owner_id.is.null`).order("follow_up_on", { ascending: true }).limit(20)) : none,
-    seesCareers ? rows(supabase.from("job_applications").select("id").eq("status", "new").limit(200)) : none,
-    seesCareers ? rows(supabase.from("job_applications").select("status, told_status").in("status", TELL_STAGES).limit(500)) : none
+    movesApplicants ? rows(supabase.from("job_applications").select("id").eq("status", "new").limit(200)) : none,
+    movesApplicants ? rows(supabase.from("job_applications").select("status, told_status").in("status", TELL_STAGES).limit(500)) : none
   ]);
   return {
     interviews: interviews.map((row) => ({ id: String(row.id), name: String(row.name), job: String(row.job_title), at: String(row.interview_at), where: String(row.interview_where || "") })),

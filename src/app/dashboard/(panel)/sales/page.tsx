@@ -17,8 +17,8 @@ export const maxDuration = 300;
 const STATE = { active: "Running", paused: "Paused", done: "Finished" } as const;
 
 export default async function SalesPage() {
-  const user = await requireArea("leads", "view");
-  const canEdit = can(user, "leads", "edit");
+  const user = await requireArea("sales", "view");
+  const canEdit = can(user, "sales", "edit");
   const settings = await getSalesSettings();
   if (!settings) return <NeedsSetup />;
   const [campaigns, counts] = await Promise.all([listCampaigns(), salesCounts()]);

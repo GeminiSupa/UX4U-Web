@@ -43,7 +43,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
         <ContactLinks phones={lead.phones} emails={lead.emails} name={name} />
-        {canEdit ? <SendMessageButton phone={lead.phones} whatsapp={lead.whatsapp} name={name} defaultChannel={lead.whatsapp ? "whatsapp" : "sms"} about={{ kind: "lead", id: lead.id }} /> : null}
+        {canEdit && can(user, "phone", "edit") ? <SendMessageButton phone={lead.phones} whatsapp={lead.whatsapp} name={name} defaultChannel={lead.whatsapp ? "whatsapp" : "sms"} about={{ kind: "lead", id: lead.id }} /> : null}
         {/^https?:\/\//i.test(lead.website) ? <a href={lead.website} target="_blank" rel="noreferrer" className="inline-flex min-h-8 items-center px-2 text-moss">Website</a> : null}
       </div>
       <div role="status">{notice ? <p className="mt-3 text-sm text-moss">{notice}</p> : null}</div>
@@ -63,7 +63,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
             ))}
           </form>
           <p className="mt-1.5 text-xs text-ink/60">From Talking on, the Sales rep stops writing to them.</p>
-          {stage === "won" && can(user, "tasks", "edit") ? (
+          {stage === "won" && can(user, "work_projects", "edit") ? (
             <form action={startProject} className="mt-3 flex flex-wrap items-end gap-2 rounded-xl border border-ink/10 bg-white p-3 text-sm">
               <input type="hidden" name="id" value={lead.id} />
               <label className="min-w-0 flex-1 sm:max-w-sm">Project name<input className={control} name="name" defaultValue={name.slice(0, 120)} required maxLength={120} /></label>

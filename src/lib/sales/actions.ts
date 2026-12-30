@@ -40,7 +40,7 @@ async function prospectOf(form: FormData): Promise<Prospect | null> {
 /* ---------------------------------------------------------------- Setup */
 
 export async function learnFromWebsite(_previous: SalesState, form: FormData): Promise<SalesState> {
-  const user = await requireArea("leads", "edit");
+  const user = await requireArea("sales", "edit");
   if (!(await getSalesSettings())) return SETUP_FIRST;
   if (!aiConfigured()) return { ok: false, message: "Add KIE_API_KEY to the server environment first." };
   const [website] = parseUrls(text(form, "website", 300));
@@ -58,7 +58,7 @@ export async function learnFromWebsite(_previous: SalesState, form: FormData): P
 }
 
 export async function saveOffer(_previous: SalesState, form: FormData): Promise<SalesState> {
-  const user = await requireArea("leads", "edit");
+  const user = await requireArea("sales", "edit");
   const booking = text(form, "booking_url", 300);
   if (booking && !/^https:\/\/[^\s]+\.[^\s]+$/.test(booking)) return { ok: false, message: "The booking link must start with https://" };
   const company = line(form, "company", 120);
@@ -115,7 +115,7 @@ export async function turnSendingOn(_previous: SalesState, form: FormData): Prom
 
 /** Anyone who works with leads can pull the brake. */
 export async function turnSendingOff() {
-  const user = await requireArea("leads", "edit");
+  const user = await requireArea("sales", "edit");
   await must(admin().from("sales_settings").update({ sending_on: false, stopped_reason: `Turned off by ${who(user)}.` }).eq("id", 1));
   await logActivity(user, "leads", "Turned the sales rep's sending off");
   refresh();
@@ -139,7 +139,7 @@ export async function testMailbox(_previous: SalesState, form: FormData): Promis
 /* ---------------------------------------------------------------- Campaigns */
 
 export async function saveCampaign(_previous: SalesState, form: FormData): Promise<SalesState> {
-  const user = await requireArea("leads", "edit");
+  const user = await requireArea("sales", "edit");
   const id = text(form, "campaign", 60);
   const before = UUID.test(id) ? await getCampaign(id).catch(() => null) : null;
   if (id && !before) return { ok: false, message: "That campaign no longer exists." };
@@ -174,7 +174,7 @@ export async function saveCampaign(_previous: SalesState, form: FormData): Promi
 }
 
 export async function setCampaignStatus(form: FormData) {
-  const user = await requireArea("leads", "edit");
+  const user = await requireArea("sales", "edit");
   const id = text(form, "campaign", 60);
   const status = text(form, "status", 20);
   if (!UUID.test(id) || !["active", "paused", "done"].includes(status)) return;
@@ -184,7 +184,7 @@ export async function setCampaignStatus(form: FormData) {
 }
 
 export async function findNow(_previous: SalesState, form: FormData): Promise<SalesState> {
-  const user = await requireArea("leads", "edit");
+  const user = await requireArea("sales", "edit");
   const id = text(form, "campaign", 60);
   try {
     const campaign = UUID.test(id) ? await getCampaign(id) : null;
@@ -200,7 +200,7 @@ export async function findNow(_previous: SalesState, form: FormData): Promise<Sa
 }
 
 export async function addWebsites(_previous: SalesState, form: FormData): Promise<SalesState> {
-  const user = await requireArea("leads", "edit");
+  const user = await requireArea("sales", "edit");
   const id = text(form, "campaign", 60);
   const urls = parseUrls(text(form, "websites", 10000)).slice(0, 200);
   if (!urls.length) return { ok: false, message: "Paste website addresses, one per line." };
@@ -216,7 +216,7 @@ export async function addWebsites(_previous: SalesState, form: FormData): Promis
 }
 
 export async function runTurnNow(_previous: SalesState): Promise<SalesState> {
-  await requireArea("leads", "edit");
+  await requireArea("sales", "edit");
   const result = await salesTurn(270000);
   refresh();
   if (result.state === "off") return SETUP_FIRST;
@@ -227,7 +227,7 @@ export async function runTurnNow(_previous: SalesState): Promise<SalesState> {
 /* ---------------------------------------------------------------- Approving */
 
 export async function approve(_previous: SalesState, form: FormData): Promise<SalesState> {
-  const user = await requireArea("leads", "edit");
+  const user = await requireArea("sales", "edit");
   try {
     const prospect = await prospectOf(form);
     if (!prospect || prospect.status !== "review") return { ok: false, message: "This one was already handled. Reload the page." };
@@ -256,7 +256,7 @@ export async function approve(_previous: SalesState, form: FormData): Promise<Sa
 
 /** Approves every waiting company whose emails passed all checks. */
 export async function approveClean(_previous: SalesState, form: FormData): Promise<SalesState> {
-  const user = await requireArea("leads", "edit");
+  const user = await requireArea("sales", "edit");
   const ids = form.getAll("ids").map(String).filter((id) => UUID.test(id)).slice(0, 100);
   if (!ids.length) return { ok: false, message: "Nothing to approve." };
   try {
@@ -279,7 +279,7 @@ export async function approveClean(_previous: SalesState, form: FormData): Promi
 }
 
 export async function skipProspect(form: FormData) {
-  const user = await requireArea("leads", "edit");
+  const user = await requireArea("sales", "edit");
   const prospect = await prospectOf(form);
   if (!prospect || !["found", "review", "ready", "contacted", "failed"].includes(prospect.status)) return;
   await cancelPending(prospect.id);
@@ -288,7 +288,7 @@ export async function skipProspect(form: FormData) {
 }
 
 export async function writeAgain(_previous: SalesState, form: FormData): Promise<SalesState> {
-  await requireArea("leads", "edit");
+  await requireArea("sales", "edit");
   try {
     const [settings, prospect] = await Promise.all([getSalesSettings(), prospectOf(form)]);
     const campaign = prospect ? await getCampaign(prospect.campaign_id) : null;
@@ -313,7 +313,7 @@ export async function writeAgain(_previous: SalesState, form: FormData): Promise
 /* ---------------------------------------------------------------- Answers */
 
 export async function sendAnswerNow(_previous: SalesState, form: FormData): Promise<SalesState> {
-  const user = await requireArea("leads", "edit");
+  const user = await requireArea("sales", "edit");
   try {
     const prospect = await prospectOf(form);
     const body = text(form, "body", 8000);
@@ -337,7 +337,7 @@ export async function sendAnswerNow(_previous: SalesState, form: FormData): Prom
 }
 
 export async function suggestAnswer(_previous: SalesState, form: FormData): Promise<SalesState> {
-  await requireArea("leads", "edit");
+  await requireArea("sales", "edit");
   try {
     const settings = await getSalesSettings();
     const id = text(form, "reply", 60);
@@ -353,7 +353,7 @@ export async function suggestAnswer(_previous: SalesState, form: FormData): Prom
 
 /** Closes a conversation, or says how it ended. */
 export async function setOutcome(form: FormData) {
-  const user = await requireArea("leads", "edit");
+  const user = await requireArea("sales", "edit");
   const prospect = await prospectOf(form);
   const outcome = text(form, "outcome", 20);
   if (!prospect || !["handled", "open", "interested", "won", "declined"].includes(outcome)) return;

@@ -167,7 +167,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
         <div className="min-w-0">
           {project ? (
             <>
-              <Link href="/dashboard/tasks/projects" className="text-sm text-ink/60">← Projects</Link>
+              {can(user, "work_projects", "view") ? <Link href="/dashboard/tasks/projects" className="text-sm text-ink/60">← Projects</Link> : null}
               <h1 className="mt-1 flex items-center gap-3 font-serif text-2xl">
                 <span className="h-4 w-4 shrink-0 rounded-full" style={{ background: colorOf(project.color) }} aria-hidden />
                 <span className="truncate">{project.name}</span>
@@ -187,11 +187,11 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
             </>
           )}
         </div>
-        <div className="hidden flex-wrap gap-2 text-sm sm:flex">
+        <div className="flex flex-wrap gap-2 text-sm">
           {can(user, "content", "view") ? <Link href="/dashboard/studio" className="rounded-full border border-ink/15 px-4 py-2">Content studio</Link> : null}
-          <Link href="/dashboard/tasks/projects" className="rounded-full border border-ink/15 px-4 py-2">Work projects</Link>
-          <Link href="/dashboard/updates" className="rounded-full border border-ink/15 px-4 py-2">Weekly updates</Link>
-          <Link href="/dashboard/work" className="rounded-full border border-ink/15 px-4 py-2">Timesheets →</Link>
+          {can(user, "work_projects", "view") ? <Link href="/dashboard/tasks/projects" className="rounded-full border border-ink/15 px-4 py-2">Work projects</Link> : null}
+          {can(user, "updates", "view") ? <Link href="/dashboard/updates" className="rounded-full border border-ink/15 px-4 py-2">Weekly updates</Link> : null}
+          {can(user, "timesheets", "view") ? <Link href="/dashboard/work" className="rounded-full border border-ink/15 px-4 py-2">Timesheets</Link> : null}
         </div>
       </div>
 

@@ -8,7 +8,7 @@ import { FeedPostCard } from "@/components/FeedPost";
 export const dynamic = "force-dynamic";
 
 export default async function FeedPostPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
-  const user = await requireArea("tasks", "view");
+  const user = await requireArea("feed", "view");
   const { id } = await params;
   const query = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
@@ -19,7 +19,7 @@ export default async function FeedPostPage({ params, searchParams }: { params: P
       <Link href="/dashboard/feed" className="text-sm text-ink/60 hover:text-ink">← Team feed</Link>
       {query.error ? <p className="mt-3 text-sm text-red-800" role="alert">{query.error === "gone" ? "That post was deleted." : "Something went wrong."}</p> : null}
       <div className="mt-3">
-        <FeedPostCard post={post} me={user.id} moderate={can(user, "tasks", "edit")} full />
+        <FeedPostCard post={post} me={user.id} moderate={can(user, "feed", "edit")} full />
       </div>
     </div>
   );
