@@ -1,14 +1,12 @@
 "use server";
 
-import { HR_FROM_NAME, hrEmailHtml, hrEmailText } from "./email-brand";
-import { hrTemplates } from "./hr-templates";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { can } from "./access";
-import { listUsers, logActivity, requireArea } from "./auth";
+import { getUserById, listUsers, logActivity, requireArea } from "./auth";
 import { blocksToText, cleanBlocks, safeUrl, slugify } from "./blocks";
-import { getJobById } from "./careers";
+import { getApplication, getJobById } from "./careers";
 import {
   CV_MAX_BYTES,
   CV_TYPES,
@@ -17,8 +15,10 @@ import {
   isEmploymentType,
   isSalaryPeriod,
   isWorkMode,
+  looksLikeCv,
   type JobStatus
 } from "./careers-shared";
+import { markTold, recordStage, sendStageEmail } from "./applicants";
 import { emailConfigured, sendEmail } from "./email";
 import { pingIndexNow } from "./indexnow";
 import { sha256Hex } from "./session";
@@ -26,6 +26,7 @@ import { COMPANY_EMAIL, SITE_URL } from "./site";
 import { storeImage } from "./storage";
 import { admin } from "./supabase";
 import { notify } from "./team";
+import { deskTime } from "./time";
 
 const PUBLIC_PATHS = ["/careers", "/sitemap.xml"];
 
@@ -174,15 +175,6 @@ async function ipHash() {
   return sha256Hex(`careers:${process.env.DASHBOARD_SECRET || ""}:${ip}`);
 }
 
-/** Checks the first bytes so a renamed file cannot pass as a CV. */
-function looksLikeCv(bytes: Uint8Array, ext: string) {
-  const starts = (...sig: number[]) => sig.every((byte, index) => bytes[index] === byte);
-  if (ext === "pdf") return starts(0x25, 0x50, 0x44, 0x46); // %PDF
-  if (ext === "docx") return starts(0x50, 0x4b, 0x03, 0x04); // zip
-  if (ext === "doc") return starts(0xd0, 0xcf, 0x11, 0xe0); // OLE
-  return false;
-}
-
 function cleanLink(value: string) {
   if (!value) return "";
   const withScheme = /^https?:\/\//i.test(value) ? value : `https://${value}`;
@@ -319,14 +311,7 @@ export async function applyForJob(_previous: ApplyState, form: FormData): Promis
         await sendEmail({ to: COMPANY_EMAIL, subject: `New application: ${input.name}`, text: `${input.name} applied for ${roleName}.\n\n${SITE_URL}${link}` });
       }
       if (emailConfigured()) {
-        const received = hrTemplates({ name: input.name, jobTitle: job?.title || "" })[0];
-        await sendEmail({
-          to: input.email,
-          subject: received.subject,
-          text: hrEmailText(received.body),
-          html: hrEmailHtml(received.body),
-          fromName: HR_FROM_NAME
-        });
+        await sendStageEmail({ id: String(inserted.id), name: input.name, email: input.email, jobTitle: job?.title || "", status: "new" }, null);
       }
     } catch {
       // Alerts are best effort; the application is saved.
@@ -354,13 +339,66 @@ export async function updateApplication(form: FormData) {
   }
   if (form.has("rating")) patch.rating = Math.max(0, Math.min(5, Math.round(Number(form.get("rating")) || 0)));
   if (form.has("notes")) patch.notes = String(form.get("notes") || "").slice(0, 8000);
+  const before = await getApplication(id);
+  if (!before) redirect("/dashboard/careers/applicants");
   const { data, error } = await admin().from("job_applications").update(patch).eq("id", id).select("name").single();
   if (error) redirect(`${back}?error=1`);
+  if (status && isApplicationStatus(status)) await recordStage(user, [{ id, name: before.name, from: before.status }], status);
   const what = status ? `Moved an applicant to ${status}` : form.has("notes") ? "Updated applicant notes" : "Rated an applicant";
   await logActivity(user, "careers", what, String(data?.name || ""));
   revalidatePath("/dashboard/careers");
   revalidatePath(back);
   redirect(`${back}?saved=${status ? "stage" : "1"}`);
+}
+
+/** For news given by phone or WhatsApp: the applicant counts as told without an email. */
+export async function markApplicantTold(form: FormData) {
+  const user = await requireArea("careers", "edit");
+  const item = await getApplication(field(form, "id", 40));
+  if (!item) redirect("/dashboard/careers/applicants");
+  await markTold(item.id, item.status);
+  await logActivity(user, "careers", `Told an applicant about ${item.status}`, item.name);
+  revalidatePath("/dashboard/careers", "layout");
+  redirect(`/dashboard/careers/applicants/${item.id}?saved=1`);
+}
+
+/** Date, place and interviewer. They fill the invitation, and the interviewer hears about it. */
+export async function saveInterview(form: FormData) {
+  const user = await requireArea("careers", "edit");
+  const item = await getApplication(field(form, "id", 40));
+  if (!item) redirect("/dashboard/careers/applicants");
+  const back = `/dashboard/careers/applicants/${item.id}`;
+  const local = field(form, "interview_at", 16);
+  // The desk works in Pakistan time, whatever the server or the browser is set to.
+  const at = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local) ? new Date(`${local}:00+05:00`) : null;
+  if (!at || Number.isNaN(at.getTime())) redirect(`${back}?error=interview`);
+  const chosen = field(form, "interviewer_id", 40);
+  const person = /^[0-9a-f-]{36}$/i.test(chosen) ? await getUserById(chosen) : null;
+  const where = field(form, "interview_where", 300);
+  const earlier = item.status === "new" || item.status === "reviewing" || item.status === "shortlisted";
+  const status = earlier ? "interview" : item.status;
+  const changed = !item.interviewAt || Date.parse(item.interviewAt) !== at.getTime() || item.interviewWhere !== where;
+  const { error } = await admin()
+    .from("job_applications")
+    .update({
+      interview_at: at.toISOString(),
+      interview_where: where,
+      interviewer_id: person?.active ? person.id : null,
+      interviewer_name: person?.active ? person.name : "",
+      status,
+      updated_at: new Date().toISOString(),
+      // A new time or place is news for the applicant, also when the first invitation already went out.
+      ...(changed && status === "interview" ? { told_status: "" } : {})
+    })
+    .eq("id", item.id);
+  if (error) redirect(`${back}?error=interview-setup`);
+  await recordStage(user, [{ id: item.id, name: item.name, from: item.status }], status);
+  if (person?.active && person.id !== user.id && (changed || person.id !== item.interviewerId)) {
+    await notify(person.id, { kind: "interview", body: `You interview ${item.name} on ${deskTime(at.toISOString())}${where ? `, ${where}` : ""}.`, link: can(person, "careers", "view") ? back : "/dashboard", email: { to: person.email, subject: `Interview: ${item.name}` } });
+  }
+  await logActivity(user, "careers", "Planned an interview", item.name);
+  revalidatePath("/dashboard/careers", "layout");
+  redirect(`${back}?saved=stage`);
 }
 
 export async function deleteApplication(form: FormData) {

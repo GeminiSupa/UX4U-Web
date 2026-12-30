@@ -41,6 +41,9 @@ export type Task = {
   submission_note: string;
   submission_url: string;
   approved_by_name: string;
+  /** What the task is about (supabase/crm.sql). */
+  about_kind?: "inquiry" | "application" | "lead" | null;
+  about_id?: string | null;
 };
 
 export type TimeEntry = {
@@ -192,6 +195,11 @@ export const PUSH_TITLES: Record<string, string> = {
   application: "New job application",
   inquiry: "New inquiry",
   answer: "New answer",
+  email: "New email",
+  stage: "Applicant moved",
+  interview: "Interview",
+  lead: "Lead",
+  project: "Project",
   opportunity: "New opportunity",
   whatsapp: "WhatsApp alert failed",
   sales: "Sales rep",

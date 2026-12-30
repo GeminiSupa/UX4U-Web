@@ -4,6 +4,7 @@ import { can } from "./access";
 import { listUsers } from "./auth";
 import type { Inquiry } from "./data";
 import { sendEmail } from "./email";
+import type { MailFile } from "./mail-rules";
 import { COMPANY_EMAIL, SITE_URL } from "./site";
 import { admin } from "./supabase";
 import { notify } from "./team";
@@ -21,6 +22,8 @@ export type SentEmail = {
   direction: "in" | "out";
   from_email: string;
   created_at: string;
+  /** Missing until supabase/crm.sql has been run. */
+  files?: MailFile[];
 };
 
 export type MailKind = "inquiry" | "application";
@@ -37,7 +40,13 @@ export async function inboxReady() {
 
 export async function listInquiries(): Promise<{ rows: Inquiry[]; failed: boolean }> {
   try {
-    const { data, error } = await admin().from("inquiries").select("*").order("created_at", { ascending: false }).limit(500);
+    const read = (by: string) => admin().from("inquiries").select("*").order(by, { ascending: false }).limit(500);
+    // Two lists, so a flood of newsletters can never push a customer out of view.
+    const [people, machines] = await Promise.all([read("last_at").eq("automatic", false), read("last_at").eq("automatic", true).limit(200)]);
+    let data = people.data ? [...people.data, ...(machines.data || [])].sort((a, b) => Date.parse(b.last_at) - Date.parse(a.last_at)) : null;
+    let error = people.error;
+    // Until supabase/crm.sql has been run.
+    if (error) ({ data, error } = await read("created_at"));
     return { rows: (data || []) as Inquiry[], failed: Boolean(error) };
   } catch {
     return { rows: [], failed: true };
@@ -48,12 +57,12 @@ export async function sentEmails(kind: MailKind, refId: string): Promise<SentEma
   try {
     const { data } = await admin()
       .from("email_messages")
-      .select("id, ref_id, to_email, subject, body, status, error, sent_by_name, direction, from_email, created_at")
+      .select("*")
       .eq("kind", kind)
       .eq("ref_id", refId)
-      .order("created_at", { ascending: true })
+      .order("created_at", { ascending: false })
       .limit(100);
-    return (data || []) as SentEmail[];
+    return ((data || []) as SentEmail[]).reverse();
   } catch {
     return [];
   }
@@ -91,7 +100,7 @@ async function whatsappInquiry(name: string, service: string) {
   }
 }
 
-/** Tells everyone who can see Inquiries that a message arrived. Runs after the visitor has their answer. */
+/** Tells everyone who can see the Inbox that a message arrived. Runs after the visitor has their answer. */
 export function alertNewInquiry(row: { name: string; email: string; phone: string; company: string; service: string; message: string }) {
   after(async () => {
     let whatsapp: Promise<void> | undefined;

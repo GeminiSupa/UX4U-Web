@@ -1,8 +1,10 @@
+import { MailPulse } from "@/components/CheckMail";
 import { Desk, type DeskGroup } from "@/components/Desk";
 import { can, type Area } from "@/lib/access";
 import { requireUser } from "@/lib/auth";
 import { POST_SITES } from "@/lib/content-sites";
 import { unreadInquiries } from "@/lib/inbox";
+import { mailboxConfigured } from "@/lib/mailbox";
 import { newOpportunities } from "@/lib/opportunities";
 import { waitingAnswers } from "@/lib/sales/store";
 import { reviewCount } from "@/lib/studio/store";
@@ -33,7 +35,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     {
       label: "Customers",
       links: [
-        { area: "inquiries", href: "/dashboard/inquiries", label: "Inquiries", badge: inquiries },
+        { area: "inquiries", href: "/dashboard/inquiries", label: "Inbox", badge: inquiries },
         { area: "leads", href: "/dashboard/sales", label: "Sales rep", badge: answers },
         { area: "leads", href: "/dashboard/opportunities", label: "Opportunities", badge: opportunities },
         { area: "leads", href: "/dashboard/leads", label: "Leads" },
@@ -86,6 +88,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       unread={unread}
       timer={running ? { startedAt: running.started_at, title: running.task_title || "General work" } : null}
     >
+      {mailboxConfigured() && (can(user, "inquiries", "view") || can(user, "careers", "view")) ? <MailPulse /> : null}
       {children}
     </Desk>
   );

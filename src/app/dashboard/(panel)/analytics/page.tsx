@@ -169,7 +169,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
         <Tile label="Leads from site" value={n(c.leads)} now={c.leads} before={p.leads} hint={`${conversionNow.toFixed(1)}% of sessions (was ${conversionBefore.toFixed(1)}%)`} />
         <Tile label="AI assistant visits" value={n(aiNow)} now={aiNow} before={aiBefore} hint={`${pct(aiNow, c.sessions).toFixed(1)}% of sessions · ChatGPT, Perplexity, Claude…`} />
         <Tile label="Search visits" value={n(searchNow)} now={searchNow} before={searchBefore} hint={`${pct(searchNow, c.sessions).toFixed(1)}% of sessions`} />
-        <Tile label="Inquiries" value={n(inquiries)} now={inquiries} before={inquiriesBefore} hint="All contact form messages, including visitors who declined analytics" />
+        <Tile label="Inbox" value={n(inquiries)} now={inquiries} before={inquiriesBefore} hint="New conversations: contact form messages and emails from new people" />
         <Tile label="Posts published" value={n(posts)} now={posts} before={posts} hint="Scheduled posts count on their go-live date" />
       </div>
 

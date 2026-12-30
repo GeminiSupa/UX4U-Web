@@ -43,6 +43,27 @@ class MainActivity : Activity() {
         }
         ui.serviceButton.setOnClickListener { toggleService() }
         ui.unpairButton.setOnClickListener { unpair() }
+        if (savedInstanceState == null) fillFrom(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        fillFrom(intent)
+    }
+
+    /**
+     * Fills in the code from the dashboard's "Open in the app" link. Any web page can open such a link,
+     * so it never pairs by itself: the owner sees the server and presses the button.
+     */
+    private fun fillFrom(intent: Intent?) {
+        val link = intent?.data ?: return
+        if (link.scheme != "ux4u-relay" || link.host != "pair") return
+        val base = link.getQueryParameter("base").orEmpty()
+        val code = link.getQueryParameter("code").orEmpty()
+        if (!base.startsWith("https://") || code.isBlank()) return
+        ui.serverInput.setText(base)
+        ui.codeInput.setText(code)
+        Toast.makeText(this, "Check the server, then press \"Pair this phone\".", Toast.LENGTH_LONG).show()
     }
 
     override fun onResume() {

@@ -15,6 +15,8 @@ export type WorkProject = {
   lead_name: string;
   created_by_name: string;
   created_at: string;
+  /** The customer in Leads (supabase/crm.sql). */
+  customer_id?: string | null;
 };
 
 export type TaskStep = {

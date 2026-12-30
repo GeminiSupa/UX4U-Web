@@ -12,12 +12,14 @@ export function SendMessageButton({
   whatsapp = "",
   name = "",
   defaultChannel = "sms",
+  about,
   className
 }: {
   phone?: string;
   whatsapp?: string;
   name?: string;
   defaultChannel?: "sms" | "whatsapp";
+  about?: { kind: "inquiry" | "lead"; id: string };
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -56,7 +58,7 @@ export function SendMessageButton({
           </div>
           <div className="mt-4">
             {open ? (
-              <SendPanel phone={phone} whatsapp={whatsapp} name={name} defaultChannel={defaultChannel} onSent={() => setTimeout(() => setOpen(false), 1200)} />
+              <SendPanel phone={phone} whatsapp={whatsapp} name={name} defaultChannel={defaultChannel} about={about} onSent={() => setTimeout(() => setOpen(false), 1200)} />
             ) : null}
           </div>
         </div>

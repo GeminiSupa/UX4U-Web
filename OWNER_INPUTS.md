@@ -29,3 +29,6 @@
 | 25 | Run `supabase/sales.sql` in the Supabase SQL editor (after users.sql and growth.sql) | Needed for the Sales rep, which finds companies and writes to them. See SALES_REP.md |
 | 26 | A second domain with its own mailbox, then Vercel env `OUTREACH_SMTP_USER` and `OUTREACH_SMTP_PASS`. First ask the mail provider if emails to companies that did not write first are allowed | Needed for the Sales rep to send. Finding and writing work without it |
 | 27 | Update the Privacy page to cover business contacts taken from company websites (what is kept, why, for how long, how to be removed) | Needed before the Sales rep writes to anyone |
+| 28 | Run `supabase/crm.sql` in the Supabase SQL editor (last, after all the other files) | Needed to see every email to the studio mailbox in the Inbox, and for applicant history, interviews, lead stages and the links between them. See FLOWS.md |
+| 29 | Vercel env: `SMTP_USER` and `SMTP_PASS` for the studio mailbox (also `IMAP_HOST` if it is not Private Email) | Needed to bring emails into the Inbox. The same two values already send email, so they may be set |
+| 30 | Update the Privacy page: emails people send to the studio address are also kept in the dashboard | Recommended before turning on row 28 |

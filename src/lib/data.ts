@@ -239,6 +239,11 @@ export type Inquiry = {
   replied_at?: string | null;
   spam?: boolean;
   spam_reason?: string;
+  /** Missing until supabase/crm.sql has run. For an email, `service` holds its subject. */
+  source?: "form" | "email";
+  last_at?: string;
+  automatic?: boolean;
+  lead_id?: string | null;
 };
 
 export type Lead = {
@@ -256,6 +261,11 @@ export type Lead = {
   current_pos: string;
   contacted: boolean;
   created_at: string;
+  /** Missing until supabase/crm.sql has run. */
+  outcome?: string;
+  follow_up_on?: string | null;
+  owner_id?: string | null;
+  owner_name?: string;
 };
 
 /** Exact row count; the lists themselves are capped. */

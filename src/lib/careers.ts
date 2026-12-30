@@ -8,6 +8,7 @@ import {
   isSalaryPeriod,
   isWorkMode,
   type Application,
+  type ApplicationEvent,
   type ApplicationStatus,
   type Job
 } from "./careers-shared";
@@ -16,8 +17,8 @@ import { admin } from "./supabase";
 export const JOB_COLUMNS =
   "id, title, slug, department, location, work_mode, employment_type, experience, salary_min, salary_max, salary_currency, salary_period, show_salary, summary, cover_url, blocks, body, status, featured, closes_at, published_at, created_at, updated_at";
 
-const APPLICATION_COLUMNS =
-  "id, job_id, job_title, name, email, phone, city, linkedin_url, portfolio_url, experience_years, current_title, expected_salary, notice_period, cover_note, cv_path, cv_name, cv_type, cv_size, status, rating, notes, source, created_at, updated_at";
+// Everything, because the columns of supabase/crm.sql may not be there yet.
+const APPLICATION_COLUMNS = "*";
 
 const text = (value: unknown) => (typeof value === "string" ? value : "");
 const num = (value: unknown) => (value === null || value === undefined || value === "" ? null : Number(value) || null);
@@ -75,8 +76,31 @@ function mapApplication(row: Record<string, unknown>): Application {
     notes: text(row.notes),
     source: text(row.source),
     createdAt: text(row.created_at),
-    updatedAt: text(row.updated_at) || text(row.created_at)
+    updatedAt: text(row.updated_at) || text(row.created_at),
+    toldStatus: typeof row.told_status === "string" ? row.told_status : null,
+    interviewAt: text(row.interview_at) || null,
+    interviewWhere: text(row.interview_where),
+    interviewerId: text(row.interviewer_id) || null,
+    interviewerName: text(row.interviewer_name)
   };
+}
+
+/** Which stages this applicant went through, oldest first. */
+export async function applicationEvents(id: string): Promise<ApplicationEvent[]> {
+  const { data, error } = await admin().from("application_events").select("*").eq("application_id", id).order("created_at", { ascending: true }).limit(100);
+  return error ? [] : ((data || []) as ApplicationEvent[]);
+}
+
+/** Interviews from today on, soonest first. */
+export async function upcomingInterviews(limit = 10): Promise<Application[]> {
+  const { data, error } = await admin()
+    .from("job_applications")
+    .select(APPLICATION_COLUMNS)
+    .eq("status", "interview")
+    .gte("interview_at", new Date(Date.now() - 2 * 3600000).toISOString())
+    .order("interview_at", { ascending: true })
+    .limit(limit);
+  return error ? [] : (data || []).map(mapApplication);
 }
 
 /** True once supabase/careers.sql has been run. */

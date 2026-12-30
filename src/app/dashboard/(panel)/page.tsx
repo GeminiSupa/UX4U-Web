@@ -22,16 +22,15 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
   const sees = (area: Parameters<typeof can>[1]) => can(user, area, "view");
   const canWrite = can(user, "posts", "edit");
   const none = Promise.resolve([] as unknown[]);
-  const [team, projects, own, elsewhere, leads, inquiries, inbox] = await Promise.all([
+  const [team, projects, own, elsewhere, leads, inbox] = await Promise.all([
     sees("team") ? getTeam(false) : none,
     sees("projects") ? getProjects(false) : none,
     sees("posts") ? getPosts(false) : [],
     sees("posts") ? listSitePosts() : { rows: [] },
     ready && sees("leads") ? countRows("leads") : 0,
-    ready && sees("inquiries") ? countRows("inquiries") : 0,
     ready && sees("inquiries") ? listInquiries() : null
   ]);
-  const waiting = (inbox?.rows || []).filter((item) => !item.done && !item.replied_at).slice(0, 6);
+  const waiting = (inbox?.rows || []).filter((item) => !item.done && !item.replied_at && !item.spam && !item.automatic).slice(0, 6);
 
   const posts = [...own.map((post) => ({ ...post, site: HOME_SITE.id })), ...elsewhere.rows.filter((post) => contentSite(post.site))];
   const drafts = posts
@@ -41,7 +40,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
 
   const stats = (
     [
-      ["inquiries", "Inquiries", inquiries, "/dashboard/inquiries"],
+      ["inquiries", "Inbox", (inbox?.rows || []).filter((item) => !item.spam && !item.automatic).length, "/dashboard/inquiries"],
       ["leads", "Leads", leads, "/dashboard/leads"],
       ["posts", "Posts", posts.length, "/dashboard/posts"],
       ["projects", "Case studies", projects.length, "/dashboard/projects"],
@@ -66,7 +65,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
         </p>
       ) : null}
       {pushConfigured() && !user.bootstrap ? <AlertsPrompt /> : null}
-      {!user.bootstrap && (sees("tasks") || sees("content")) ? <YourDay user={user} /> : null}
+      {!user.bootstrap ? <YourDay user={user} /> : null}
       {canWrite ? (
         <section className="mt-5 max-w-5xl">
           <h2 className="mb-2 text-sm font-medium">Write a post for</h2>
@@ -106,20 +105,20 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
         <section className="mt-6 max-w-5xl">
           <div className="flex items-baseline justify-between">
             <h2 className="text-sm font-medium">Waiting for a reply</h2>
-            <Link href="/dashboard/inquiries" className="py-1 text-sm text-moss">All inquiries</Link>
+            <Link href="/dashboard/inquiries" className="py-1 text-sm text-moss">Open inbox</Link>
           </div>
           <ul className="mt-2 divide-y divide-ink/5 rounded-xl border border-ink/10 bg-white">
             {waiting.map((item) => (
               <li key={item.id}>
                 <Link href={`/dashboard/inquiries?id=${item.id}`} className="flex min-h-12 flex-wrap items-center gap-x-3 px-3 py-2 text-sm hover:bg-ink/[0.02] sm:flex-nowrap">
                   <span className="min-w-0 flex-1 truncate font-medium sm:w-40 sm:flex-none">{item.name}</span>
-                  <span className="order-last w-full truncate text-xs text-ink/60 sm:order-none sm:w-auto sm:min-w-0 sm:flex-1">{item.message}</span>
-                  <span className="shrink-0 text-xs text-ink/45">{shortTime(item.created_at)}</span>
+                  <span className="order-last w-full truncate text-xs text-ink/60 sm:order-none sm:w-auto sm:min-w-0 sm:flex-1">{item.source === "email" ? item.service || item.message : item.message}</span>
+                  <span className="shrink-0 text-xs text-ink/45">{shortTime(item.last_at || item.created_at)}</span>
                 </Link>
               </li>
             ))}
             {!waiting.length ? (
-              <li className="px-3 py-5 text-center text-sm text-ink/50">{inbox.failed ? "Could not load inquiries." : "Everyone has been answered."}</li>
+              <li className="px-3 py-5 text-center text-sm text-ink/50">{inbox.failed ? "Could not load the inbox." : "Everyone has been answered."}</li>
             ) : null}
           </ul>
         </section>

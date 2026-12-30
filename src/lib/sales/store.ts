@@ -169,6 +169,28 @@ export async function stopWriting(emails: string[], reason: "unsubscribe" | "sto
   }
 }
 
+/** Not talking yet, so the assistant may still have first emails planned. */
+const UNANSWERED: ProspectStatus[] = ["found", "review", "ready", "contacted", "finished", "later"];
+
+/** They wrote to the studio directly: a person answers now, so planned emails to them stop. */
+export async function salesHeardFrom(emails: string[]) {
+  const people = await must(admin().from("sales_prospects").select("id, company").in("email", emails.slice(0, 100)).in("status", UNANSWERED));
+  for (const person of (people || []) as { id: string; company: string }[]) {
+    await cancelPending(person.id);
+    await must(admin().from("sales_prospects").update({ status: "replied", status_note: "Wrote to the studio inbox.", updated_at: new Date().toISOString() }).eq("id", person.id));
+    await tellSales(`${person.company} wrote to the studio inbox. The planned emails to them are stopped.`, "/dashboard/inquiries");
+  }
+}
+
+/** The team moved this company's lead, so the assistant follows: it never keeps selling to someone a person is already talking to. */
+export async function salesFollowsLead(leadId: string, status: "interested" | "won" | "declined") {
+  const { data } = await admin().from("sales_prospects").select("id, status").eq("lead_id", leadId);
+  for (const row of data || []) {
+    await cancelPending(String(row.id));
+    if (row.status !== status) await must(admin().from("sales_prospects").update({ status, updated_at: new Date().toISOString() }).eq("id", row.id));
+  }
+}
+
 /** Tells everyone who can see Leads. */
 export async function tellSales(body: string, link: string, ownersOnly = false) {
   const people = (await listUsers()).filter((person) => person.active && (ownersOnly ? person.role === "owner" : can(person, "leads", "view")));

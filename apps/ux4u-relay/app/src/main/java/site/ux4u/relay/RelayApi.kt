@@ -19,7 +19,7 @@ class RelayApi(base: String, private val token: String) {
     class ApiException(message: String) : Exception(message)
 
     companion object {
-        const val APP_VERSION = "1.1"
+        const val APP_VERSION = "1.2"
         private const val TIMEOUT = 20000
 
         /** Redeem a pairing code. Throws ApiException with a readable message on failure. */

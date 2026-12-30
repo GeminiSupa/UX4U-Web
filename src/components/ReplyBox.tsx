@@ -15,7 +15,7 @@ async function trySend(previous: ReplyState, form: FormData): Promise<ReplyState
   }
 }
 
-export type ReplyTemplate = { label: string; subject: string; body: string };
+export type ReplyTemplate = { label: string; subject: string; body: string; /** The stage this email tells an applicant about. */ tells?: string };
 
 /** Writes and sends an email from the dashboard. The draft stays put when a send fails. */
 export function ReplyBox({
@@ -42,6 +42,8 @@ export function ReplyBox({
   const start = templates.find((item) => item.label === suggested) || templates[0];
   const [subject, setSubject] = useState(start.subject);
   const [body, setBody] = useState(start.body);
+  // Kept when the text is edited: it is still that email.
+  const [tells, setTells] = useState(start.tells || "");
   const [preview, setPreview] = useState(false);
   const [messageId, setMessageId] = useState("");
   const [state, send, pending] = useActionState<ReplyState, FormData>(trySend, null);
@@ -59,7 +61,9 @@ export function ReplyBox({
     setPreview(false);
   }, [state]);
 
-  const edited = Boolean(body.trim()) && !templates.some((item) => item.body === body);
+  // What the box was last filled with. Anything else is someone's own writing.
+  const [filled, setFilled] = useState(start.body);
+  const edited = Boolean(body.trim()) && body !== filled;
   const gap = unfilledGap(`${subject}\n${body}`);
   const chosen = templates.find((item) => item.body === body && item.subject === subject)?.label || "";
 
@@ -67,17 +71,22 @@ export function ReplyBox({
     if (edited && !window.confirm("Replace what you have written with this template?")) return;
     setSubject(item.subject);
     setBody(item.body);
+    setFilled(item.body);
+    setTells(item.tells || "");
   }
 
-  // Moving an applicant to another stage loads that stage's email, unless a draft is being written.
-  const loaded = useRef(suggested);
+  // Moving an applicant to another stage, or planning the interview, loads the fitting email, unless a draft is being written.
+  const wanted = `${suggested}\n${start.body}`;
+  const loaded = useRef(wanted);
   useEffect(() => {
-    if (loaded.current === suggested) return;
-    loaded.current = suggested;
+    if (loaded.current === wanted) return;
+    loaded.current = wanted;
     if (edited) return;
     setSubject(start.subject);
     setBody(start.body);
-  }, [suggested, edited, start]);
+    setFilled(start.body);
+    setTells(start.tells || "");
+  }, [wanted, edited, start]);
 
   const input = "w-full border border-ink/15 bg-white px-3 py-1.5 text-sm";
 
@@ -96,6 +105,7 @@ export function ReplyBox({
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="ref_id" value={refId} />
       <input type="hidden" name="message_id" value={messageId} />
+      <input type="hidden" name="tells" value={tells} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="min-w-0 truncate text-xs text-ink/55">
           To <span className="text-ink">{to}</span> · from {branded ? `${HR_SIGNER.name}, ${HR_SIGNER.title}` : from}

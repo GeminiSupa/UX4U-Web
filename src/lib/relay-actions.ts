@@ -3,6 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { can } from "./access";
 import { requireOwner, requireUser } from "./auth";
+import { advanceLead } from "./crm";
+import { isAboutKind } from "./crm-shared";
+import { admin } from "./supabase";
 import {
   cancelQueued,
   createPairing,
@@ -39,8 +42,20 @@ export async function sendMessage(_previous: ReplyState, form: FormData): Promis
   const to = String(form.get("to") || "");
   const body = String(form.get("body") || "");
   const label = String(form.get("label") || "");
-  const problem = await queueMessage({ channel, to, body, label, userId: user.id, userName: user.name || user.email });
+  const kind = form.get("about_kind");
+  const id = String(form.get("about_id") || "");
+  const area = kind === "inquiry" ? "inquiries" : "leads";
+  const about = isAboutKind(kind) && kind !== "application" && /^[0-9a-f-]{36}$/i.test(id) && can(user, area, "edit") ? { kind, id } : null;
+  const problem = await queueMessage({ channel, to, body, label, userId: user.id, userName: user.name || user.email, about });
   if (problem) return reply(false, problem);
+  if (about?.kind === "lead") await advanceLead(id, "contacted");
+  if (about?.kind === "inquiry") {
+    // Answered by phone is answered too.
+    const now = new Date().toISOString();
+    const { data } = await admin().from("inquiries").update({ replied_at: now, read_at: now }).eq("id", id).select("*").maybeSingle();
+    await advanceLead(data?.lead_id, "contacted");
+  }
+  if (about) revalidatePath("/dashboard", "layout");
   revalidatePath("/dashboard/phone");
   return reply(true, channel === "whatsapp" ? "Queued. Your phone will send it on WhatsApp." : "Queued. Your phone will text it.");
 }

@@ -91,13 +91,13 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
       ) : null}
 
       {ready ? (
-        <details className="mt-6 rounded-xl border border-ink/10 bg-white p-4" open={!users.length}>
+        <details className="mt-6 rounded-xl border border-ink/10 bg-white p-4" open={!users.length || Boolean(query.name)}>
           <summary className="cursor-pointer text-sm font-medium">Invite a person</summary>
           <form action={inviteUser} className="mt-4 grid gap-4">
             <div className="grid gap-3 md:grid-cols-2">
-              <label className="text-sm">Name<input className={control} name="name" required maxLength={120} /></label>
+              <label className="text-sm">Name<input className={control} name="name" required maxLength={120} defaultValue={query.name || ""} /></label>
               <label className="text-sm">Email<input className={control} name="email" type="email" required maxLength={200} /></label>
-              <label className="text-sm">Job title<input className={control} name="title" maxLength={120} placeholder="Designer, Writer, Sales" /></label>
+              <label className="text-sm">Job title<input className={control} name="title" maxLength={120} placeholder="Designer, Writer, Sales" defaultValue={query.title || ""} /></label>
               <label className="text-sm">
                 Role
                 <select className={control} name="role" defaultValue={users.length ? "member" : "owner"}>

@@ -142,6 +142,7 @@ export default async function WorkProjectsPage({ searchParams }: { searchParams:
                   </div>
                 ) : null}
                 <div className="mt-auto flex flex-wrap gap-2 pt-4 text-xs">
+                  {project.customer_id && can(user, "leads", "view") ? <Link href={`/dashboard/leads/${project.customer_id}`} className="rounded-full bg-lime/40 px-3 py-1.5">Customer</Link> : null}
                   <Link href={`/dashboard/tasks?project=${project.id}`} className="rounded-full bg-ink px-3 py-1.5 text-paper">Board</Link>
                   <Link href={`/dashboard/tasks?project=${project.id}&view=timeline`} className="rounded-full border border-ink/15 px-3 py-1.5">Timeline</Link>
                   <Link href={`/dashboard/tasks?project=${project.id}&view=list`} className="rounded-full border border-ink/15 px-3 py-1.5">List</Link>

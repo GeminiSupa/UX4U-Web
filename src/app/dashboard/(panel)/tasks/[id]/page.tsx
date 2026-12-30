@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { can } from "@/lib/access";
 import { requireArea } from "@/lib/auth";
+import { aboutTask } from "@/lib/crm";
 import { addTimeEntry, deleteTask, deleteTimeEntry, startTimer, stopTimer, updateTask } from "@/lib/team-actions";
 import { canCloseTask, canModifyTask, formatMinutes, getTask, minutesOf, PRIORITIES, runningEntry, staffDirectory, STATUSES, type TimeEntry } from "@/lib/team";
 import { listProjects, stepsFor, threadFor } from "@/lib/workspace";
@@ -61,13 +62,14 @@ export default async function TaskPage({
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const task = await getTask(id);
   if (!task) notFound();
-  const [people, running, entriesResult, { ready: workspaceReady, projects }, steps, updates] = await Promise.all([
+  const [people, running, entriesResult, { ready: workspaceReady, projects }, steps, updates, about] = await Promise.all([
     staffDirectory().catch(() => []),
     runningEntry(user.id),
     admin().from("time_entries").select("*").eq("task_id", id).order("started_at", { ascending: false }).limit(200),
     listProjects(),
     stepsFor(id),
-    threadFor(id)
+    threadFor(id),
+    aboutTask(user, task)
   ]);
   const entries = (entriesResult.data || []) as TimeEntry[];
   const logged = entries.reduce((sum, entry) => sum + minutesOf(entry), 0);
@@ -103,6 +105,7 @@ export default async function TaskPage({
         Created by {task.created_by_name || "someone"} · {formatMinutes(logged)} logged{task.estimate_minutes ? ` of ${formatMinutes(task.estimate_minutes)} estimated` : ""}
         {task.completed_at ? ` · approved ${new Date(task.completed_at).toLocaleDateString()}${task.approved_by_name ? ` by ${task.approved_by_name}` : ""}` : ""}
       </p>
+      {about ? <p className="mt-2 text-sm"><Link href={about.href} className="inline-flex min-h-9 items-center rounded-full bg-lime/40 px-3 hover:brightness-95">{about.label} →</Link></p> : null}
       {notice ? <p className="mt-3 text-sm text-moss">{MESSAGES[notice]}</p> : null}
       {query.error ? <p className="mt-3 text-sm text-red-800">{ERRORS[query.error] || "Could not save."}</p> : null}
       {returned ? (

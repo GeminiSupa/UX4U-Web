@@ -11,8 +11,8 @@ export const AREAS = [
   { id: "offers", label: "Offers", href: "/dashboard/offers", hint: "Packages on the home page" },
   { id: "posts", label: "Posts", href: "/dashboard/posts", hint: "Edit: write and publish on every website" },
   { id: "directory", label: "Directory", href: "/dashboard/directory", hint: "Public map search" },
-  { id: "leads", label: "Leads", href: "/dashboard/leads", hint: "Private outreach list and opportunities" },
-  { id: "inquiries", label: "Inquiries", href: "/dashboard/inquiries", hint: "Contact form messages" },
+  { id: "leads", label: "Leads", href: "/dashboard/leads", hint: "Customers, the sales rep and opportunities" },
+  { id: "inquiries", label: "Inbox", href: "/dashboard/inquiries", hint: "Contact form messages and every email to the studio mailbox" },
   { id: "careers", label: "Careers", href: "/dashboard/careers", hint: "View: jobs and applicants. Edit: post jobs and move applicants" }
 ] as const;
 

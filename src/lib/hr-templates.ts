@@ -1,24 +1,40 @@
 import type { ApplicationStatus } from "./careers-shared";
 import { COMPANY_NAME, SITE_URL } from "./site";
 
-export type HrTemplate = { label: string; subject: string; body: string; stage?: ApplicationStatus };
+export type HrTemplate = {
+  label: string;
+  subject: string;
+  body: string;
+  /** The stage this email is suggested for. */
+  stage?: ApplicationStatus;
+  /** The stage the applicant knows about once this has been sent. */
+  tells?: ApplicationStatus;
+};
+export type InterviewPlan = { interviewAt?: string | null; interviewWhere?: string; interviewerName?: string };
 type Applicant = { name: string; jobTitle: string };
 type Role = { employment: string; mode: string; location: string } | null;
 
 const GENERAL = "General application";
 
 /** Every email HR sends an applicant. `stage` marks the one that fits when an applicant is moved there. */
-export function hrTemplates(applicant: Applicant, role: Role = null): HrTemplate[] {
+export function hrTemplates(applicant: Applicant, role: Role = null, plan: InterviewPlan = {}): HrTemplate[] {
+  const at = plan.interviewAt ? new Date(plan.interviewAt) : null;
+  const inPakistan = { timeZone: "Asia/Karachi" } as const;
+  const date = at ? at.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", ...inPakistan }) : "[Add date]";
+  const time = at ? at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", ...inPakistan }) : "[Add time]";
+  const where = plan.interviewWhere?.replace(/\s+/g, " ").trim() || "[Add meeting link or address]";
+  const meets = plan.interviewerName || "[Add interviewer name]";
   const general = !applicant.jobTitle || applicant.jobTitle === GENERAL;
   const hi = `Dear ${applicant.name.trim().split(/\s+/)[0]},`;
   const forRole = general ? `a role at ${COMPANY_NAME}` : `the ${applicant.jobTitle} role at ${COMPANY_NAME}`;
   const title = general ? COMPANY_NAME : `${applicant.jobTitle} at ${COMPANY_NAME}`;
   const position = general ? "[Add position]" : applicant.jobTitle;
-  const make = (label: string, subject: string, parts: string[], stage?: ApplicationStatus): HrTemplate => ({
+  const make = (label: string, subject: string, parts: string[], stage?: ApplicationStatus, tells = stage): HrTemplate => ({
     label,
     subject,
     body: [hi, ...parts].join("\n\n"),
-    stage
+    stage,
+    tells
   });
 
   return [
@@ -41,20 +57,20 @@ export function hrTemplates(applicant: Applicant, role: Role = null): HrTemplate
     ], "shortlisted"),
     make("Interview invitation", `Interview invitation: ${title}`, [
       `We enjoyed learning about your background and would like to invite you to an interview for ${forRole}.`,
-      "Date: [Add date]\nTime: [Add time] (Pakistan time)\nDuration: 45 minutes\nWhere: [Add meeting link or address]\nYou will meet: [Add interviewer name]",
+      `Date: ${date}\nTime: ${time} (Pakistan time)\nDuration: 45 minutes\nWhere: ${where}\nYou will meet: ${meets}`,
       "Please have one or two projects ready that you are proud of, and be prepared to explain what you did and why.",
       "Reply to confirm that the time works for you. If it does not, send us two others and we will do our best to move it."
     ], "interview"),
     make("Interview reminder", `Reminder: your interview with ${COMPANY_NAME}`, [
       `This is a short reminder of your interview for ${forRole}.`,
-      "Date: [Add date]\nTime: [Add time] (Pakistan time)\nWhere: [Add meeting link or address]",
+      `Date: ${date}\nTime: ${time} (Pakistan time)\nWhere: ${where}`,
       "If anything has come up, reply to this email and we will find another time."
-    ]),
+    ], undefined, "interview"),
     make("Interview rescheduled", `New time for your interview with ${COMPANY_NAME}`, [
       `We need to move your interview for ${forRole}, and we are sorry for the change. The new details are:`,
-      "Date: [Add date]\nTime: [Add time] (Pakistan time)\nWhere: [Add meeting link or address]",
+      `Date: ${date}\nTime: ${time} (Pakistan time)\nWhere: ${where}`,
       "Please reply to confirm. If this does not suit you, send us two times that do."
-    ]),
+    ], undefined, "interview"),
     make("Practical task", `Next step, practical task: ${title}`, [
       `Thank you for speaking with us. The next step for ${forRole} is a small practical task, so we can see how you work.`,
       "Task: [Add task or link]\nDeadline: [Add deadline]\nExpected time: [Add hours]\nPayment: [Add amount]",
@@ -97,12 +113,12 @@ export function hrTemplates(applicant: Applicant, role: Role = null): HrTemplate
       `Thank you for your interest in ${forRole}.`,
       "We read your application with care. It is not the right match for us at the moment, so we will not be taking it further this time.",
       "We appreciate the effort you put in and wish you all the best."
-    ]),
+    ], undefined, "rejected"),
     make("After interview: not selected", `Following your interview with ${COMPANY_NAME}`, [
       `Thank you for taking the time to interview for ${forRole}. We enjoyed our conversation.`,
       "After careful consideration, we have decided to offer the role to another candidate. This was not an easy decision.",
       "We would be glad to hear from you again for future roles, and we wish you every success."
-    ]),
+    ], undefined, "rejected"),
     make("Role on hold", `Update on the role: ${title}`, [
       `We are writing to let you know that hiring for ${forRole} is on hold for now. This is not a reflection on your application.`,
       "We will contact you if hiring starts again. If your plans change in the meantime, or you accept another offer, please let us know."

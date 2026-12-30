@@ -21,6 +21,13 @@ come from *your* number. Built to send one message at a time — **not** for bul
 - **Android Studio** (easiest), or the Android SDK + Gradle for the command line.
 - A SIM with an SMS plan for texts; **WhatsApp installed and signed in** for WhatsApp.
 
+## Get the app
+
+Open **Phone link** in the dashboard on the phone and press **Get the app**. That file is
+`release/ux4u-relay.apk`. After changing the app, raise `versionCode`, run `assembleRelease` and copy
+`app/build/outputs/apk/release/app-release.apk` over it. Build on the same computer: a phone only
+accepts an update signed with the same key (`~/.android/debug.keystore`), so keep a copy of that file.
+
 ## Build
 
 ### In Android Studio (recommended)
@@ -41,7 +48,7 @@ The APK lands in `app/build/outputs/apk/debug/`.
 
 ## Install on the phone
 
-1. Copy the APK to the phone (or install straight from Android Studio).
+1. Press **Get the app** on the phone, or copy the APK there (or install straight from Android Studio).
 2. Opening it will ask to **allow installing unknown apps** — allow it for your file manager/browser.
    (Same "unsigned app" prompt as any sideloaded app; it's expected.)
 
@@ -50,7 +57,7 @@ The APK lands in `app/build/outputs/apk/debug/`.
 1. In the dashboard, open **Phone link** and press **Make a code**.
 2. In the app:
    - **Server** — leave as `https://www.ux4u.site` (or your own URL).
-   - **Pairing code** — type the 8-character code (e.g. `ABCD-EFGH`), then **Pair this phone**.
+   - **Pairing code** — type the 8-character code (e.g. `ABCD-EFGH`), or press **Open in the app** when the dashboard is open on the phone. Then **Pair this phone**.
 3. **Allow sending texts (SMS)** — grant the permission when asked.
 4. **Turn on WhatsApp automation** — opens Android's Accessibility settings; find **UX4U Relay** and switch it on. (Skip this if you only want SMS.)
 5. Press **Start sending**. A quiet notification shows while it's running.

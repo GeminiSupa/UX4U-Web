@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { can } from "./access";
 import { getUserById, logActivity, requireArea, requireUser } from "./auth";
+import { isAboutKind } from "./crm-shared";
 import { admin } from "./supabase";
 import { canCloseTask, canModifyTask, getTask, isPriority, isStatus, notify, runningEntry, type TaskStatus } from "./team";
 import { getProject } from "./workspace";
@@ -42,6 +43,8 @@ function uuid(value: string) {
 
 function dueFrom(value: string) {
   if (!value) return null;
+  // Only a day: due at the end of the working day in Pakistan.
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return dueFrom(`${value}T18:00:00+05:00`);
   const time = Date.parse(value);
   return Number.isFinite(time) ? new Date(time).toISOString() : null;
 }
@@ -96,7 +99,13 @@ export async function createTask(form: FormData) {
       start_at: dueFrom(text(form, "start_at", 40)),
       submitted_at: status === "review" ? new Date().toISOString() : null
   };
-  let result = await admin().from("tasks").insert(row).select("id").single();
+  // A task made from a customer or applicant keeps a link to them (supabase/crm.sql).
+  const kind = form.get("about_kind");
+  const aboutId = uuid(text(form, "about_id"));
+  const sees = isAboutKind(kind) && can(user, kind === "inquiry" ? "inquiries" : kind === "application" ? "careers" : "leads", "view");
+  const about = sees && aboutId ? { about_kind: kind, about_id: aboutId } : {};
+  let result = await admin().from("tasks").insert({ ...row, ...about }).select("id").single();
+  if (missingColumn(result.error)) result = await admin().from("tasks").insert(row).select("id").single();
   if (missingColumn(result.error)) result = await admin().from("tasks").insert(withoutWorkspace(row)).select("id").single();
   const { data, error } = result;
   if (error || !data) redirect("/dashboard/tasks?error=save");

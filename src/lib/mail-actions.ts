@@ -2,11 +2,12 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { can } from "./access";
-import { logActivity, requireArea, requireOwner, requireUser } from "./auth";
+import { markTold } from "./applicants";
+import { logActivity, requireArea, requireOwner } from "./auth";
+import { isApplicationStatus } from "./careers-shared";
+import { advanceLead } from "./crm";
 import { deliverEmail, isEmailAddress } from "./email";
 import { HR_FROM_NAME, hrEmailHtml, hrEmailText, unfilledGap } from "./email-brand";
-import { checkMailbox, type SyncResult } from "./mailbox";
 import { COMPANY_EMAIL } from "./site";
 import { admin } from "./supabase";
 
@@ -39,7 +40,7 @@ export async function sendReply(_previous: ReplyState, form: FormData): Promise<
 
   const supabase = admin();
   const table = kind === "application" ? "job_applications" : "inquiries";
-  const { data: record } = await supabase.from(table).select("name, email").eq("id", refId).maybeSingle();
+  const { data: record } = await supabase.from(table).select("*").eq("id", refId).maybeSingle();
   if (!record) return answer(false, "That message no longer exists.");
   const to = String(record.email || "").trim();
   if (!isEmailAddress(to)) return answer(false, "This person did not leave a valid email address.");
@@ -83,7 +84,11 @@ export async function sendReply(_previous: ReplyState, form: FormData): Promise<
   if (kind === "inquiry" && logged) {
     const now = new Date().toISOString();
     await supabase.from("inquiries").update({ replied_at: now, read_at: now }).eq("id", refId);
+    await advanceLead(record.lead_id, "contacted");
   }
+  // The ready-made emails say which stage they announce.
+  const tells = String(form.get("tells") || "");
+  if (kind === "application" && isApplicationStatus(tells)) await markTold(refId, tells);
   await logActivity(user, kind === "application" ? "careers" : "inquiries", "Sent an email reply", String(record.name || to));
   revalidatePath(path);
   return answer(true, logged ? `Sent to ${to}.` : `Sent to ${to}. Run supabase/inbox.sql to keep a copy of replies here.`);
@@ -98,15 +103,6 @@ export async function sendTestEmail(_previous: ReplyState): Promise<ReplyState> 
     text: "Email is connected. Replies you write in the dashboard will be sent from this address."
   });
   return result.ok ? answer(true, `Test sent to ${to}.`) : answer(false, result.error);
-}
-
-/** Reads new answers from the mailbox. Automatic checks from several open tabs share one visit. */
-export async function checkMail(asked: boolean): Promise<SyncResult> {
-  const user = await requireUser();
-  if (!can(user, "inquiries", "view") && !can(user, "careers", "view")) return { state: "off", added: 0, error: "" };
-  const result = await checkMailbox(asked === true ? 10 : 120);
-  if (result.added) revalidatePath("/dashboard", "layout");
-  return result;
 }
 
 /** One switch on one inquiry: read, starred or done. */

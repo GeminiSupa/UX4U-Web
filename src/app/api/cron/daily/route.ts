@@ -32,7 +32,7 @@ export async function GET(request: Request) {
     result.weekly = { error: error instanceof Error ? error.message : "failed" };
   }
 
-  // Customers' answers, for days when nobody opens the inbox.
+  // New email, for days when nobody opens the dashboard.
   result.mailbox = await checkMailbox(60);
 
   // Scheduled posts that went live since yesterday's run: tell IndexNow engines about them.

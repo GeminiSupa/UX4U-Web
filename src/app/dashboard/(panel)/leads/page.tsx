@@ -11,6 +11,8 @@ import { SwitchForm } from "@/components/ToggleForm";
 import { setLeadContacted } from "@/lib/toggle-actions";
 import { SubmitButton } from "@/components/SubmitButton";
 import { getLeads, type Lead } from "@/lib/data";
+import { isLeadStage, leadStage, LEAD_STAGES } from "@/lib/crm-shared";
+import { studioDay } from "@/lib/studio/shared";
 import { ContactLinks } from "@/components/ContactLinks";
 import { SendMessageButton } from "@/components/relay/SendMessageButton";
 import { FindingRow, SelectAllButton } from "@/components/FindingRow";
@@ -86,7 +88,12 @@ export default async function LeadsPage({
   }
 
   const saved = await getLeads();
-  const leads = saved.filter((lead) => matches(lead, find, hasEmail, hasPhone, hasSite, notContacted));
+  const today = studioDay();
+  const stage = query.stage || "";
+  const due = (lead: Lead) => Boolean(lead.follow_up_on && lead.follow_up_on <= today) && !["won", "lost"].includes(leadStage(lead));
+  const leads = saved
+    .filter((lead) => matches(lead, find, hasEmail, hasPhone, hasSite, notContacted))
+    .filter((lead) => (stage === "due" ? due(lead) : !isLeadStage(stage) || leadStage(lead) === stage));
   const withEmail = leads.filter((lead) => lead.emails).length;
 
   return (
@@ -95,7 +102,7 @@ export default async function LeadsPage({
         <div>
           <h1 className="font-serif text-2xl">Leads</h1>
           <p className="mt-2 max-w-xl text-sm text-ink/65">
-            Search a city or your current location, save the rows you want, then email the ones that published an address. This list is the lead record.
+            Search a city or your current location, save the rows you want, then open one to see everything with that customer.
           </p>
         </div>
         <Link href="/dashboard/leads/export" className="rounded-full border border-ink/15 px-4 py-2 text-sm">
@@ -260,6 +267,14 @@ export default async function LeadsPage({
           Search saved
           <input className={control} name="find" defaultValue={query.find || ""} placeholder="Name, email, phone, city" />
         </label>
+        <label className="text-sm">
+          Stage
+          <select className={control} name="stage" defaultValue={stage}>
+            <option value="">Any</option>
+            <option value="due">Follow up now</option>
+            {LEAD_STAGES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+          </select>
+        </label>
         <label className="flex items-center gap-2 pb-2 text-sm">
           <input type="checkbox" name="hasEmail" value="1" defaultChecked={hasEmail} />
           Email
@@ -328,14 +343,21 @@ export default async function LeadsPage({
                           whatsapp={lead.whatsapp}
                           name={lead.business_name || lead.contact_name}
                           defaultChannel={lead.whatsapp ? "whatsapp" : "sms"}
+                          about={{ kind: "lead", id: lead.id }}
                         />
                       ) : null}
                     </div>
                   </td>
                   <td className="px-2 py-2.5">
                     <div className="flex flex-col items-start gap-2.5 whitespace-nowrap">
-                      <SwitchForm action={setLeadContacted} fields={{ id: lead.id }} on={lead.contacted} disabled={!canEdit} label={`${lead.business_name || "Lead"}: contacted`} text={lead.contacted ? "Contacted" : "Not contacted"} />
+                      {lead.outcome ? (
+                        <span className={`rounded-full px-2.5 py-1 text-xs ${LEAD_STAGES.find((item) => item.id === leadStage(lead))!.tone}`}>{LEAD_STAGES.find((item) => item.id === leadStage(lead))!.label}</span>
+                      ) : (
+                        <SwitchForm action={setLeadContacted} fields={{ id: lead.id }} on={lead.contacted} disabled={!canEdit} label={`${lead.business_name || "Lead"}: contacted`} text={lead.contacted ? "Contacted" : "Not contacted"} />
+                      )}
+                      {due(lead) ? <span className="text-xs text-red-800">Follow up now</span> : null}
                       <div className="flex items-center gap-1.5">
+                        <Link href={`/dashboard/leads/${lead.id}`} aria-label={`Open ${lead.business_name || lead.contact_name || "lead"}`} className="inline-flex min-h-8 items-center rounded-full border border-ink/15 px-3 text-xs hover:bg-ink/5">Open</Link>
                         <button className="min-h-8 rounded-full bg-moss px-3 text-xs text-white" type="submit" form={formId}>Save</button>
                         <form action={deleteLead}>
                           <input type="hidden" name="id" value={lead.id} />
@@ -349,7 +371,7 @@ export default async function LeadsPage({
             })}
             {!leads.length ? (
               <tr>
-                <td className="px-3 py-6 text-ink/50" colSpan={5}>{find || hasEmail || hasPhone || hasSite || notContacted ? "No leads match those filters." : "No leads yet."}</td>
+                <td className="px-3 py-6 text-ink/50" colSpan={5}>{find || hasEmail || hasPhone || hasSite || notContacted || stage ? "No leads match those filters." : "No leads yet."}</td>
               </tr>
             ) : null}
           </tbody>

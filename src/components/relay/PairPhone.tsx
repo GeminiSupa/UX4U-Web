@@ -1,33 +1,19 @@
 "use client";
 
-import QRCode from "qrcode";
 import { useActionState, useEffect, useState } from "react";
 import { control } from "@/lib/ui";
 import { startPairing, type PairState } from "@/lib/relay-actions";
 
 /**
- * Owner-only: make a one-time pairing code for the phone app.
- * The QR encodes ux4u-relay://pair?base=<site>&code=<CODE> so the app can scan instead of typing.
- * The same base + code are shown as text for manual entry.
+ * Owner-only: get the phone app and make a one-time pairing code for it.
+ * On the phone itself, ux4u-relay://pair?base=<site>&code=<CODE> opens the app with both filled in.
  */
 export function PairPhone({ base }: { base: string }) {
   const [state, pair, pending] = useActionState<PairState, FormData>(startPairing, null);
-  const [qr, setQr] = useState("");
   const [left, setLeft] = useState(0);
 
   const code = state?.ok ? state.code : undefined;
   const expiresAt = state?.ok ? state.expiresAt : undefined;
-
-  useEffect(() => {
-    if (!code) {
-      setQr("");
-      return;
-    }
-    const payload = `ux4u-relay://pair?base=${encodeURIComponent(base)}&code=${encodeURIComponent(code)}`;
-    QRCode.toDataURL(payload, { margin: 1, width: 320, color: { dark: "#05080a", light: "#ffffff" } })
-      .then(setQr)
-      .catch(() => setQr(""));
-  }, [code, base]);
 
   useEffect(() => {
     if (!expiresAt) return;
@@ -42,18 +28,24 @@ export function PairPhone({ base }: { base: string }) {
   return (
     <section className="rounded-2xl border border-ink/10 bg-white p-5">
       <h2 className="font-serif text-xl">Link a phone</h2>
-      <p className="mt-1 text-sm text-ink/65">
-        Install the UX4U Relay app on your Android phone, make a code here, then scan the QR or type the code into the app.
-      </p>
+      <ol className="mt-3 list-decimal space-y-3 pl-5 text-sm text-ink/75">
+        <li>
+          On your Android phone, sign in here, open Phone link and press
+          <a href="/api/relay/app" className="mx-1.5 inline-flex min-h-9 items-center rounded-full bg-moss px-4 text-white">Get the app</a>
+          <span className="mt-1 block text-xs text-ink/60">Open the downloaded file. Android asks to allow installing apps from your browser, because the app is not from the Play Store. Allow it. If Play Protect asks, choose More details, then Install anyway.</span>
+        </li>
+        <li>Make a code below and type it into the UX4U Relay app.</li>
+        <li>In the app, allow texts and press Start sending. For WhatsApp, also turn on WhatsApp automation. WhatsApp can ban a number for this, so use a second number.</li>
+      </ol>
 
       {code && !expired ? (
         <div className="mt-4 flex flex-col items-center gap-3 rounded-xl border border-ink/10 bg-paper/60 p-4 text-center">
-          {qr ? <img src={qr} alt="Pairing QR code" width={200} height={200} className="rounded-lg" /> : null}
           <div>
             <p className="text-xs uppercase tracking-[0.16em] text-ink/45">Pairing code</p>
             <p className="font-mono text-2xl tracking-[0.2em]">{code}</p>
             <p className="mt-1 text-xs text-ink/50">Server: <code className="break-all">{base}</code></p>
           </div>
+          <a href={`ux4u-relay://pair?base=${encodeURIComponent(base)}&code=${encodeURIComponent(code)}`} className="inline-flex min-h-10 items-center rounded-full bg-ink px-5 text-sm text-paper md:hidden">Open in the app</a>
           <p className="text-xs text-ink/55">{left > 60 ? `Expires in ${Math.ceil(left / 60)} min` : `Expires in ${left}s`}</p>
           <form action={pair}>
             <input type="hidden" name="name" value="My phone" />

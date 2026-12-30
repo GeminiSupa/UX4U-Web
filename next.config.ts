@@ -25,6 +25,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Talks to the mail server over raw sockets; load it from node_modules instead of bundling it.
   serverExternalPackages: ["imapflow"],
+  // The phone app is read from disk when an owner downloads it, so it must travel with the server.
+  outputFileTracingIncludes: { "/api/relay/app": ["./apps/ux4u-relay/release/ux4u-relay.apk"] },
   images: {
     remotePatterns: [{ protocol: "https", hostname: "**" }]
   },

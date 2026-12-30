@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { logActivity, requireArea } from "./auth";
+import { advanceLead } from "./crm";
 import { addSeenPost, draftReply, findOpportunities, type Opportunity } from "./opportunities";
 import { isOpportunityStatus, SEARCHED, sourceLabel, splitShared } from "./opportunities-shared";
 import { admin } from "./supabase";
@@ -67,10 +68,11 @@ export async function setOpportunityStatus(form: FormData) {
     .from("opportunities")
     .update({ status, updated_at: new Date().toISOString() })
     .eq("id", id)
-    .select("title")
+    .select("title, lead_id")
     .maybeSingle();
   if (error) redirect(`${PAGE}?error=save`);
   if (data) await logActivity(user, "leads", `Marked an opportunity ${status}`, String(data.title));
+  if (status === "won" || status === "contacted") await advanceLead(data?.lead_id, status);
   refresh();
 }
 
@@ -91,6 +93,7 @@ export async function opportunityToLead(form: FormData) {
       city: post.location,
       category: post.service,
       source_url: post.url,
+      contacted: post.status === "contacted",
       notes: `${sourceLabel(post.source)} post: ${post.need}${post.budget ? ` Budget: ${post.budget}.` : ""}`
     })
     .select("id")

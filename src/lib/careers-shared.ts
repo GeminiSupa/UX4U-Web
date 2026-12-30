@@ -96,7 +96,15 @@ export type Application = {
   source: string;
   createdAt: string;
   updatedAt: string;
+  /** The stage they were last emailed about. Null when that was never recorded (older rows, or no supabase/crm.sql). */
+  toldStatus: string | null;
+  interviewAt: string | null;
+  interviewWhere: string;
+  interviewerId: string | null;
+  interviewerName: string;
 };
+
+export type ApplicationEvent = { id: string; from_status: string; to_status: string; by_name: string; created_at: string };
 
 export const CV_MAX_BYTES = 4 * 1024 * 1024;
 export const CV_TYPES: Record<string, string> = {
@@ -104,6 +112,15 @@ export const CV_TYPES: Record<string, string> = {
   "application/msword": "doc",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx"
 };
+/** Checks the first bytes so a renamed file cannot pass as a CV. */
+export function looksLikeCv(bytes: Uint8Array, ext: string) {
+  const starts = (...sig: number[]) => sig.every((byte, index) => bytes[index] === byte);
+  if (ext === "pdf") return starts(0x25, 0x50, 0x44, 0x46); // %PDF
+  if (ext === "docx") return starts(0x50, 0x4b, 0x03, 0x04); // zip
+  if (ext === "doc") return starts(0xd0, 0xcf, 0x11, 0xe0); // OLE
+  return false;
+}
+
 export const CV_ACCEPT = ".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 export function isWorkMode(value: unknown): value is WorkMode {

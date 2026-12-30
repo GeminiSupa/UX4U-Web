@@ -3,7 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { can, type StaffUser } from "./access";
 import { getUserById, logActivity, requireArea, requireUser } from "./auth";
+import { recordStage, sendStageEmail } from "./applicants";
+import { getApplication, getJobById } from "./careers";
 import { isApplicationStatus } from "./careers-shared";
+import { toldAbout } from "./crm-shared";
 import { contentSite, HOME_SITE } from "./content-sites";
 import { shareOnFacebook } from "./facebook";
 import { pingIndexNow } from "./indexnow";
@@ -17,6 +20,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MOST = 500;
 /** Each of these waits for another website or Facebook. */
 const MOST_SENT = 30;
+/** One after the other through one mailbox, within the minute a request may take. */
+const MOST_EMAILED = 15;
 const NONE = "Nothing was selected.";
 const FAILED = "That could not be saved. Try again.";
 
@@ -142,9 +147,9 @@ export async function bulkInquiries(_previous: BulkState, form: FormData): Promi
   if (what === "delete") {
     const gone = await inParts(chosen, (part) => table().delete().in("id", part).select("id"));
     await inParts(gone.rows.map((row) => String(row.id)), (part) => admin().from("email_messages").delete().eq("kind", "inquiry").in("ref_id", part));
-    await logActivity(user, "inquiries", `Deleted ${count(gone.rows.length, "inquiry", "inquiries")}`);
+    await logActivity(user, "inquiries", `Deleted ${count(gone.rows.length, "conversation")}`);
     revalidatePath("/dashboard", "layout");
-    return gone.failed ? answer(false, FAILED) : answer(true, `${count(gone.rows.length, "inquiry", "inquiries")} deleted.`);
+    return gone.failed ? answer(false, FAILED) : answer(true, `${count(gone.rows.length, "conversation")} deleted.`);
   }
 
   const changes: Record<string, { patch: Record<string, unknown>; done: string }> = {
@@ -164,9 +169,9 @@ export async function bulkInquiries(_previous: BulkState, form: FormData): Promi
     const senders = [...new Set(saved.rows.map((row) => String(row.email || "")).filter(Boolean))];
     failed = (await inParts(senders, (part) => table().update(change.patch).in("email", part).select("id"), 40)).failed || failed;
   }
-  await logActivity(user, "inquiries", `${count(saved.rows.length, "inquiry", "inquiries")} ${change.done}`);
+  await logActivity(user, "inquiries", `${count(saved.rows.length, "conversation")} ${change.done}`);
   revalidatePath("/dashboard", "layout");
-  return failed ? answer(false, FAILED) : answer(true, `${count(saved.rows.length, "inquiry", "inquiries")} ${change.done}.`);
+  return failed ? answer(false, FAILED) : answer(true, `${count(saved.rows.length, "conversation")} ${change.done}.`);
 }
 
 /* ---------------------------------------------------------------- Leads */
@@ -294,12 +299,35 @@ export async function bulkApplicants(_previous: BulkState, form: FormData): Prom
       : answer(true, `${count(gone.rows.length, "application")} deleted with the CVs.`);
   }
 
+  if (what === "tell") {
+    if (chosen.length > MOST_EMAILED) return answer(false, `Choose up to ${MOST_EMAILED} applicants at a time.`);
+    const problems: string[] = [];
+    let sent = 0;
+    for (const id of chosen) {
+      const item = await getApplication(id);
+      if (!item) continue;
+      if (toldAbout(item)) {
+        problems.push("They already know their stage.");
+        continue;
+      }
+      const result = await sendStageEmail(item, user, item.jobId ? await getJobById(item.jobId) : null);
+      if (result.ok) sent += 1;
+      else problems.push(result.error);
+    }
+    if (sent) await logActivity(user, "careers", `Emailed ${count(sent, "applicant")} about their stage`);
+    revalidatePath("/dashboard/careers", "layout");
+    return summary(sent, "emailed", problems, "applicant");
+  }
+
   const status = what === "rejected" ? "rejected" : text(form, "status");
   if (!isApplicationStatus(status)) return answer(false, "Choose a stage first.");
+  const before = await inParts(chosen, (part) => table().select("id, name, status").in("id", part));
   const saved = await inParts(chosen, (part) => table().update({ status, updated_at: new Date().toISOString() }).in("id", part).select("id"));
+  const moved = new Set(saved.rows.map((row) => String(row.id)));
+  await recordStage(user, before.rows.filter((row) => moved.has(String(row.id))).map((row) => ({ id: String(row.id), name: String(row.name), from: String(row.status) })), status);
   await logActivity(user, "careers", `Moved ${count(saved.rows.length, "applicant")} to ${status}`);
   revalidatePath("/dashboard/careers", "layout");
-  return saved.failed ? answer(false, FAILED) : answer(true, `${count(saved.rows.length, "applicant")} moved. Nobody was emailed.`);
+  return saved.failed ? answer(false, FAILED) : answer(true, `${count(saved.rows.length, "applicant")} moved. They have not been emailed yet: use "Email their stage".`);
 }
 
 /* ---------------------------------------------------------------- Notifications */

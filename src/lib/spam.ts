@@ -63,3 +63,12 @@ export function spamCheck(input: SpamInput): { spam: boolean; reason: string } {
 
   return { spam: score >= 3, reason: reasons.join(", ").slice(0, 200) };
 }
+
+/** Why an email belongs in the Spam tab, or "". Only used for people who never wrote before. `headers` is the raw header text. */
+export function mailSpamReason(name: string, email: string, text: string, headers: string) {
+  if (/^x-spam-(flag|status):[ \t]*yes/im.test(headers)) return "marked by the mail provider";
+  // Signatures are full of links, so in an email they count for nothing. The form's timing check does not apply either.
+  const message = text.replace(/\b(https?:\/\/|www\.)\S+/gi, "");
+  const check = spamCheck({ name, email, company: "", message, trap: "", elapsed: Infinity });
+  return check.spam ? check.reason : "";
+}

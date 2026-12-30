@@ -15,12 +15,14 @@ export function SendPanel({
   whatsapp = "",
   name = "",
   defaultChannel = "sms",
+  about,
   onSent
 }: {
   phone?: string;
   whatsapp?: string;
   name?: string;
   defaultChannel?: Channel;
+  about?: { kind: "inquiry" | "lead"; id: string };
   onSent?: () => void;
 }) {
   // Held in state because React clears plain form fields after every submit, refused ones included.
@@ -51,6 +53,7 @@ export function SendPanel({
     <form action={send} className="space-y-3">
       <input type="hidden" name="channel" value={channel} />
       <input type="hidden" name="label" value={name} />
+      {about ? <><input type="hidden" name="about_kind" value={about.kind} /><input type="hidden" name="about_id" value={about.id} /></> : null}
       <div className="flex gap-2">
         <button type="button" className={tab("sms", "Text (SMS)")} onClick={() => pick("sms")}>Text (SMS)</button>
         <button type="button" className={tab("whatsapp", "WhatsApp")} onClick={() => pick("whatsapp")}>WhatsApp</button>

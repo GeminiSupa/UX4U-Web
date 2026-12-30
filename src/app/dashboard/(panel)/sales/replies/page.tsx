@@ -70,6 +70,7 @@ function Conversation({ reply, prospect, mails, canEdit, marked }: { reply: Sale
             {aiConfigured() ? <StateForm action={suggestAnswer} label={draft ? "Suggest another" : "Suggest an answer"} pendingLabel="Writing…" small><input type="hidden" name="reply" value={reply.id} /></StateForm> : null}
             {prospect.status !== "interested" && prospect.status !== "won" ? <Outcome id={prospect.id} outcome="interested" label="Interested" /> : null}
             {prospect.status !== "won" ? <Outcome id={prospect.id} outcome="won" label="Won" /> : null}
+            {prospect.lead_id ? <Link href={`/dashboard/leads/${prospect.lead_id}`} className="inline-flex min-h-8 items-center px-2 text-sm text-moss">Open lead</Link> : null}
             <Outcome id={prospect.id} outcome="declined" label="Not interested" />
             {reply.handled ? <Outcome id={prospect.id} outcome="open" label="Put back" /> : <Outcome id={prospect.id} outcome="handled" label="Done" />}
           </div>

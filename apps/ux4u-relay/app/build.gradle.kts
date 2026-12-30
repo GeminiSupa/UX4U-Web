@@ -11,13 +11,15 @@ android {
         applicationId = "site.ux4u.relay"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            // Signed with this computer's own Android key. A phone only accepts an update signed with the same key.
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 

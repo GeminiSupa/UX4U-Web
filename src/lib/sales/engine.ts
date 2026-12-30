@@ -6,6 +6,7 @@ import { isEmailAddress } from "../email";
 import { mapCategories, searchMap } from "../maps";
 import { admin } from "../supabase";
 import { judgeCompany, readAnswer, searchCompanies, writeSequence, type Candidate } from "./brain";
+import { advanceLead, leadWithEmail } from "../crm";
 import { readOutreachMailbox } from "./mailbox";
 import {
   allowedToday, chooseAngle, companyDomain, countryName, domainCountry, FOLLOWUP_DAYS, inOfficeHours, isCompanySite, needsPerson,
@@ -123,7 +124,7 @@ async function alreadyKnown(domain: string) {
   if (await isStopped(`x@${domain}`)) return "They asked not to be contacted.";
   const supabase = admin();
   const wrote = (await must(supabase.from("inquiries").select("id").ilike("email", `%@${domain}`).limit(1))) as unknown[];
-  if (wrote.length) return "They already wrote to us. Answer them in Inquiries.";
+  if (wrote.length) return "They already wrote to us. Answer them in the Inbox.";
   const blocked = (await must(supabase.from("leads").select("id").eq("consent_status", "do_not_contact").ilike("website", `%${domain}%`).limit(1))) as unknown[];
   return blocked.length ? "Marked \"do not contact\" in Leads." : "";
 }
@@ -485,11 +486,20 @@ export async function sendAnswer(answerId: string, text: string, by: string, aut
 /** An interested company belongs in Leads, where the team works. */
 export async function saveLead(prospect: Prospect, note: string) {
   if (prospect.lead_id) return;
+  // They may already be in Leads, from the map or the inbox.
+  const known = await leadWithEmail(prospect.email);
+  if (known) return void (await must(admin().from("sales_prospects").update({ lead_id: known.id }).eq("id", prospect.id)));
   const { data } = await admin().from("leads").insert({
     business_name: prospect.company, website: prospect.website, emails: prospect.email, contact_name: prospect.contact_name, city: [prospect.city, countryName(prospect.country)].filter(Boolean).join(", "),
     source_url: prospect.website, notes: `Sales rep: ${note}`.slice(0, 1000), contacted: true, last_outreach_at: now()
   }).select("id").single();
   if (data) await must(admin().from("sales_prospects").update({ lead_id: data.id }).eq("id", prospect.id));
+}
+
+/** Keeps the lead in step with what happened in the sales conversation. */
+export async function advanceLeadOf(prospectId: string, stage: "talking" | "won") {
+  const { data } = await admin().from("sales_prospects").select("lead_id").eq("id", prospectId).maybeSingle();
+  await advanceLead(data?.lead_id, stage);
 }
 
 /** Reads one answer and prepares the reply. Used by the hourly run and by the button on the page. */
@@ -523,7 +533,10 @@ export async function handleAnswer(settings: SalesSettings, reply: SalesEmail, m
     const day = reading.later_on > now().slice(0, 10) ? reading.later_on : new Date(Date.now() + 90 * DAY).toISOString().slice(0, 10);
     await setProspect(prospect.id, { status, status_note: reading.summary, later_on: intent === "later" ? day : null });
   }
-  if (good) await saveLead(prospect, reading.summary);
+  if (good) {
+    await saveLead(prospect, reading.summary);
+    await advanceLeadOf(prospect.id, "talking");
+  }
 
   let answered = false;
   if (reading.reply) {

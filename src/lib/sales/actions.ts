@@ -11,7 +11,7 @@ import { mapCategories } from "../maps";
 import { parseUrls } from "../scrape";
 import { admin } from "../supabase";
 import { learnOffer, writeSequence } from "./brain";
-import { addCompanies, handleAnswer, missingForSending, release, salesTurn, saveLead, sendAnswer, withLock, workCampaign } from "./engine";
+import { addCompanies, advanceLeadOf, handleAnswer, missingForSending, release, salesTurn, saveLead, sendAnswer, withLock, workCampaign } from "./engine";
 import { ANGLES, countryName, domainCountry, ruleFor, signature, SOURCES, type Angle, type Prospect, type SalesEmail } from "./shared";
 import { readSite } from "./site";
 import { cancelPending, emailsFor, getCampaign, getSalesSettings, must, outreachMailboxes, SALES, sendFrom, stopWriting } from "./store";
@@ -366,6 +366,7 @@ export async function setOutcome(form: FormData) {
     if (outcome === "interested" || outcome === "won") {
       await must(supabase.from("sales_prospects").update({ status: outcome, later_on: null, updated_at: new Date().toISOString() }).eq("id", prospect.id));
       await saveLead(prospect, prospect.status_note || "Interested.");
+      await advanceLeadOf(prospect.id, outcome === "won" ? "won" : "talking");
     }
     if (outcome !== "interested") await must(supabase.from("sales_emails").update({ handled: true }).eq("prospect_id", prospect.id).eq("kind", "reply"));
   }

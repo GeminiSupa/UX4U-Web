@@ -73,7 +73,7 @@ function Card({ post, canEdit, marked }: { post: Opportunity; canEdit: boolean; 
               </form>
             ))}
             {post.lead_id ? (
-              <Link href="/dashboard/leads" className="inline-flex min-h-8 items-center px-2 text-sm text-moss">In Leads</Link>
+              <Link href={`/dashboard/leads/${post.lead_id}`} className="inline-flex min-h-8 items-center px-2 text-sm text-moss">Open lead</Link>
             ) : (
               <form action={opportunityToLead}>
                 <input type="hidden" name="id" value={post.id} />

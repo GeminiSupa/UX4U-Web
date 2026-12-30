@@ -234,6 +234,8 @@ export async function queueMessage(input: {
   label?: string;
   userId: string;
   userName: string;
+  /** The inquiry or lead this is about. */
+  about?: { kind: "inquiry" | "application" | "lead"; id: string } | null;
 }): Promise<string> {
   const number = cleanNumber(input.channel, input.to);
   if (!number) {
@@ -246,14 +248,18 @@ export async function queueMessage(input: {
   // Nothing sends until a phone is linked and online, so say so early.
   const { data: active } = await admin().from("relay_devices").select("id").eq("status", "active").limit(1);
   if (!active?.length) return "Link your phone first on the Phone link page.";
-  const { error } = await admin().from("relay_outbox").insert({
+  const row: Record<string, string | null> = {
     channel: input.channel,
     to_number: number,
     to_label: (input.label || "").slice(0, 120),
     body,
     created_by: input.userId,
     created_by_name: input.userName.slice(0, 80)
-  });
+  };
+  const { about } = input;
+  let { error } = await admin().from("relay_outbox").insert(about ? { ...row, about_kind: about.kind, about_id: about.id } : row);
+  // Until supabase/crm.sql has been run.
+  if (error && about) ({ error } = await admin().from("relay_outbox").insert(row));
   if (error) return "Could not queue the message. Run supabase/messaging.sql in Supabase.";
   return "";
 }
