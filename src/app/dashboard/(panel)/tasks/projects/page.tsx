@@ -109,6 +109,8 @@ export default async function WorkProjectsPage({ searchParams }: { searchParams:
                   </div>
                   <span className="shrink-0 rounded-full bg-ink/5 px-2 py-0.5 text-xs">{PROJECT_STATUSES.find((s) => s.id === project.status)?.label}</span>
                 </div>
+                {progress.total ? (
+                <>
                 <div className="mt-4 flex items-baseline justify-between text-xs">
                   <span className="font-medium">{progress.percent}%</span>
                   <span className="text-ink/55">{progress.done}/{progress.total} tasks{progress.points ? ` · ${progress.pointsDone}/${progress.points} pts` : ""}</span>
@@ -121,8 +123,12 @@ export default async function WorkProjectsPage({ searchParams }: { searchParams:
                   <div className="rounded-lg bg-ink/[0.03] py-2"><dt className="text-ink/50">Review</dt><dd className="text-base">{progress.review}</dd></div>
                   <div className="rounded-lg bg-ink/[0.03] py-2"><dt className="text-ink/50">Overdue</dt><dd className={`text-base ${progress.overdue ? "text-red-800" : ""}`}>{progress.overdue}</dd></div>
                 </dl>
+                </>
+                ) : (
+                  <p className="mt-4 rounded-lg bg-ink/[0.03] px-3 py-4 text-sm text-ink/65">No tasks yet. Open the board to add the first one.</p>
+                )}
                 <p className="mt-3 text-xs text-ink/55">
-                  {fmt(project.start_date)} → {fmt(project.due_date)}
+                  {project.start_date && project.due_date ? `${fmt(project.start_date)} → ${fmt(project.due_date)}` : project.due_date ? `Deadline ${fmt(project.due_date)}` : project.start_date ? `Started ${fmt(project.start_date)}, no deadline` : "No dates set"}
                   {daysLeft !== null && project.status !== "done" ? (
                     <span className={late ? "ml-1 font-medium text-red-800" : "ml-1"}>· {late ? `${-daysLeft}d late` : `${daysLeft}d left`}</span>
                   ) : null}

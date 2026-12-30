@@ -5,16 +5,18 @@ import { POST_SITES } from "@/lib/content-sites";
 import { unreadInquiries } from "@/lib/inbox";
 import { newOpportunities } from "@/lib/opportunities";
 import { waitingAnswers } from "@/lib/sales/store";
+import { reviewCount } from "@/lib/studio/store";
 import { runningEntry, unreadCount } from "@/lib/team";
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
-  const [unread, running, inquiries, opportunities, answers] = await Promise.all([
+  const [unread, running, inquiries, opportunities, answers, reviews] = await Promise.all([
     user.bootstrap ? 0 : unreadCount(user.id),
     !user.bootstrap && can(user, "tasks", "view") ? runningEntry(user.id) : null,
     can(user, "inquiries", "view") ? unreadInquiries() : 0,
     can(user, "leads", "view") ? newOpportunities() : 0,
-    can(user, "leads", "view") ? waitingAnswers() : 0
+    can(user, "leads", "view") ? waitingAnswers() : 0,
+    can(user, "content", "edit") ? reviewCount() : 0
   ]);
 
   // Grouped by what someone comes to do. Links a person may not open are left out.
@@ -46,6 +48,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       links: [
         { area: "tasks", href: "/dashboard/tasks", label: "Tasks" },
         { area: "tasks", href: "/dashboard/tasks/projects", label: "Work projects" },
+        { area: "content", href: "/dashboard/studio", label: "Content studio", badge: reviews },
         { area: "tasks", href: "/dashboard/feed", label: "Team feed" },
         { area: "chat", href: "/dashboard/chat", label: "Team chat" },
         { area: "tasks", href: "/dashboard/updates", label: "Weekly updates" },

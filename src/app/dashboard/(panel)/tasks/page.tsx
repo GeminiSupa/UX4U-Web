@@ -7,6 +7,7 @@ import { canModifyTask, listTasks, PRIORITIES, runningEntry, staffDirectory, STA
 import { listProjects, stepCounts } from "@/lib/workspace";
 import { colorOf, POINT_PRESETS, PROJECT_STATUSES, progressOf, weekStart } from "@/lib/workspace-shared";
 import { control } from "@/lib/ui";
+import { AutoForm } from "@/components/AutoForm";
 import { BulkBar, Pick, SelectAll } from "@/components/BulkBar";
 import { SubmitButton } from "@/components/SubmitButton";
 import { TaskBoard, type BoardTask } from "@/components/TaskBoard";
@@ -187,6 +188,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
           )}
         </div>
         <div className="hidden flex-wrap gap-2 text-sm sm:flex">
+          {can(user, "content", "view") ? <Link href="/dashboard/studio" className="rounded-full border border-ink/15 px-4 py-2">Content studio</Link> : null}
           <Link href="/dashboard/tasks/projects" className="rounded-full border border-ink/15 px-4 py-2">Work projects</Link>
           <Link href="/dashboard/updates" className="rounded-full border border-ink/15 px-4 py-2">Weekly updates</Link>
           <Link href="/dashboard/work" className="rounded-full border border-ink/15 px-4 py-2">Timesheets →</Link>
@@ -278,7 +280,6 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
           ) : (
             <label className="text-sm">Client or project<input className={control} name="client" maxLength={120} /></label>
           )}
-          <label className="text-sm md:col-span-3">Details<textarea className={control} name="description" rows={3} placeholder="What does done look like? Add steps on the task page after creating it." /></label>
           <label className="text-sm">
             Assign to
             <select className={control} name="assignee_id" defaultValue={user.bootstrap ? "" : user.id} disabled={!manage}>
@@ -286,15 +287,19 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
               {people.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
             </select>
           </label>
-          <label className="text-sm">Start<input className={control} name="start_at" type="datetime-local" /></label>
           <label className="text-sm">Due<input className={control} name="due_at" type="datetime-local" /></label>
-          <label className="text-sm">Estimate (hours)<input className={control} name="estimate_hours" type="number" min="0" step="0.25" /></label>
           <label className="text-sm">
             Priority
             <select className={control} name="priority" defaultValue="normal">
-              {PRIORITIES.map((priority) => <option key={priority} value={priority}>{priority}</option>)}
+              {PRIORITIES.map((priority) => <option key={priority} value={priority}>{priority[0].toUpperCase() + priority.slice(1)}</option>)}
             </select>
           </label>
+          <label className="text-sm md:col-span-3">Details<textarea className={control} name="description" rows={2} placeholder="What does done look like? Add steps on the task page after creating it." /></label>
+          <details className="md:col-span-3">
+          <summary className="cursor-pointer text-sm text-ink/70">More options</summary>
+          <div className="mt-3 grid gap-3 md:grid-cols-3">
+          <label className="text-sm">Start<input className={control} name="start_at" type="datetime-local" /></label>
+          <label className="text-sm">Estimate (hours)<input className={control} name="estimate_hours" type="number" min="0" step="0.25" /></label>
           {manage && workspaceReady ? (
             <label className="text-sm">
               Points
@@ -311,12 +316,14 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
             </label>
           )}
           {workspaceReady ? <label className="text-sm">Client (optional)<input className={control} name="client" maxLength={120} defaultValue={project?.client || ""} /></label> : null}
+          </div>
+          </details>
           <div className="flex items-end"><SubmitButton label="Create task" pendingLabel="Saving" dark /></div>
         </form>
       </details>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <form method="get" className="grid w-full grid-cols-[1fr_1fr_auto] items-center gap-2 text-sm sm:flex sm:w-auto">
+        <AutoForm action="/dashboard/tasks" className="grid w-full grid-cols-2 items-center gap-2 text-sm sm:flex sm:w-auto">
           {query.project ? <input type="hidden" name="project" value={query.project} /> : null}
           <input type="hidden" name="view" value={view} />
           <select name="who" defaultValue={who} aria-label="Whose tasks" className="min-w-0 rounded-full border border-ink/15 bg-white px-3 py-1.5">
@@ -325,8 +332,8 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
             {people.filter((person) => person.id !== user.id).map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
           </select>
           <input name="q" defaultValue={query.q || ""} placeholder="Search tasks" aria-label="Search tasks" className="min-w-0 rounded-full border border-ink/15 bg-white px-3 py-1.5" />
-          <button type="submit" className="rounded-full bg-ink px-4 py-1.5 text-paper">Filter</button>
-        </form>
+          <button type="submit" className="sr-only">Search</button>
+        </AutoForm>
         <div className="flex rounded-full border border-ink/15 bg-white p-0.5 text-sm" role="tablist" aria-label="View">
           {VIEWS.map((item) => (
             <Link key={item.id} href={href(query, { view: item.id === "board" ? undefined : item.id })} role="tab" aria-selected={view === item.id} className={`rounded-full px-3 py-1 ${view === item.id ? "bg-ink text-paper" : "text-ink/65"}`}>

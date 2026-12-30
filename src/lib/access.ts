@@ -3,6 +3,7 @@
 export const AREAS = [
   { id: "analytics", label: "Analytics", href: "/dashboard/analytics", hint: "Visitors, sources and KPIs" },
   { id: "tasks", label: "Tasks & time", href: "/dashboard/tasks", hint: "View: own tasks and timer. Edit: manage everyone" },
+  { id: "content", label: "Content studio", href: "/dashboard/studio", hint: "View: write and send for review. Edit: approve, assign, manage brands" },
   { id: "chat", label: "Team chat", href: "/dashboard/chat", hint: "Channels for the team" },
   { id: "trends", label: "Trend watch", href: "/dashboard/trends", hint: "Weekly AI and web briefing" },
   { id: "team", label: "Team page", href: "/dashboard/team", hint: "Public team profiles" },

@@ -2,6 +2,8 @@ import Link from "next/link";
 import { can } from "@/lib/access";
 import { listUsers, requireArea } from "@/lib/auth";
 import { entriesBetween, formatMinutes, listTasks, minutesOf } from "@/lib/team";
+import { sentBetween } from "@/lib/studio/store";
+import { kindOf, nameOf } from "@/lib/studio/shared";
 import { weeklyUpdates } from "@/lib/workspace";
 import { saveWeeklyUpdate } from "@/lib/workspace-actions";
 import { MOODS, weekLabel, weekStart } from "@/lib/workspace-shared";
@@ -27,11 +29,12 @@ export default async function WeeklyUpdatesPage({ searchParams }: { searchParams
   const next = weekStart(from, 1);
   const editableWeek = week === current || week === weekStart(new Date(), -1);
 
-  const [{ ready, updates }, users, { tasks }, entries] = await Promise.all([
+  const [{ ready, updates }, users, { tasks }, entries, content] = await Promise.all([
     weeklyUpdates(week),
     listUsers().catch(() => []),
     listTasks(),
-    entriesBetween(from, to, manage ? undefined : user.id).catch(() => [])
+    entriesBetween(from, to, manage ? undefined : user.id).catch(() => []),
+    user.bootstrap ? [] : sentBetween(user.id, from, to)
   ]);
   const team = users.filter((person) => person.active && can(person, "tasks", "view"));
   const byUser = new Map(updates.map((update) => [update.user_id, update]));
@@ -41,7 +44,7 @@ export default async function WeeklyUpdatesPage({ searchParams }: { searchParams
   const inRange = (iso: string | null, start: number, end: number) => Boolean(iso && Date.parse(iso) >= start && Date.parse(iso) < end);
   const stats = (personId: string) => {
     const approved = tasks.filter((task) => task.assignee_id === personId && task.status === "done" && inRange(task.completed_at, from.getTime(), to.getTime()));
-    const submitted = tasks.filter((task) => task.assignee_id === personId && inRange(task.submitted_at, from.getTime(), to.getTime()));
+    const submitted = tasks.filter((task) => task.assignee_id === personId && (task.status === "review" || task.status === "done") && inRange(task.submitted_at, from.getTime(), to.getTime()));
     const open = tasks.filter((task) => task.assignee_id === personId && task.status !== "done");
     const overdue = open.filter((task) => task.due_at && Date.parse(task.due_at) < now);
     const minutes = entries.filter((entry) => entry.user_id === personId).reduce((sum, entry) => sum + minutesOf(entry, now), 0);
@@ -56,9 +59,10 @@ export default async function WeeklyUpdatesPage({ searchParams }: { searchParams
   const missing = rows.filter((row) => !row.update);
   const blocked = rows.filter((row) => row.update?.blockers);
   const me = stats(user.id);
-  const draftDone = me.approved.length || me.submitted.length
-    ? [...me.approved.map((task) => `- ${task.title} (approved${task.points ? `, ${task.points} pts` : ""})`), ...me.submitted.filter((task) => task.status !== "done").map((task) => `- ${task.title} (submitted)`)].join("\n")
+  const draftDone = me.approved.length || me.submitted.length || content.length
+    ? [...me.approved.map((task) => `- ${task.title} (approved${task.points ? `, ${task.points} pts` : ""})`), ...me.submitted.filter((task) => task.status !== "done").map((task) => `- ${task.title} (submitted)`), ...content.map((piece) => `- ${nameOf(piece)} (${kindOf(piece.kind).label.toLowerCase()}, ${piece.stage === "review" ? "sent for review" : piece.stage === "posted" ? "posted" : "approved"})`)].join("\n")
     : "";
+  const anyPoints = leaderboard.some((row) => row.points || row.monthPoints);
   const maxPoints = Math.max(1, ...leaderboard.map((row) => row.points));
 
   return (
@@ -173,7 +177,8 @@ export default async function WeeklyUpdatesPage({ searchParams }: { searchParams
           <section className="rounded-2xl border border-ink/10 bg-white p-4">
             <h2 className="text-sm font-medium">Points leaderboard</h2>
             <p className="text-xs text-ink/50">Approved work, {weekLabel(week)}</p>
-            <ol className="mt-3 space-y-2">
+            {!anyPoints ? <p className="mt-3 text-sm text-ink/65">No points yet. They appear here when a manager approves a task that has points.</p> : null}
+            <ol className={anyPoints ? "mt-3 space-y-2" : "hidden"}>
               {leaderboard.map((row, index) => (
                 <li key={row.person.id} className="text-sm">
                   <div className="flex items-baseline justify-between gap-2">
@@ -202,15 +207,15 @@ export default async function WeeklyUpdatesPage({ searchParams }: { searchParams
             </section>
           ) : null}
 
-          <section className="rounded-2xl border border-ink/10 bg-white p-4 text-sm text-ink/70">
-            <h2 className="text-sm font-medium text-ink">How it works</h2>
+          <details className="rounded-2xl border border-ink/10 bg-white p-4 text-sm text-ink/70">
+            <summary className="cursor-pointer text-sm font-medium text-ink">How it works</summary>
             <ol className="mt-2 list-decimal space-y-1 pl-4">
               <li>Pick up tasks on your project board and tick off steps.</li>
               <li>Submit each task for review with a note or link.</li>
               <li>A manager approves it — points land on the leaderboard.</li>
               <li>Post a weekly update by Friday: done, next, blockers.</li>
             </ol>
-          </section>
+          </details>
         </aside>
       </div>
     </div>

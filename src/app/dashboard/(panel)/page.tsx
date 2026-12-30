@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/auth";
 import { contentSite, HOME_SITE, siteFace } from "@/lib/content-sites";
 import { countRows, databaseReady, ensureSeed, getPosts, getProjects, getTeam } from "@/lib/data";
 import { listInquiries } from "@/lib/inbox";
+import { YourDay } from "@/components/YourDay";
 import { pushConfigured } from "@/lib/push";
 import { listSitePosts } from "@/lib/site-posts";
 import { shortTime } from "@/lib/time";
@@ -65,6 +66,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
         </p>
       ) : null}
       {pushConfigured() && !user.bootstrap ? <AlertsPrompt /> : null}
+      {!user.bootstrap && (sees("tasks") || sees("content")) ? <YourDay user={user} /> : null}
       {canWrite ? (
         <section className="mt-5 max-w-5xl">
           <h2 className="mb-2 text-sm font-medium">Write a post for</h2>

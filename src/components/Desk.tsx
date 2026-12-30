@@ -63,6 +63,7 @@ export function Desk({
     { href: "/dashboard", label: "Home", icon: "home", show: true },
     { href: "/dashboard/posts", label: "Posts", icon: "posts", show: has("/dashboard/posts") },
     { href: "/dashboard/posts/new", label: "Write", icon: "write", show: canWrite },
+    { href: "/dashboard/studio", label: "Content", icon: "studio", show: !canWrite && has("/dashboard/studio") },
     { href: "/dashboard/tasks", label: "Tasks", icon: "tasks", show: has("/dashboard/tasks") },
     { href: "/dashboard/feed", label: "Feed", icon: "feed", show: !canWrite && has("/dashboard/feed") }
   ].filter((tab) => tab.show);
@@ -223,6 +224,7 @@ const ICONS: Record<string, React.ReactNode> = {
   write: <><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></>,
   feed: <><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M7 8h10M7 12h10M7 16h6" /></>,
   tasks: <><path d="m9 11 3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></>,
+  studio: <><rect x="3" y="4" width="5" height="16" rx="1.5" /><rect x="10" y="4" width="5" height="10" rx="1.5" /><rect x="17" y="4" width="4" height="13" rx="1.5" /></>,
   chat: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   bell: <><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></>
