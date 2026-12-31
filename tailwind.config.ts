@@ -17,10 +17,10 @@ const config: Config = {
         violet: "rgb(var(--c-violet) / <alpha-value>)"
       },
       fontFamily: {
-        sans: ["var(--font-sans)", "ui-sans-serif", "system-ui"],
-        serif: ["var(--font-serif)", "ui-serif", "Georgia"],
-        display: ["var(--font-display)", "ui-sans-serif", "system-ui"],
-        mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular", "monospace"]
+        sans: ["var(--font-sans-ext)", "var(--font-sans)", "ui-sans-serif", "system-ui"],
+        serif: ["var(--font-serif-ext)", "var(--font-serif)", "ui-serif", "Georgia"],
+        display: ["var(--font-display-ext)", "var(--font-display)", "ui-sans-serif", "system-ui"],
+        mono: ["var(--font-mono-ext)", "var(--font-mono)", "ui-monospace", "SFMono-Regular", "monospace"]
       },
       boxShadow: {
         card: "0 1px 0 rgba(11,18,16,0.06)",

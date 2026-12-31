@@ -80,7 +80,7 @@ body:has(.site-dark)::before {
 }
 
 .site-dark :is(.font-serif, .display) {
-  font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-display-ext), var(--font-display), ui-sans-serif, system-ui, sans-serif;
   font-weight: 600;
   letter-spacing: -0.035em;
 }
@@ -177,7 +177,7 @@ body:has(.site-dark)::before {
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.04);
   padding: 0.35rem 0.8rem;
-  font-family: var(--font-mono), ui-monospace, monospace;
+  font-family: var(--font-mono-ext), var(--font-mono), ui-monospace, monospace;
   font-size: 0.72rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -320,7 +320,7 @@ body > * {
 }
 
 .display {
-  font-family: var(--font-serif), Georgia, serif;
+  font-family: var(--font-serif-ext), var(--font-serif), Georgia, serif;
   font-weight: 400;
   letter-spacing: -0.035em;
   line-height: 0.92;
