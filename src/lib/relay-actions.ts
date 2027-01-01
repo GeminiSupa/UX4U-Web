@@ -8,9 +8,12 @@ import {
   cancelQueued,
   createPairing,
   listDevices,
+  phonesNow,
   queueMessage,
   revokeDevice,
-  type Channel
+  sendsNow,
+  type Channel,
+  type PhonesNow
 } from "./relay";
 
 /** "waiting": saved, but no phone is there to send it yet. */
@@ -32,6 +35,13 @@ export async function startPairing(_previous: PairState, form: FormData): Promis
   }
 }
 
+/** Asked when the Message dialog opens, so it can say that the phone is off. Null when unknown. */
+export async function checkPhones(): Promise<PhonesNow | null> {
+  const user = await requireUser();
+  if (!can(user, "phone", "edit")) return null;
+  return phonesNow(await listDevices());
+}
+
 /** Members with Edit on Phone link may send a message. */
 export async function sendMessage(_previous: ReplyState, form: FormData): Promise<ReplyState> {
   const user = await requireUser();
@@ -49,7 +59,7 @@ export async function sendMessage(_previous: ReplyState, form: FormData): Promis
   const problem = await queueMessage({ channel, to, body, label, userId: user.id, userName: user.name || user.email, about });
   if (problem) return reply(false, problem);
   revalidatePath("/dashboard/phone");
-  const phones = (await listDevices()).filter((phone) => phone.online && !(channel === "whatsapp" && phone.textsOnly));
+  const phones = (await listDevices()).filter((phone) => sendsNow(phone, channel));
   if (!phones.length) {
     return {
       ...reply(true, "Saved, but not sent yet: the phone is not connected. Open UX4U Relay on the phone and press Start sending."),

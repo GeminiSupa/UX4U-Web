@@ -3,7 +3,7 @@ import { can } from "@/lib/access";
 import { requireArea } from "@/lib/auth";
 import { deskTime } from "@/lib/time";
 import { cancelMessage, revokePhone } from "@/lib/relay-actions";
-import { listDevices, listOutbox, relayReady, type OutboxItem, type RelayDevice } from "@/lib/relay";
+import { listDevices, listOutbox, phonesNow, relayReady, type OutboxItem, type RelayDevice } from "@/lib/relay";
 import { KeepFresh } from "@/components/relay/KeepFresh";
 import { PairPhone } from "@/components/relay/PairPhone";
 import { SendPanel } from "@/components/relay/SendPanel";
@@ -16,9 +16,9 @@ const STATUS: Record<OutboxItem["status"], { label: string; className: string }>
   queued: { label: "Queued", className: "bg-amber-100 text-amber-800" },
   sending: { label: "Sending", className: "bg-sky-100 text-sky-800" },
   unconfirmed: { label: "Not confirmed", className: "bg-orange-100 text-orange-900" },
-  sent: { label: "Sent", className: "bg-moss/15 text-moss" },
+  sent: { label: "Sent", className: "bg-moss/15 text-emerald-900" },
   failed: { label: "Failed", className: "bg-red-100 text-red-800" },
-  canceled: { label: "Canceled", className: "bg-ink/10 text-ink/50" }
+  canceled: { label: "Canceled", className: "bg-ink/10 text-ink/70" }
 };
 
 export default async function PhoneLinkPage() {
@@ -36,8 +36,6 @@ export default async function PhoneLinkPage() {
   const [devices, outbox] = ready
     ? await Promise.all([listDevices(), listOutbox(50)])
     : [[] as RelayDevice[], [] as OutboxItem[]];
-  const anyOnline = devices.some((device) => device.online);
-  const linked = devices.some((device) => device.status === "active");
   const tapPhones = new Set(devices.filter((device) => device.tapToSend).map((device) => device.id));
   const changing = devices.some((device) => device.status === "pending" && !device.codeExpired) || outbox.some((item) => item.status === "queued" || item.status === "sending");
 
@@ -46,7 +44,7 @@ export default async function PhoneLinkPage() {
       {changing ? <KeepFresh /> : null}
       <div>
         <h1 className="font-serif text-2xl">Phone link</h1>
-        <p className="mt-1 text-sm text-ink/65">
+        <p className="mt-1 text-sm text-ink/70">
           Send texts and WhatsApp messages from here through your own phone. Your phone does the sending, so the numbers come from your SIM and WhatsApp.
         </p>
       </div>
@@ -71,7 +69,7 @@ export default async function PhoneLinkPage() {
                   <span aria-hidden className={`h-2.5 w-2.5 shrink-0 rounded-full ${device.online ? "bg-moss" : device.status === "pending" && !device.codeExpired ? "bg-amber-400" : "bg-ink/20"}`} />
                   <span className="min-w-0 flex-1">
                     <span className="font-medium">{device.name}</span>
-                    <span className="block text-xs text-ink/50">
+                    <span className="block text-xs text-ink/70">
                       {device.status === "pending"
                         ? device.codeExpired
                           ? `Code expired.${isOwner ? " Make a new one above." : " Ask an owner for a new one."}`
@@ -104,7 +102,7 @@ export default async function PhoneLinkPage() {
               ))}
             </ul>
           ) : (
-            <p className="mt-2 text-sm text-ink/55">No phone linked yet.{isOwner ? " Make a code above to add one." : " Ask an owner for a code."}</p>
+            <p className="mt-2 text-sm text-ink/70">No phone linked yet.{isOwner ? " Make a code above to add one." : " Ask an owner for a code."}</p>
           )}
         </section>
       ) : null}
@@ -112,11 +110,8 @@ export default async function PhoneLinkPage() {
       {ready && canMessage ? (
         <section className="rounded-2xl border border-ink/10 bg-white p-5">
           <h2 className="font-serif text-xl">Send a message</h2>
-          {!anyOnline ? (
-            <p className="mt-1 text-sm text-ink/55">{linked ? "The phone is not connected right now. Messages wait here and go out when it is." : "No phone is linked yet, so nothing can be sent."}</p>
-          ) : null}
           <div className="mt-4">
-            <SendPanel />
+            <SendPanel phones={phonesNow(devices)} />
           </div>
         </section>
       ) : null}
@@ -135,7 +130,7 @@ export default async function PhoneLinkPage() {
                     <span className={`mt-0.5 rounded-full px-2 py-0.5 text-xs ${badge.className}`}>{badge.label}</span>
                     <span className="min-w-0 flex-1">
                       <span className="text-ink/80">{item.body}</span>
-                      <span className="block text-xs text-ink/50">
+                      <span className="block text-xs text-ink/70">
                         {item.channel === "whatsapp" ? "WhatsApp" : "SMS"} · {item.toLabel ? `${item.toLabel} · ` : ""}{item.toNumber} · {deskTime(item.createdAt)}
                         {item.createdByName ? ` · by ${item.createdByName}` : ""}
                       </span>
@@ -150,7 +145,7 @@ export default async function PhoneLinkPage() {
                     {item.status === "queued" && canMessage ? (
                       <form action={cancelMessage}>
                         <input type="hidden" name="id" value={item.id} />
-                        <button type="submit" className="min-h-8 rounded-full px-3 text-xs text-ink/60 hover:bg-ink/5">Cancel</button>
+                        <button type="submit" className="min-h-8 rounded-full px-3 text-xs text-ink/70 hover:bg-ink/5">Cancel</button>
                       </form>
                     ) : null}
                   </li>
@@ -158,7 +153,7 @@ export default async function PhoneLinkPage() {
               })}
             </ul>
           ) : (
-            <p className="mt-2 text-sm text-ink/55">Nothing sent yet.</p>
+            <p className="mt-2 text-sm text-ink/70">Nothing sent yet.</p>
           )}
         </section>
       ) : null}

@@ -34,7 +34,7 @@ export function PairPhone({ base, isOwner }: { base: string; isOwner: boolean })
         <li>
           On your Android phone, sign in here, open Phone link and press
           <a href="/api/relay/app" className="mx-1.5 inline-flex min-h-9 items-center rounded-full bg-moss px-4 text-white">Get the app</a>
-          <span className="mt-1 block text-xs text-ink/60">Open the downloaded file. Android asks to allow installing apps from your browser, because the app is not from the Play Store. Allow it. If it says the app was not installed, uninstall the old UX4U Relay first.</span>
+          <span className="mt-1 block text-xs text-ink/70">Open the downloaded file. Android asks to allow installing apps from your browser, because the app is not from the Play Store. Allow it. If it says the app was not installed, uninstall the old UX4U Relay first.</span>
         </li>
         <li>
           {isOwner
@@ -43,19 +43,19 @@ export function PairPhone({ base, isOwner }: { base: string; isOwner: boolean })
         </li>
         <li>
           Allow texts, then allow the app to keep running in the background. Sending starts by itself.
-          <span className="mt-1 block text-xs text-ink/60">Texts go out by themselves. For WhatsApp the phone shows a notification: tap it, press Send in WhatsApp, then press Yes, sent. Android blocks downloaded apps that press Send for you.</span>
+          <span className="mt-1 block text-xs text-ink/70">Texts go out by themselves. For WhatsApp the phone shows a notification: tap it, press Send in WhatsApp, then press Yes, sent. Android blocks downloaded apps that press Send for you.</span>
         </li>
       </ol>
 
       {!isOwner ? null : code && !expired ? (
         <div className="mt-4 flex flex-col items-center gap-3 rounded-xl border border-ink/10 bg-paper/60 p-4 text-center">
           <div>
-            <p className="text-xs uppercase tracking-[0.16em] text-ink/45">Pairing code</p>
+            <p className="text-xs uppercase tracking-[0.16em] text-ink/70">Pairing code</p>
             <p className="font-mono text-2xl tracking-[0.2em]">{code}</p>
-            <p className="mt-1 text-xs text-ink/50">Server: <code className="break-all">{base}</code></p>
+            <p className="mt-1 text-xs text-ink/70">Server: <code className="break-all">{base}</code></p>
           </div>
           <a href={`ux4u-relay://pair?base=${encodeURIComponent(base)}&code=${encodeURIComponent(code)}`} className="inline-flex min-h-10 items-center rounded-full bg-ink px-5 text-sm text-paper md:hidden">Open in the app</a>
-          <p className="text-xs text-ink/55">{left > 60 ? `Expires in ${Math.ceil(left / 60)} min` : `Expires in ${left}s`}</p>
+          <p className="text-xs text-ink/70">{left > 60 ? `Expires in ${Math.ceil(left / 60)} min` : `Expires in ${left}s`}</p>
           <form action={pair}>
             <input type="hidden" name="name" value="My phone" />
             <button type="submit" disabled={pending} className="min-h-9 rounded-full border border-ink/15 px-4 text-sm disabled:opacity-60">New code</button>
@@ -64,7 +64,7 @@ export function PairPhone({ base, isOwner }: { base: string; isOwner: boolean })
       ) : (
         <form action={pair} className="mt-4 flex flex-wrap items-end gap-3">
           <label className="min-w-48 flex-1 text-sm">
-            <span className="text-ink/60">Phone name</span>
+            <span className="text-ink/70">Phone name</span>
             <input className={control} name="name" defaultValue="My phone" maxLength={60} placeholder="My phone" aria-label="Phone name" />
           </label>
           <button type="submit" disabled={pending} className="min-h-10 rounded-full bg-ink px-5 text-sm text-paper disabled:opacity-60">
@@ -74,7 +74,7 @@ export function PairPhone({ base, isOwner }: { base: string; isOwner: boolean })
       )}
 
       {state && !state.ok && !pending ? <p role="status" className="mt-3 text-sm text-red-800">{state.message}</p> : null}
-      {expired ? <p className="mt-3 text-sm text-ink/60">That code expired. Make a new one.</p> : null}
+      {expired ? <p className="mt-3 text-sm text-ink/70">That code expired. Make a new one.</p> : null}
       <AutoVersion />
     </section>
   );

@@ -371,6 +371,18 @@ async function markAnswered(row: Record<string, unknown>) {
 
 // ---------------------------------------------------------------- Reads for the dashboard
 
+/** Whether this phone would pick up such a message right now. */
+export const sendsNow = (phone: RelayDevice, channel: Channel) => phone.online && !(channel === "whatsapp" && phone.textsOnly);
+
+/** What the send panel needs to warn about before anyone writes a message. */
+export type PhonesNow = { linked: boolean; sms: boolean; whatsapp: boolean };
+
+export const phonesNow = (devices: RelayDevice[]): PhonesNow => ({
+  linked: devices.some((phone) => phone.status === "active"),
+  sms: devices.some((phone) => sendsNow(phone, "sms")),
+  whatsapp: devices.some((phone) => sendsNow(phone, "whatsapp"))
+});
+
 export async function listDevices(): Promise<RelayDevice[]> {
   const { data } = await admin()
     .from("relay_devices")

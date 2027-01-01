@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { control } from "@/lib/ui";
 import { numberChoices, sameNumber, type Channel } from "@/lib/phone-numbers";
+import type { PhonesNow } from "@/lib/relay";
 import { sendMessage, type ReplyState } from "@/lib/relay-actions";
 
 /**
@@ -15,6 +16,8 @@ export function SendPanel({
   name = "",
   defaultChannel = "sms",
   about,
+  phones,
+  visit = 0,
   onSent
 }: {
   phone?: string;
@@ -22,6 +25,10 @@ export function SendPanel({
   name?: string;
   defaultChannel?: Channel;
   about?: { kind: "inquiry" | "lead"; id: string };
+  /** Left out when it is not known. */
+  phones?: PhonesNow | null;
+  /** Goes up each time the dialog opens, so that an old "Queued" is not shown again. */
+  visit?: number;
   onSent?: () => void;
 }) {
   // Held in state because React clears plain form fields after every submit, refused ones included.
@@ -35,6 +42,8 @@ export function SendPanel({
     }
     return result;
   }, null);
+  const [old, setOld] = useState<{ visit: number; state: ReplyState }>({ visit, state: null });
+  if (old.visit !== visit) setOld({ visit, state: state?.ok ? state : null });
   const hasWhatsApp = Boolean(whatsapp || phone);
   const [channel, setChannel] = useState<Channel>(defaultChannel === "whatsapp" && hasWhatsApp ? "whatsapp" : "sms");
   const fields = channel === "whatsapp" ? [whatsapp, phone] : [phone, whatsapp];
@@ -60,6 +69,9 @@ export function SendPanel({
         <button type="button" aria-pressed={channel === "sms"} className={tab("sms")} onClick={() => pick("sms")}>Text (SMS)</button>
         <button type="button" aria-pressed={channel === "whatsapp"} className={tab("whatsapp")} onClick={() => pick("whatsapp")}>WhatsApp</button>
       </div>
+      {phones && !phones[channel] ? (
+        <p role="status" className="text-sm text-amber-800">{phones.linked ? "The phone is not connected right now. Messages wait here and go out when it is." : "No phone is linked yet, so nothing can be sent."}</p>
+      ) : null}
       {choices.length > 1 ? (
         <div role="group" aria-label="Choose a number" className="text-sm">
           <span className="text-ink/70">{choices.length} numbers saved. Choose one:</span>
@@ -79,7 +91,7 @@ export function SendPanel({
         </div>
       ) : null}
       <label className="block text-sm">
-        <span className="text-ink/60">To</span>
+        <span className="text-ink/70">To</span>
         <input
           className={control}
           name="to"
@@ -92,14 +104,14 @@ export function SendPanel({
         {channel === "whatsapp" ? <span className="mt-1 block text-xs text-ink/70">A number starting with 0 goes to Pakistan (+92). For another country, write the country code.</span> : null}
       </label>
       <label className="block text-sm">
-        <span className="text-ink/60">Message</span>
+        <span className="text-ink/70">Message</span>
         <textarea className={`${control} min-h-24`} name="body" value={body} onChange={(event) => setBody(event.target.value)} maxLength={2000} placeholder="Write your message…" aria-label="Message" />
       </label>
       <div className="flex items-center gap-3">
         <button type="submit" disabled={pending} className="min-h-10 rounded-full bg-lime px-5 text-sm font-medium text-ink disabled:opacity-60">
           {pending ? "Queuing…" : channel === "whatsapp" ? "Send on WhatsApp" : "Send text"}
         </button>
-        {state && !pending ? <span role="status" className={`text-sm ${!state.ok ? "text-red-800" : state.waiting ? "text-amber-800" : "text-moss"}`}>{state.message}</span> : null}
+        {state && state !== old.state && !pending ? <span role="status" className={`text-sm ${!state.ok ? "text-red-800" : state.waiting ? "text-amber-800" : "text-moss"}`}>{state.message}</span> : null}
       </div>
     </form>
   );
