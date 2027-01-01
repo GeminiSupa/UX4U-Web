@@ -57,6 +57,8 @@ class RelayService : Service() {
                     problem = ""
                 }
             } catch (e: RelayApi.ApiException) {
+                // Unlinked or stopped from the app meanwhile. A new link may already be saved, so leave it alone.
+                if (!running) return
                 if (e.message == "unauthorized") {
                     // The dashboard unlinked this phone. Stop and let the user pair again.
                     WhatsApp.forget(this)

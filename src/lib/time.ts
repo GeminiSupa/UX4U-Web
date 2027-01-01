@@ -14,3 +14,8 @@ export function shortTime(value: string) {
     ? date.toLocaleTimeString("en-GB", { timeStyle: "short", timeZone: ZONE })
     : date.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: ZONE });
 }
+
+/** When the studio's day began, for counting what happened today. */
+export function deskDayStart(now = new Date()) {
+  return new Date(`${now.toLocaleDateString("en-CA", { timeZone: ZONE })}T00:00:00+05:00`).toISOString();
+}

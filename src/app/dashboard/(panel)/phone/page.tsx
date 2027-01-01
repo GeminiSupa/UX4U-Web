@@ -39,7 +39,7 @@ export default async function PhoneLinkPage() {
   const anyOnline = devices.some((device) => device.online);
   const linked = devices.some((device) => device.status === "active");
   const tapPhones = new Set(devices.filter((device) => device.tapToSend).map((device) => device.id));
-  const changing = devices.some((device) => device.status === "pending") || outbox.some((item) => item.status === "queued" || item.status === "sending");
+  const changing = devices.some((device) => device.status === "pending" && !device.codeExpired) || outbox.some((item) => item.status === "queued" || item.status === "sending");
 
   return (
     <div className="max-w-3xl space-y-6">
@@ -68,12 +68,14 @@ export default async function PhoneLinkPage() {
             <ul className="mt-3 divide-y divide-ink/5">
               {devices.map((device) => (
                 <li key={device.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm">
-                  <span aria-hidden className={`h-2.5 w-2.5 shrink-0 rounded-full ${device.online ? "bg-moss" : device.status === "pending" ? "bg-amber-400" : "bg-ink/20"}`} />
+                  <span aria-hidden className={`h-2.5 w-2.5 shrink-0 rounded-full ${device.online ? "bg-moss" : device.status === "pending" && !device.codeExpired ? "bg-amber-400" : "bg-ink/20"}`} />
                   <span className="min-w-0 flex-1">
                     <span className="font-medium">{device.name}</span>
                     <span className="block text-xs text-ink/50">
                       {device.status === "pending"
-                        ? "Waiting to pair…"
+                        ? device.codeExpired
+                          ? `Code expired.${isOwner ? " Make a new one above." : " Ask an owner for a new one."}`
+                          : "Waiting to pair…"
                         : device.online
                           ? "Online now"
                           : device.lastSeenAt
@@ -92,8 +94,8 @@ export default async function PhoneLinkPage() {
                     <form action={revokePhone}>
                       <input type="hidden" name="id" value={device.id} />
                       <ConfirmSubmit
-                        label={device.status === "pending" ? "Cancel" : "Unlink"}
-                        question={`Unlink ${device.name}? It will stop sending until you pair it again.`}
+                        label={device.status !== "pending" ? "Unlink" : device.codeExpired ? "Remove" : "Cancel"}
+                        question={device.status === "pending" ? `Remove the code for ${device.name}?` : `Unlink ${device.name}? It will stop sending until you pair it again.`}
                         className="min-h-8 rounded-full px-3 text-xs text-red-800 hover:bg-red-50"
                       />
                     </form>

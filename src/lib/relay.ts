@@ -1,23 +1,27 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { advanceLead } from "./crm";
+import { cleanNumber, numberProblem, type Channel } from "./phone-numbers";
 import { admin } from "./supabase";
 import { sha256Hex } from "./session";
+import { deskDayStart } from "./time";
 
 /**
  * Phone relay. The dashboard drops outbound messages into relay_outbox; a paired Android phone
  * (relay_devices) polls, sends them with its own SIM (SMS) or WhatsApp, and reports back.
  * Pairing: the owner makes a short code, the phone redeems it once for a long-lived token.
- * See messaging.sql for the tables and MESSAGING.md for setup.
+ * See messaging.sql for the tables and apps/ux4u-relay/README.md for setup.
  */
 
-export type Channel = "sms" | "whatsapp";
+export type { Channel };
 
 export type RelayDevice = {
   id: string;
   name: string;
   platform: string;
   status: "pending" | "active" | "revoked";
+  /** Nobody typed the pairing code in time, so it no longer works. */
+  codeExpired: boolean;
   appVersion: string;
   pairedAt: string | null;
   lastSeenAt: string | null;
@@ -57,6 +61,9 @@ const PULL_LIMIT = 1; // one at a time, so a phone that dies mid-send leaves at 
 const UNCONFIRMED_MS = 10 * 60 * 1000; // no report after this long means we do not know if it was sent
 const MAX_PENDING_PER_OWNER = 3; // stale pairing codes to keep around
 
+/** WhatsApp bans numbers that send a lot by machine. Counted for the whole studio, because it is one number. */
+const WHATSAPP_PER_DAY = 30;
+
 /** The version of the files in apps/ux4u-relay/release. Raise it together with them. */
 const CURRENT_APP = 1.5;
 
@@ -94,19 +101,6 @@ export function bearerToken(request: Request): string {
   return match ? match[1].trim() : "";
 }
 
-/** SMS can be local; WhatsApp needs a full international number to open a chat. */
-export function cleanNumber(channel: Channel, raw: string): string | null {
-  const value = String(raw || "").trim();
-  if (channel === "whatsapp") {
-    const digits = value.replace(/\D/g, "").replace(/^00/, "");
-    return /^[1-9]\d{7,14}$/.test(digits) ? digits : null;
-  }
-  // SMS: keep a leading + and the digits, nothing else.
-  const sms = value.replace(/[^\d+]/g, "").replace(/(?!^)\+/g, "");
-  const digitCount = sms.replace(/\D/g, "").length;
-  return digitCount >= 7 && digitCount <= 15 ? sms : null;
-}
-
 function mapDevice(row: Record<string, unknown>): RelayDevice {
   const lastSeenAt = row.last_seen_at ? String(row.last_seen_at) : null;
   const online = row.status === "active" && !!lastSeenAt && Date.now() - Date.parse(lastSeenAt) < ONLINE_MS;
@@ -115,6 +109,7 @@ function mapDevice(row: Record<string, unknown>): RelayDevice {
     name: String(row.name || "Phone"),
     platform: String(row.platform || "android"),
     status: (row.status === "active" ? "active" : row.status === "revoked" ? "revoked" : "pending") as RelayDevice["status"],
+    codeExpired: row.status === "pending" && !(Date.parse(String(row.pair_expires || "")) > Date.now()),
     appVersion: String(row.app_version || ""),
     pairedAt: row.paired_at ? String(row.paired_at) : null,
     lastSeenAt,
@@ -250,6 +245,21 @@ export async function touchDevice(id: string, appVersion?: string) {
 
 // ---------------------------------------------------------------- Queue
 
+/**
+ * WhatsApp messages that count towards today: taken by a phone today, or still waiting for one, whatever
+ * day they were written. Without the waiting ones, a phone that was off for days would send them all at once.
+ * Failed and cancelled ones did not go out. Null when the database cannot be asked.
+ */
+async function whatsAppToday(): Promise<number | null> {
+  const messages = () => admin().from("relay_outbox").select("id", { count: "exact", head: true }).eq("channel", "whatsapp");
+  const [waiting, taken] = await Promise.all([
+    messages().eq("status", "queued"),
+    messages().in("status", ["sending", "sent"]).gte("claimed_at", deskDayStart())
+  ]);
+  if (waiting.error || taken.error) return null;
+  return (waiting.count || 0) + (taken.count || 0);
+}
+
 /** Add one message to the queue. Returns an error string, or "" on success. */
 export async function queueMessage(input: {
   channel: Channel;
@@ -262,11 +272,7 @@ export async function queueMessage(input: {
   about?: { kind: "inquiry" | "application" | "lead"; id: string } | null;
 }): Promise<string> {
   const number = cleanNumber(input.channel, input.to);
-  if (!number) {
-    return input.channel === "whatsapp"
-      ? "Write the WhatsApp number with its country code, e.g. 923001234567."
-      : "That phone number does not look right.";
-  }
+  if (!number) return numberProblem(input.channel, input.to);
   const body = input.body.replace(/\r\n/g, "\n").trim().slice(0, 2000);
   if (!body) return "Write a message first.";
   // Nothing sends until a phone is linked and online, so say so early.
@@ -274,6 +280,13 @@ export async function queueMessage(input: {
   if (!active?.length) return "Link your phone first on the Phone link page.";
   if (input.channel === "whatsapp" && active.every((device) => isTextsOnly(device.app_version))) {
     return "The app on the phone is an older one that only sends texts. On the phone, open Phone link and press Get the app to update it.";
+  }
+  if (input.channel === "whatsapp") {
+    const used = await whatsAppToday();
+    if (used === null) return "Could not check today's WhatsApp limit. Try again in a moment.";
+    if (used >= WHATSAPP_PER_DAY) {
+      return `Today's ${WHATSAPP_PER_DAY} WhatsApp messages are used up, counting those still waiting. The limit helps keep WhatsApp from banning your number. Try again tomorrow, or send a text.`;
+    }
   }
   const row: Record<string, string | null> = {
     channel: input.channel,
@@ -367,8 +380,10 @@ export async function listDevices(): Promise<RelayDevice[]> {
   return (data || []).map(mapDevice);
 }
 
-export async function revokeDevice(id: string): Promise<void> {
-  await admin().from("relay_devices").update({ status: "revoked", token_hash: null }).eq("id", id);
+/** False when the database did not take it, so the phone is still linked. */
+export async function revokeDevice(id: string): Promise<boolean> {
+  const { error } = await admin().from("relay_devices").update({ status: "revoked", token_hash: null }).eq("id", id);
+  return !error;
 }
 
 export async function listOutbox(limit = 50): Promise<OutboxItem[]> {

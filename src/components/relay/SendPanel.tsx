@@ -2,9 +2,8 @@
 
 import { useActionState, useState } from "react";
 import { control } from "@/lib/ui";
+import { numberChoices, sameNumber, type Channel } from "@/lib/phone-numbers";
 import { sendMessage, type ReplyState } from "@/lib/relay-actions";
-
-type Channel = "sms" | "whatsapp";
 
 /**
  * Compose one message and drop it in the queue. The paired phone sends it.
@@ -38,15 +37,18 @@ export function SendPanel({
   }, null);
   const hasWhatsApp = Boolean(whatsapp || phone);
   const [channel, setChannel] = useState<Channel>(defaultChannel === "whatsapp" && hasWhatsApp ? "whatsapp" : "sms");
-  const numberFor = (next: Channel) => (next === "whatsapp" ? whatsapp || phone : phone || whatsapp);
-  const [to, setTo] = useState(numberFor(channel));
+  const fields = channel === "whatsapp" ? [whatsapp, phone] : [phone, whatsapp];
+  const choices = numberChoices(channel, ...fields);
+  // The number typed or chosen here. It stays when the channel changes; until then the contact's first one is used.
+  const [own, setOwn] = useState<string | null>(null);
+  const to = own ?? choices[0] ?? (fields[0] || fields[1]);
 
   const pick = (next: Channel) => {
     setChannel(next);
-    setTo(numberFor(next));
+    if (!own?.trim()) setOwn(null);
   };
 
-  const tab = (value: Channel, label: string) =>
+  const tab = (value: Channel) =>
     `min-h-9 flex-1 rounded-full px-3 text-sm ${channel === value ? "bg-ink text-paper" : "border border-ink/15 text-ink/70"}`;
 
   return (
@@ -54,21 +56,40 @@ export function SendPanel({
       <input type="hidden" name="channel" value={channel} />
       <input type="hidden" name="label" value={name} />
       {about ? <><input type="hidden" name="about_kind" value={about.kind} /><input type="hidden" name="about_id" value={about.id} /></> : null}
-      <div className="flex gap-2">
-        <button type="button" className={tab("sms", "Text (SMS)")} onClick={() => pick("sms")}>Text (SMS)</button>
-        <button type="button" className={tab("whatsapp", "WhatsApp")} onClick={() => pick("whatsapp")}>WhatsApp</button>
+      <div className="flex gap-2" role="group" aria-label="Send as">
+        <button type="button" aria-pressed={channel === "sms"} className={tab("sms")} onClick={() => pick("sms")}>Text (SMS)</button>
+        <button type="button" aria-pressed={channel === "whatsapp"} className={tab("whatsapp")} onClick={() => pick("whatsapp")}>WhatsApp</button>
       </div>
+      {choices.length > 1 ? (
+        <div role="group" aria-label="Choose a number" className="text-sm">
+          <span className="text-ink/70">{choices.length} numbers saved. Choose one:</span>
+          <div className="mt-1 flex flex-wrap gap-2">
+            {choices.map((choice) => (
+              <button
+                key={choice}
+                type="button"
+                aria-pressed={sameNumber(choice, to)}
+                onClick={() => setOwn(choice)}
+                className={`min-h-9 rounded-full px-3 text-sm ${sameNumber(choice, to) ? "bg-ink text-paper" : "border border-ink/15 text-ink/70"}`}
+              >
+                {choice}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
       <label className="block text-sm">
         <span className="text-ink/60">To</span>
         <input
           className={control}
           name="to"
           value={to}
-          onChange={(event) => setTo(event.target.value)}
-          placeholder={channel === "whatsapp" ? "923001234567 (with country code)" : "03001234567"}
+          onChange={(event) => setOwn(event.target.value)}
+          placeholder="0300 1234567"
           inputMode="tel"
           aria-label="Phone number"
         />
+        {channel === "whatsapp" ? <span className="mt-1 block text-xs text-ink/70">A number starting with 0 goes to Pakistan (+92). For another country, write the country code.</span> : null}
       </label>
       <label className="block text-sm">
         <span className="text-ink/60">Message</span>

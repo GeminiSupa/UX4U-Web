@@ -102,8 +102,12 @@ picks it up and sends it; the dashboard shows **Sent** or **Failed**.
   charging, or press **Stop sending** when you don't need it. Some phones (Samsung, Xiaomi, Oppo) also
   have their own list of sleeping apps; take UX4U Relay off it.
 - **One at a time.** There's a deliberate pause between messages; this is not a bulk sender.
+- **Daily limit.** The dashboard takes 30 WhatsApp messages a day for the whole studio (`WHATSAPP_PER_DAY` in
+  `src/lib/relay.ts`), counting those still waiting. Texts have no limit there.
 - **Security.** The pairing token is stored only on this phone. Unlink from the dashboard to revoke
-  it. **Unlink this phone** in the app only forgets it on the phone.
+  it. **Unlink this phone** in the app revokes it too, and says so if the dashboard could not be reached.
+  The 1.5 files in `release/` were built before that: they only forget the link on the phone, so unlink in
+  the dashboard as well until they are replaced.
 
 ## Package layout
 
@@ -111,7 +115,7 @@ picks it up and sends it; the dashboard shows **Sent** or **Failed**.
 app/src/main/java/site/ux4u/relay/       both versions
   MainActivity.kt           UI: pair, permissions, start/stop, status
   RelayService.kt           Foreground service: poll, dispatch, ack
-  RelayApi.kt               HTTP client for /api/relay/{pair,pull,ack}
+  RelayApi.kt               HTTP client for /api/relay/{pair,pull,ack,unlink}
   SmsSender.kt              SMS via SmsManager + delivery result
   BootReceiver.kt           Restart after reboot if it was running
   Store.kt                  Saved server, token, on/off

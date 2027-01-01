@@ -20,6 +20,7 @@ import { AddTask } from "@/components/crm/AddTask";
 import { Related } from "@/components/crm/Related";
 import { crmReady } from "@/lib/crm";
 import { toldAbout } from "@/lib/crm-shared";
+import { whatsappDigits } from "@/lib/phone-numbers";
 import { staffDirectory } from "@/lib/team";
 import { deskTime } from "@/lib/time";
 import { control } from "@/lib/ui";
@@ -68,7 +69,7 @@ export default async function ApplicantPage({
   const suggested = told || !forStage ? "Blank" : again || forStage.label;
   const interviewLocal = item.interviewAt ? new Date(Date.parse(item.interviewAt) + 5 * 3600000).toISOString().slice(0, 16) : "";
   const planning = linked && ["shortlisted", "interview"].includes(item.status);
-  const whatsapp = item.phone.replace(/\D/g, "").replace(/^0/, "92");
+  const whatsapp = whatsappDigits(item.phone);
   const isPdf = item.cvType === "application/pdf";
   const facts: [string, string][] = [
     ["Applied", dateLabel(item.createdAt)],
@@ -102,7 +103,7 @@ export default async function ApplicantPage({
         </div>
         <div className="flex flex-wrap gap-2 text-sm">
           {canEdit ? <a className="rounded-full bg-ink px-4 py-1.5 text-paper" href="#reply">Email</a> : <a className="rounded-full bg-ink px-4 py-1.5 text-paper" href={`mailto:${item.email}`}>Email</a>}
-          {whatsapp.length >= 10 ? (
+          {whatsapp ? (
             <a className="rounded-full bg-moss px-4 py-1.5 text-white" href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hi ${first}, this is ${COMPANY_NAME} about your application for ${role}.`)}`} target="_blank" rel="noreferrer">
               WhatsApp
             </a>

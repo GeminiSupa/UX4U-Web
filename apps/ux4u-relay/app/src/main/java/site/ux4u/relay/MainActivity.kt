@@ -187,12 +187,21 @@ class MainActivity : Activity() {
             .onFailure { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
     }
 
+    /** Forgets the link here first, so sending stops even without internet, then tells the dashboard. */
     private fun unpair() {
+        val api = if (Store.paired(this)) RelayApi(Store.base(this), Store.token(this)) else null
         RelayService.stop(this)
         WhatsApp.forget(this)
         Store.clear(this)
-        Toast.makeText(this, "Unlinked.", Toast.LENGTH_SHORT).show()
         refresh()
+        if (api == null) return
+        Thread {
+            val told = runCatching { api.unlink() }.getOrDefault(false)
+            runOnUiThread {
+                val text = if (told) "Unlinked." else "Unlinked on this phone, but the dashboard could not be told. Unlink it there too, on the Phone link page."
+                Toast.makeText(applicationContext, text, Toast.LENGTH_LONG).show()
+            }
+        }.start()
     }
 
     private fun refresh() {

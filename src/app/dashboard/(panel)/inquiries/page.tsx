@@ -24,6 +24,7 @@ import { MarkRead } from "@/components/MarkRead";
 import { ReplyBox, type ReplyTemplate } from "@/components/ReplyBox";
 import { SentEmails } from "@/components/SentEmails";
 import { SendMessageButton } from "@/components/relay/SendMessageButton";
+import { whatsappDigits } from "@/lib/phone-numbers";
 import { PillToggle } from "@/components/ToggleForm";
 import { SubmitButton } from "@/components/SubmitButton";
 import { ViewOnly } from "@/components/ViewOnly";
@@ -67,12 +68,11 @@ function withPhone(item: Inquiry): Inquiry {
 
 function phoneLinks(item: Inquiry) {
   const dial = item.phone.replace(/[^\d+]/g, "");
-  // Local Pakistani numbers (0349...) need the country code for WhatsApp.
-  const whatsapp = item.phone.replace(/\D/g, "").replace(/^00/, "").replace(/^0/, "92");
+  const whatsapp = whatsappDigits(item.phone);
   const message = `Hi ${item.name}, thanks for contacting ${COMPANY_NAME} about ${item.service || "your inquiry"}.`;
   return {
     call: dial ? `tel:${dial}` : "",
-    whatsapp: whatsapp.length >= 10 ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(message)}` : ""
+    whatsapp: whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(message)}` : ""
   };
 }
 
@@ -246,7 +246,6 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
                 {canEdit && current.phone && can(user, "phone", "edit") ? (
                   <SendMessageButton
                     phone={current.phone}
-                    whatsapp={current.phone.replace(/\D/g, "").replace(/^00/, "").replace(/^0/, "92")}
                     name={current.name}
                     about={{ kind: "inquiry", id: current.id }}
                     className="inline-flex h-8 items-center rounded-full border border-ink/15 px-3"

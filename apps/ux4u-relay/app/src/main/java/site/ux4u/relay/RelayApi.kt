@@ -7,7 +7,7 @@ import java.net.URL
 
 /**
  * Talks to the dashboard's /api/relay endpoints with plain HttpURLConnection (no extra libraries).
- * pair() has no token; pull()/ack() send the device token as a bearer header.
+ * pair() has no token; pull()/ack()/unlink() send the device token as a bearer header.
  */
 class RelayApi(base: String, private val token: String) {
 
@@ -98,6 +98,16 @@ class RelayApi(base: String, private val token: String) {
         conn.disconnect()
         if (code == 401) throw ApiException("unauthorized")
         return code in 200..299
+    }
+
+    /** Tell the dashboard to drop this phone. True also when it already had: then the token is refused. */
+    fun unlink(): Boolean {
+        val conn = open("/api/relay/unlink", "POST")
+        conn.doOutput = true
+        conn.outputStream.use { it.write("{}".toByteArray()) }
+        val code = conn.responseCode
+        conn.disconnect()
+        return code in 200..299 || code == 401
     }
 
     private fun open(path: String, method: String): HttpURLConnection {
