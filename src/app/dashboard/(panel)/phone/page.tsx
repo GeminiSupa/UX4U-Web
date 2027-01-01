@@ -84,7 +84,7 @@ export default async function PhoneLinkPage() {
                       {device.appVersion ? ` · app ${device.appVersion.replace("-texts", ", texts only").replace("-tap", "")}` : ""}
                     </span>
                     {device.outdated ? (
-                      <span className="block text-xs font-medium text-red-800">This phone has an old version of the app, which can stop sending without saying so. Install the new one with the steps above.</span>
+                      <span className="block text-xs font-medium text-red-800">This phone has an old version of the app. Install the new one with the steps above. It stays linked.</span>
                     ) : null}
                     {device.status === "active" && !device.online ? (
                       <span className="block text-xs text-amber-800">This phone is not asking for messages. Open UX4U Relay on it and press Start sending. If the app says it is not paired, unlink it here and make a new code.</span>

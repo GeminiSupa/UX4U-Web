@@ -25,8 +25,8 @@ come from *your* number. Built to send one message at a time — **not** for bul
 
 | Version | Sends | How to install |
 |---|---|---|
-| `tap` (`1.5-tap`) | Texts by itself; WhatsApp after you press Send | **Get the app** on the dashboard |
-| `auto` (`1.5`) | Texts and WhatsApp by itself | From any Windows computer over USB, with the steps on the **Phone link** page |
+| `tap` (`1.6-tap`) | Texts by itself; WhatsApp after you press Send | **Get the app** on the dashboard |
+| `auto` (`1.6`) | Texts and WhatsApp by itself | From any Windows computer over USB, with the steps on the **Phone link** page |
 
 Google Play Protect blocks apps downloaded from the internet that declare an accessibility service
 ("App blocked to protect your device"), and pressing Send in WhatsApp for you needs one. So the download has none.
@@ -106,8 +106,7 @@ picks it up and sends it; the dashboard shows **Sent** or **Failed**.
   `src/lib/relay.ts`), counting those still waiting. Texts have no limit there.
 - **Security.** The pairing token is stored only on this phone. Unlink from the dashboard to revoke
   it. **Unlink this phone** in the app revokes it too, and says so if the dashboard could not be reached.
-  The 1.5 files in `release/` were built before that: they only forget the link on the phone, so unlink in
-  the dashboard as well until they are replaced.
+  Version 1.5 and older only forget the link on the phone, so unlink those in the dashboard as well.
 
 ## Package layout
 

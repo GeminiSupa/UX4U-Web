@@ -65,7 +65,7 @@ const MAX_PENDING_PER_OWNER = 3; // stale pairing codes to keep around
 const WHATSAPP_PER_DAY = 30;
 
 /** The version of the files in apps/ux4u-relay/release. Raise it together with them. */
-const CURRENT_APP = 1.5;
+const CURRENT_APP = 1.6;
 
 const isTextsOnly = (appVersion: unknown) => String(appVersion || "").endsWith("-texts");
 
