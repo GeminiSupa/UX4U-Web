@@ -1,5 +1,5 @@
 import "server-only";
-import { can, projectHref, type StaffUser } from "./access";
+import { can, canViewTask, projectHref, type StaffUser } from "./access";
 import { applicationStatus } from "./careers-shared";
 import { aboutArea, aboutHref, toldAbout, TELL_STAGES, addressesIn, leadStage, LEAD_STAGES, movesForward, phoneKeys, stagePatch, type AboutKind, type LeadStage } from "./crm-shared";
 import type { Lead } from "./data";
@@ -39,6 +39,8 @@ export async function getLead(id: string): Promise<Lead | null> {
 export async function leadWithEmail(email: string): Promise<Lead | null> {
   const address = email.trim().toLowerCase();
   if (!address.includes("@")) return null;
+  const key = await admin().from("lead_email_keys").select("lead_id").eq("email", address).maybeSingle();
+  if (!key.error && key.data?.lead_id) return getLead(String(key.data.lead_id));
   const found = await rows(admin().from("leads").select("*").ilike("emails", `%${address.replace(/[%_\\]/g, "\\$&")}%`).order("created_at", { ascending: false }).limit(20));
   return ((found as unknown as Lead[]).find((lead) => addressesIn(lead.emails).includes(address)) as Lead) || null;
 }
@@ -101,7 +103,7 @@ export async function relatedTo(
     ...[...salesByEmail, ...salesByLead].map((row) => ({ key: `sales:${row.id}`, what: "Sales rep", title: text(row.company) || text(row.domain), note: PROSPECT_STATUSES[row.status as ProspectStatus] || "", href: ["replied", "interested", "won", "later"].includes(text(row.status)) ? `/dashboard/sales/replies?id=${row.id}` : `/dashboard/sales/${row.campaign_id}`, at: text(row.updated_at) })),
     ...posts.map((row) => ({ key: `post:${row.id}`, what: "Opportunity", title: text(row.title), note: text(row.status), href: `/dashboard/opportunities?status=${row.status}&id=${row.id}`, at: text(row.created_at) })),
     ...projects.map((row) => ({ key: `project:${row.id}`, what: "Project", title: text(row.name), note: text(row.status), href: projectHref(user, text(row.id)), at: text(row.created_at) })),
-    ...[...own, ...viaLead, ...viaInbox].map((row) => ({ key: `task:${row.id}`, what: "Task", title: text(row.title), note: [STATUSES.find((status) => status.id === row.status)?.label, text(row.assignee_name)].filter(Boolean).join(", "), href: `/dashboard/tasks/${row.id}`, at: text(row.created_at) })),
+    ...[...own, ...viaLead, ...viaInbox].filter((row) => canViewTask(user, row as { assignee_id: string | null; created_by: string | null })).map((row) => ({ key: `task:${row.id}`, what: "Task", title: text(row.title), note: [STATUSES.find((status) => status.id === row.status)?.label, text(row.assignee_name)].filter(Boolean).join(", "), href: `/dashboard/tasks/${row.id}`, at: text(row.created_at) })),
     ...texts.map((row) => ({ key: `text:${row.id}`, what: row.channel === "whatsapp" ? "WhatsApp" : "SMS", title: text(row.body).slice(0, 80), note: text(row.status), href: "/dashboard/phone", at: text(row.created_at) }))
   ];
   const seen = new Set([`${who.kind}:${who.id}`]);

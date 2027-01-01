@@ -62,7 +62,7 @@ export default async function AutopilotPage({ searchParams }: { searchParams: Pr
       {query.run === "ok" ? <p className="mt-4 text-sm text-moss">Automation run completed.</p> : null}
       {query.run === "error" ? <p className="mt-4 text-sm text-red-800">The run finished with an error. See run history below.</p> : null}
       {query.email === "sent" ? <p className="mt-4 text-sm text-moss">Approved email sent.</p> : null}
-      {query.email === "blocked" ? <p className="mt-4 text-sm text-red-800">Email was blocked. Confirm explicit consent and email configuration first.</p> : null}
+      {query.email === "blocked" ? <p className="mt-4 text-sm text-red-800">The email was not sent. If it was tried, the reason is on the draft below. Otherwise confirm explicit consent and the email settings.</p> : null}
 
       <form action={saveAutomationSettings} className="mt-6 space-y-6">
         <fieldset disabled={!canEdit} className="space-y-6">
@@ -124,6 +124,8 @@ export default async function AutopilotPage({ searchParams }: { searchParams: Pr
               <details key={draft.id} className="rounded-xl border border-ink/10 bg-white p-4">
                 <summary className="cursor-pointer text-sm"><span className="font-medium">{lead?.business_name || draft.recipient}</span> · {draft.subject} <span className="float-right text-xs text-ink/50">{draft.status}</span></summary>
                 <pre className="mt-4 whitespace-pre-wrap font-sans text-sm text-ink/75">{draft.body}</pre>
+                {draft.status === "sending" ? <p className="mt-3 text-sm text-amber-900">Being sent. If this does not change within a few minutes, check the mailbox's Sent folder before writing again.</p> : null}
+                {draft.error ? <p className="mt-3 text-sm text-red-800">{draft.status === "unknown" ? "This may have arrived. Check the mailbox's Sent folder before writing again. " : ""}{draft.error}</p> : null}
                 {draft.status === "draft" && canSend ? (
                   <div className="mt-4 flex flex-wrap items-end gap-3 border-t border-ink/10 pt-3">
                     <form action={markLeadConsent} className="flex items-end gap-2">

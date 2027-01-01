@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { can } from "@/lib/access";
+import { can, canViewTask } from "@/lib/access";
 import { requireArea } from "@/lib/auth";
 import { aboutTask } from "@/lib/crm";
 import { addTimeEntry, deleteTask, deleteTimeEntry, startTimer, stopTimer, updateTask } from "@/lib/team-actions";
@@ -61,7 +61,7 @@ export default async function TaskPage({
   const query = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const task = await getTask(id);
-  if (!task) notFound();
+  if (!task || !canViewTask(user, task)) notFound();
   const [people, running, entriesResult, { ready: workspaceReady, projects }, steps, updates, about] = await Promise.all([
     staffDirectory().catch(() => []),
     runningEntry(user.id),

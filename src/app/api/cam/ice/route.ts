@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { currentUser } from "@/lib/auth";
 
 /**
  * ICE servers for the Home Cam proof of concept.
@@ -7,8 +8,7 @@ import { NextResponse } from "next/server";
  * - Cloudflare TURN: CLOUDFLARE_TURN_KEY_ID + CLOUDFLARE_TURN_KEY_API_TOKEN (short-lived credentials per request)
  * - Any other TURN server: TURN_URLS (comma separated) + TURN_USERNAME + TURN_CREDENTIAL
  *
- * Proof of concept only: anyone can call this. Before launch, issue TURN credentials only to signed-in
- * households, or the relay bandwidth can be abused.
+ * TURN credentials are only issued to signed-in owners.
  */
 
 type IceServer = { urls: string | string[]; username?: string; credential?: string };
@@ -17,6 +17,7 @@ const STUN_ONLY: IceServer[] = [
   { urls: ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302"] }
 ];
 
+// A camera asks once when it starts and may then run all day.
 const TTL_SECONDS = 24 * 60 * 60;
 
 async function cloudflareServers(keyId: string, token: string): Promise<IceServer[] | null> {
@@ -35,6 +36,8 @@ async function cloudflareServers(keyId: string, token: string): Promise<IceServe
 }
 
 export async function GET() {
+  const user = await currentUser();
+  if (user?.role !== "owner") return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   let iceServers: IceServer[] | null = null;
 
   const cfKey = process.env.CLOUDFLARE_TURN_KEY_ID;

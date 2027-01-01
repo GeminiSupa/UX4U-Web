@@ -96,6 +96,12 @@ export function can(user: Pick<StaffUser, "role" | "permissions"> | null, area: 
   return need === "view" ? level !== "none" : level === "edit";
 }
 
+/** Task view access is personal unless the person manages Tasks. */
+export function canViewTask(user: Pick<StaffUser, "id" | "role" | "permissions"> | null, task: { assignee_id: string | null; created_by: string | null }) {
+  if (!user || !can(user, "tasks", "view")) return false;
+  return can(user, "tasks", "edit") || task.assignee_id === user.id || task.created_by === user.id;
+}
+
 export function isOwner(user: Pick<StaffUser, "role"> | null) {
   return user?.role === "owner";
 }
@@ -136,6 +142,16 @@ export function projectHref(user: Pick<StaffUser, "role" | "permissions">, id: s
 /** Directory saves rows into Leads, so saving needs edit rights on Leads. */
 export function canSaveDirectoryRows(user: Pick<StaffUser, "role" | "permissions"> | null) {
   return can(user, "directory", "view") && can(user, "leads", "edit");
+}
+
+/** The Home Cam pages sit outside the dashboard, so signing in returns to them. Anything else is ignored. */
+export function afterLogin(next: unknown) {
+  return typeof next === "string" && /^\/(cam|view)(\?room=[A-Z0-9]{1,20})?$/.test(next) ? next : "";
+}
+
+export function loginPath({ next = "", error = "" }: { next?: string; error?: string }) {
+  const query = new URLSearchParams({ ...(error ? { error } : {}), ...(afterLogin(next) ? { next } : {}) }).toString();
+  return `/dashboard/login${query ? `?${query}` : ""}`;
 }
 
 /** Sign-in lockout: too many failures inside the window blocks further tries. */

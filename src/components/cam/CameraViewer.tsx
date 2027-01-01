@@ -197,7 +197,7 @@ export function CameraViewer({ signal, initialRoom }: { signal: SignalConfig; in
   async function connect(value: string) {
     const normalized = normalizeRoomCode(value);
     if (!normalized) {
-      setError("Camera codes are 8 letters and numbers, as shown on the camera.");
+      setError("Camera codes are 12 letters and numbers, as shown on the camera.");
       return;
     }
     teardown();
@@ -293,11 +293,11 @@ export function CameraViewer({ signal, initialRoom }: { signal: SignalConfig; in
                 id="cam-code"
                 value={code}
                 onChange={(e) => setCode(e.target.value.toUpperCase())}
-                placeholder="e.g. K7MQ2XWB"
+                placeholder="e.g. K7MQ2XWB4HTN"
                 autoComplete="off"
                 autoCapitalize="characters"
                 spellCheck={false}
-                maxLength={12}
+                maxLength={20}
                 className="min-w-0 flex-1 rounded-full border border-line bg-paper px-4 py-2 font-mono tracking-[0.15em] text-ink outline-none focus:border-cyan"
               />
               <button type="submit" className={primaryButton}>

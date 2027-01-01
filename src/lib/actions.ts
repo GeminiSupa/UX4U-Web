@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { failuresSinceSuccess, isLockedOut, LOCKOUT } from "./access";
+import { afterLogin, failuresSinceSuccess, isLockedOut, LOCKOUT, loginPath } from "./access";
 import {
   BOOTSTRAP_ID,
   endSession,
@@ -25,6 +25,21 @@ import type { MapPlace } from "./maps";
 
 function text(form: FormData, key: string) {
   return String(form.get(key) || "").trim();
+}
+
+/** Keep the rest of a map or site import when one address already belongs to a lead. */
+async function insertUniqueLeads(rows: Record<string, unknown>[]) {
+  const table = () => admin().from("leads");
+  const bulk = await table().insert(rows);
+  if (!bulk.error) return { saved: rows.length, error: "" };
+  if (bulk.error.code !== "23505") return { saved: 0, error: bulk.error.message };
+  let saved = 0;
+  for (const row of rows) {
+    const { error } = await table().insert(row);
+    if (!error) saved += 1;
+    else if (error.code !== "23505") return { saved, error: error.message };
+  }
+  return { saved, error: "" };
 }
 
 function checked(form: FormData, key: string) {
@@ -91,15 +106,16 @@ async function recordAttempt(email: string, ipHash: string, success: boolean) {
 export async function login(form: FormData) {
   const email = text(form, "email").toLowerCase().slice(0, 200);
   const password = String(form.get("password") || "").slice(0, 200);
+  const next = afterLogin(form.get("next"));
 
   const ready = await usersReady();
   const ipHash = await clientIpHash();
-  if (ready && (await lockedOut(email, ipHash))) redirect("/dashboard/login?error=locked");
+  if (ready && (await lockedOut(email, ipHash))) redirect(loginPath({ next, error: "locked" }));
 
   if (await setupMode()) {
     const ok = await setupPasswordOk(email, password, ready);
     if (ready) await recordAttempt(email, ipHash, ok);
-    if (!ok) redirect("/dashboard/login?error=1");
+    if (!ok) redirect(loginPath({ next, error: "1" }));
     await startSession(BOOTSTRAP_ID, 1);
     redirect("/dashboard/users");
   }
@@ -107,12 +123,12 @@ export async function login(form: FormData) {
   const { data, error } = await admin().rpc("staff_login", { p_email: email, p_password: password });
   const user = !error && data ? await getUserById(String(data)) : null;
   await recordAttempt(email, ipHash, Boolean(user));
-  if (!user || !user.active) redirect("/dashboard/login?error=1");
+  if (!user || !user.active) redirect(loginPath({ next, error: "1" }));
 
   await admin().from("admins").update({ last_login_at: new Date().toISOString() }).eq("id", user.id);
   await startSession(user.id, user.sessionVersion);
   await logActivity(user, "account", "Signed in");
-  redirect("/dashboard");
+  redirect(next || "/dashboard");
 }
 
 export async function logout() {
@@ -377,10 +393,11 @@ export async function collectLeads(form: FormData) {
     const lead = await scrapeWebsite(url, 3);
     rows.push({ ...lead, city, category });
   }
-  const { error } = await admin().from("leads").insert(rows);
-  if (error) redirect(`/dashboard/leads?error=${encodeURIComponent(error.message)}`);
-  await logActivity(user, "leads", "Collected leads from websites", `${rows.length} rows`);
-  redirect(`/dashboard/leads?saved=${rows.length}`);
+  const result = await insertUniqueLeads(rows);
+  if (result.error) redirect(`/dashboard/leads?error=${encodeURIComponent(result.error)}`);
+  if (!result.saved) redirect("/dashboard/leads?error=Those%20addresses%20are%20already%20in%20Leads");
+  await logActivity(user, "leads", "Collected leads from websites", `${result.saved} rows`);
+  redirect(`/dashboard/leads?saved=${result.saved}`);
 }
 
 /** Map listings already in Leads, so saving the same search twice does not duplicate rows. */
@@ -443,10 +460,11 @@ export async function saveMapLeads(form: FormData) {
     });
   }
   if (!rows.length) fail("Those listings are already in Leads");
-  const { error } = await admin().from("leads").insert(rows);
-  if (error) fail(error.message);
-  await logActivity(user, "leads", "Saved map listings to leads", `${rows.length} rows`);
-  redirect(`${dest}${dest.includes("?") ? "&" : "?"}saved=${rows.length}`);
+  const result = await insertUniqueLeads(rows);
+  if (result.error) fail(result.error);
+  if (!result.saved) fail("Those addresses are already in Leads");
+  await logActivity(user, "leads", "Saved map listings to leads", `${result.saved} rows`);
+  redirect(`${dest}${dest.includes("?") ? "&" : "?"}saved=${result.saved}`);
 }
 
 export async function updateLead(form: FormData) {
@@ -464,7 +482,7 @@ export async function updateLead(form: FormData) {
     })
     .eq("id", text(form, "id"));
   if (error) {
-    redirect(`/dashboard/leads?error=${encodeURIComponent("Run the outreach SQL once, then save this row again.")}`);
+    redirect(`/dashboard/leads?error=${encodeURIComponent(error.code === "23505" ? "That email address belongs to another lead. Open that lead or remove the duplicate address." : "Run the outreach SQL once, then save this row again.")}`);
   }
   await logActivity(user, "leads", "Updated a lead", text(form, "business_name"));
   // No redirect: the person keeps their search and filters.

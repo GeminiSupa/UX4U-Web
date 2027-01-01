@@ -15,7 +15,7 @@ export async function YourDay({ user }: { user: StaffUser }) {
   const [seesTasks, seesContent] = [can(user, "tasks", "view"), can(user, "content", "view")];
   const today = studioDay();
   const [{ tasks }, pieces, contentReviews, weekly, work] = await Promise.all([
-    seesTasks ? listTasks() : { tasks: [] },
+    seesTasks ? listTasks(user) : { tasks: [] },
     seesContent ? piecesOf(user.id) : [],
     can(user, "content", "edit") ? reviewCount() : 0,
     can(user, "updates", "view") ? weeklyUpdates(weekStart()) : null,

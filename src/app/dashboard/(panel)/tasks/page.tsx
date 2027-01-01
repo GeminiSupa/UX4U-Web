@@ -50,7 +50,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
   const manage = can(user, "tasks", "edit");
   const query = await searchParams;
   const [{ ready, tasks }, people, running, { ready: workspaceReady, projects }, steps] = await Promise.all([
-    listTasks(),
+    listTasks(user),
     staffDirectory().catch(() => []),
     runningEntry(user.id),
     listProjects(),

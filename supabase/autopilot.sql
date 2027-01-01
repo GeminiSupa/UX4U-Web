@@ -20,8 +20,10 @@ create table if not exists automation_settings (
   outreach_body text not null default '',
   physical_address text not null default '',
   last_run_at timestamptz,
+  locked_until timestamptz not null default 'epoch',
   updated_at timestamptz not null default now()
 );
+alter table automation_settings add column if not exists locked_until timestamptz not null default 'epoch';
 insert into automation_settings (id) values (1) on conflict (id) do nothing;
 
 create table if not exists automation_runs (
@@ -45,13 +47,16 @@ create table if not exists outreach_drafts (
   recipient text not null,
   subject text not null,
   body text not null,
-  status text not null default 'draft' check (status in ('draft', 'sent', 'failed', 'suppressed')),
+  status text not null default 'draft' check (status in ('draft', 'sending', 'sent', 'unknown', 'failed', 'suppressed')),
   provider_id text not null default '',
   error text not null default '',
   created_at timestamptz not null default now(),
   sent_at timestamptz
 );
 create index if not exists outreach_drafts_status_idx on outreach_drafts (status, created_at desc);
+alter table outreach_drafts drop constraint if exists outreach_drafts_status_check;
+alter table outreach_drafts add constraint outreach_drafts_status_check
+  check (status in ('draft', 'sending', 'sent', 'unknown', 'failed', 'suppressed'));
 
 create table if not exists email_suppressions (
   email text primary key,

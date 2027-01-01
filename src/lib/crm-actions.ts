@@ -34,7 +34,7 @@ export async function inquiryToLead(form: FormData) {
   const supabase = admin();
   let lead = item.lead_id ? await getLead(item.lead_id) : await leadWithEmail(item.email);
   if (!lead) {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("leads")
       .insert({
         business_name: item.company || item.name,
@@ -47,7 +47,7 @@ export async function inquiryToLead(form: FormData) {
       })
       .select("*")
       .single();
-    lead = data;
+    lead = error?.code === "23505" ? await leadWithEmail(item.email) : data;
     if (lead) await logActivity(user, "leads", "Saved an inquiry as a lead", item.name);
   }
   if (!lead) redirect(`/dashboard/inquiries?id=${item.id}&error=save`);
@@ -148,7 +148,7 @@ export async function saveLeadDetails(form: FormData) {
     owner_name: given?.name || ""
   });
   const { error } = await admin().from("leads").update(patch).eq("id", lead.id);
-  if (error) redirect(`${back}?error=save`);
+  if (error) redirect(`${back}?error=${error.code === "23505" ? "email" : "save"}`);
   if (given && given.id !== lead.owner_id && given.id !== user.id) {
     await notify(given.id, { kind: "lead", body: `You now look after the lead ${patch.business_name || patch.contact_name}.`, link: back });
   }

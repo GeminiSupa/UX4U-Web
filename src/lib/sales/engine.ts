@@ -489,11 +489,12 @@ export async function saveLead(prospect: Prospect, note: string) {
   // They may already be in Leads, from the map or the inbox.
   const known = await leadWithEmail(prospect.email);
   if (known) return void (await must(admin().from("sales_prospects").update({ lead_id: known.id }).eq("id", prospect.id)));
-  const { data } = await admin().from("leads").insert({
+  const { data, error } = await admin().from("leads").insert({
     business_name: prospect.company, website: prospect.website, emails: prospect.email, contact_name: prospect.contact_name, city: [prospect.city, countryName(prospect.country)].filter(Boolean).join(", "),
     source_url: prospect.website, notes: `Sales rep: ${note}`.slice(0, 1000), contacted: true, last_outreach_at: now()
   }).select("id").single();
-  if (data) await must(admin().from("sales_prospects").update({ lead_id: data.id }).eq("id", prospect.id));
+  const lead = error?.code === "23505" ? await leadWithEmail(prospect.email) : data;
+  if (lead) await must(admin().from("sales_prospects").update({ lead_id: lead.id }).eq("id", prospect.id));
 }
 
 /** Keeps the lead in step with what happened in the sales conversation. */

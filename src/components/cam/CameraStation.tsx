@@ -31,6 +31,7 @@ type DetectState = {
 };
 
 const ROOM_KEY = "ux4u-homecam-room";
+const ROOM_LIFETIME_MS = 24 * 60 * 60 * 1000;
 /** Each viewer is a separate video encode on the phone, so keep the count low. */
 const MAX_VIEWERS = 4;
 /** Eco mode checks for people 5 times a second instead of every frame, to save battery and heat. */
@@ -91,11 +92,14 @@ export function CameraStation({ signal }: { signal: SignalConfig }) {
     note: ""
   });
 
-  // Keep the same room code across reloads, so viewers can reconnect with the link they already have.
+  // Keep a room across short reloads, then rotate its bearer code.
   useEffect(() => {
-    const saved = normalizeRoomCode(localStorage.getItem(ROOM_KEY) ?? "");
-    const code = saved ?? newRoomCode();
-    localStorage.setItem(ROOM_KEY, code);
+    let saved: { code?: string; createdAt?: number } = {};
+    try { saved = JSON.parse(localStorage.getItem(ROOM_KEY) || "{}"); } catch { /* Old room format. */ }
+    const reuse = saved.createdAt && Date.now() - saved.createdAt < ROOM_LIFETIME_MS
+      ? normalizeRoomCode(saved.code || "") : null;
+    const code = reuse || newRoomCode();
+    localStorage.setItem(ROOM_KEY, JSON.stringify({ code, createdAt: reuse ? saved.createdAt : Date.now() }));
     setRoom(code);
   }, []);
 
@@ -428,7 +432,7 @@ export function CameraStation({ signal }: { signal: SignalConfig }) {
 
   function newCode() {
     const code = newRoomCode();
-    localStorage.setItem(ROOM_KEY, code);
+    localStorage.setItem(ROOM_KEY, JSON.stringify({ code, createdAt: Date.now() }));
     setRoom(code);
   }
 

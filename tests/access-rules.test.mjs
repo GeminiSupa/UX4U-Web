@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
-import { AREA_GROUPS, AREAS, can, cleanPermissions, levelOf, permissionsFromEntries, projectHref, visibleAreas } from "../src/lib/access.ts";
+import { afterLogin, AREA_GROUPS, AREAS, can, canViewTask, cleanPermissions, levelOf, loginPath, permissionsFromEntries, projectHref, visibleAreas } from "../src/lib/access.ts";
 
 const member = (permissions) => ({ role: "member", permissions: cleanPermissions(permissions) });
 const ids = (user) => visibleAreas(user).map((area) => area.id);
@@ -57,4 +57,22 @@ test("owners open everything, strangers nothing", () => {
 test("project links stay on pages the person may open", () => {
   assert.equal(projectHref(member({ tasks: "view" }), "1"), "/dashboard/tasks?project=1");
   assert.equal(projectHref(member({ work_projects: "edit" }), "1"), "/dashboard/tasks/projects");
+});
+
+test("task viewers can only open work assigned to or created by them", () => {
+  const viewer = { ...member({ tasks: "view" }), id: "alice" };
+  const other = { assignee_id: "bob", created_by: "bob" };
+  assert.equal(canViewTask(viewer, other), false);
+  assert.equal(canViewTask(viewer, { ...other, assignee_id: "alice" }), true);
+  assert.equal(canViewTask(viewer, { ...other, created_by: "alice" }), true);
+  assert.equal(canViewTask({ ...member({ tasks: "edit" }), id: "alice" }, other), true);
+  assert.equal(canViewTask({ ...member({ tasks: "none" }), id: "alice" }, { ...other, assignee_id: "alice" }), false);
+});
+
+test("signing in only returns to the Home Cam pages", () => {
+  assert.equal(afterLogin("/view?room=K7MQ2XWB4HTN"), "/view?room=K7MQ2XWB4HTN");
+  assert.equal(afterLogin("/cam"), "/cam");
+  for (const bad of ["https://evil.test", "//evil.test", "/view?room=//evil", "/dashboard/users", "/cam/../dashboard", "", null]) assert.equal(afterLogin(bad), "");
+  assert.equal(loginPath({ next: "//evil.test", error: "1" }), "/dashboard/login?error=1");
+  assert.equal(loginPath({ next: "/view?room=ABC" }), "/dashboard/login?next=%2Fview%3Froom%3DABC");
 });

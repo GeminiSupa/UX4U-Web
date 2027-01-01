@@ -72,6 +72,50 @@ alter table leads add column if not exists owner_id uuid references admins (id) 
 alter table leads add column if not exists owner_name text not null default '';
 create index if not exists leads_follow_idx on leads (follow_up_on) where follow_up_on is not null;
 
+-- Every address in a free text field such as "a@x.com; b@x.com". Same rule as addressesIn() in the app.
+create or replace function lead_addresses(p_text text) returns setof text
+language sql immutable set search_path = public as $$
+  select distinct lower(part)
+  from regexp_split_to_table(coalesce(p_text, ''), '[<>;,[:space:]]+') as parts(part)
+  where part ~ '^[^@]+@[^@]+[.][^@]+$';
+$$;
+
+-- One lead per email address, so two people saving the same customer at once cannot create it twice.
+-- Leads that already share an address are left alone: the oldest owns it and the others stay editable.
+create table if not exists lead_email_keys (
+  email text primary key,
+  lead_id uuid not null references leads(id) on delete cascade
+);
+create index if not exists lead_email_keys_lead_idx on lead_email_keys (lead_id);
+alter table lead_email_keys enable row level security;
+insert into lead_email_keys (email, lead_id)
+select distinct on (address) address, l.id
+from leads l, lead_addresses(l.emails) as address
+order by address, l.created_at, l.id
+on conflict (email) do nothing;
+
+create or replace function sync_lead_email_keys() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare before_change text := '';
+begin
+  if tg_op = 'UPDATE' then
+    if new.emails is not distinct from old.emails then return new; end if;
+    before_change := old.emails;
+  end if;
+  delete from lead_email_keys where lead_id = new.id and email not in (select lead_addresses(new.emails));
+  -- Only an address that is new on this lead can be refused.
+  insert into lead_email_keys (email, lead_id)
+  select address, new.id from lead_addresses(new.emails) as address
+  where address not in (select lead_addresses(before_change));
+  insert into lead_email_keys (email, lead_id)
+  select address, new.id from lead_addresses(new.emails) as address
+  on conflict (email) do nothing;
+  return new;
+end $$;
+drop trigger if exists leads_email_keys_sync on leads;
+create trigger leads_email_keys_sync after insert or update of emails on leads
+for each row execute function sync_lead_email_keys();
+
 ------------------------------------------------------------------ What a task, project or message is about
 do $$
 begin

@@ -47,7 +47,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
         {/^https?:\/\//i.test(lead.website) ? <a href={lead.website} target="_blank" rel="noreferrer" className="inline-flex min-h-8 items-center px-2 text-moss">Website</a> : null}
       </div>
       <div role="status">{notice ? <p className="mt-3 text-sm text-moss">{notice}</p> : null}</div>
-      {query.error ? <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{query.error === "project" ? "Could not start the project. Run supabase/workspace.sql and supabase/crm.sql once, then try again." : "Could not save that. Try again."}</p> : null}
+      {query.error ? <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{query.error === "project" ? "Could not start the project. Run supabase/workspace.sql and supabase/crm.sql once, then try again." : query.error === "email" ? "That email address already belongs to another lead. Nothing was saved." : "Could not save that. Try again."}</p> : null}
       {!ready ? <p className="mt-3 rounded-lg border border-amber-800/20 bg-amber-50 px-3 py-2 text-sm">{user.role === "owner" ? <>Run <code>supabase/crm.sql</code> in Supabase to turn on stages, follow-up dates and owners.</> : "Ask an owner to turn on stages, follow-up dates and owners."}</p> : null}
       <ViewOnly show={!canEdit} />
 

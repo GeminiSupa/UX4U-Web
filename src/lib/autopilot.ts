@@ -2,7 +2,7 @@ import "server-only";
 
 import { askAiJson, aiConfigured } from "./ai";
 import { blocksToText, cleanBlocks, slugify, type Block } from "./blocks";
-import { sendEmail } from "./email";
+import { deliverEmail } from "./email";
 import { searchMap } from "./maps";
 import { scrapeWebsite } from "./scrape";
 import { storeRemoteImage } from "./storage";
@@ -29,6 +29,7 @@ export type AutomationSettings = {
   outreach_body: string;
   physical_address: string;
   last_run_at: string | null;
+  locked_until: string;
   updated_at: string;
 };
 
@@ -254,10 +255,18 @@ export async function sendOutreachDraft(id: string) {
     await supabase.from("outreach_drafts").update({ status: "suppressed", error: "Recipient is on the suppression list" }).eq("id", id);
     return { ok: false, error: "Recipient is suppressed." };
   }
-  const sent = await sendEmail({ to: data.recipient, subject: data.subject, text: data.body, idempotencyKey: `outreach/${id}` });
-  await supabase.from("outreach_drafts").update(sent ? { status: "sent", sent_at: new Date().toISOString(), error: "" } : { status: "failed", error: "Email provider rejected the message" }).eq("id", id);
-  if (sent) await supabase.from("leads").update({ contacted: true, last_outreach_at: new Date().toISOString() }).eq("id", data.lead_id);
-  return sent ? { ok: true } : { ok: false, error: "Email could not be sent." };
+  const claimed = await supabase.from("outreach_drafts")
+    .update({ status: "sending", error: "" }).eq("id", id).eq("status", "draft").select("id");
+  if (claimed.error) return { ok: false, error: "Run supabase/autopilot.sql again before sending." };
+  if (!claimed.data?.length) return { ok: false, error: "This draft is already being sent or was handled." };
+  const result = await deliverEmail({ to: data.recipient, subject: data.subject, text: data.body, idempotencyKey: `outreach/${id}` });
+  const status = result.ok ? "sent" : result.uncertain ? "unknown" : "failed";
+  const saved = await supabase.from("outreach_drafts")
+    .update({ status, sent_at: result.ok ? new Date().toISOString() : null, error: result.ok ? "" : result.error, provider_id: result.ok ? result.id : "" })
+    .eq("id", id).eq("status", "sending");
+  if (saved.error) return { ok: false, error: "Delivery state could not be saved. Check the mailbox before trying again." };
+  if (result.ok) await supabase.from("leads").update({ contacted: true, last_outreach_at: new Date().toISOString() }).eq("id", data.lead_id);
+  return result.ok ? { ok: true } : { ok: false, error: result.uncertain ? "Delivery is uncertain. Check the mailbox before writing again." : result.error };
 }
 
 export async function runGrowthAutopilot(trigger: "manual" | "cron", force = false) {
@@ -269,18 +278,27 @@ export async function runGrowthAutopilot(trigger: "manual" | "cron", force = fal
   const dueAt = config.last_run_at ? Date.parse(config.last_run_at) + config.frequency_days * 86400000 : 0;
   if (!force && Date.now() < dueAt) return { ok: true, skipped: true, reason: "not due" };
   if (!aiConfigured() && (config.blog_enabled || config.outreach_enabled)) return { ok: false, error: "Add KIE_API_KEY before running AI automation." };
-  const run = await supabase.from("automation_runs").insert({ trigger }).select("id").single();
-  if (run.error || !run.data) return { ok: false, error: "Could not start the automation run." };
-  const summary: Record<string, unknown> = {};
-  const errors: string[] = [];
-  if (config.blog_enabled) {
-    try { summary.article = await createArticle(config); } catch (error) { errors.push(`Article: ${error instanceof Error ? error.message : "failed"}`); }
+  const lease = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+  const claimed = await supabase.from("automation_settings").update({ locked_until: lease })
+    .eq("id", 1).lt("locked_until", new Date().toISOString()).select("id");
+  if (claimed.error) return { ok: false, error: "Run supabase/autopilot.sql again before running automation." };
+  if (!claimed.data?.length) return { ok: true, skipped: true, reason: "A run is already in progress" };
+  try {
+    const run = await supabase.from("automation_runs").insert({ trigger }).select("id").single();
+    if (run.error || !run.data) return { ok: false, error: "Could not start the automation run." };
+    const summary: Record<string, unknown> = {};
+    const errors: string[] = [];
+    if (config.blog_enabled) {
+      try { summary.article = await createArticle(config); } catch (error) { errors.push(`Article: ${error instanceof Error ? error.message : "failed"}`); }
+    }
+    if (config.prospecting_enabled) {
+      try { summary.prospects = await discoverProspects(config); } catch (error) { errors.push(`Prospects: ${error instanceof Error ? error.message : "failed"}`); }
+    }
+    const finished = new Date().toISOString();
+    await supabase.from("automation_runs").update({ status: errors.length ? (Object.keys(summary).length ? "partial" : "failed") : "complete", summary, error: errors.join(" | "), finished_at: finished }).eq("id", run.data.id);
+    await supabase.from("automation_settings").update({ last_run_at: finished }).eq("id", 1);
+    return { ok: errors.length === 0, runId: run.data.id, summary, errors };
+  } finally {
+    await supabase.from("automation_settings").update({ locked_until: new Date(0).toISOString() }).eq("id", 1).eq("locked_until", lease);
   }
-  if (config.prospecting_enabled) {
-    try { summary.prospects = await discoverProspects(config); } catch (error) { errors.push(`Prospects: ${error instanceof Error ? error.message : "failed"}`); }
-  }
-  const finished = new Date().toISOString();
-  await supabase.from("automation_runs").update({ status: errors.length ? (Object.keys(summary).length ? "partial" : "failed") : "complete", summary, error: errors.join(" | "), finished_at: finished }).eq("id", run.data.id);
-  await supabase.from("automation_settings").update({ last_run_at: finished }).eq("id", 1);
-  return { ok: errors.length === 0, runId: run.data.id, summary, errors };
 }

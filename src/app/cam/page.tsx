@@ -1,4 +1,5 @@
 import { CameraStation } from "@/components/cam/CameraStation";
+import { requireOwner } from "@/lib/auth";
 import { signalConfig } from "@/lib/cam/config";
 import { pageMeta } from "@/lib/seo";
 
@@ -12,6 +13,7 @@ export const metadata = pageMeta({
 // Reads signaling settings from the environment at request time.
 export const dynamic = "force-dynamic";
 
-export default function CamPage() {
+export default async function CamPage() {
+  await requireOwner("/cam");
   return <CameraStation signal={signalConfig()} />;
 }

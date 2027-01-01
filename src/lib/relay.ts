@@ -1,5 +1,6 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
+import { advanceLead } from "./crm";
 import { admin } from "./supabase";
 import { sha256Hex } from "./session";
 
@@ -202,7 +203,7 @@ export async function redeemPairing(
   if (!data.pair_expires || Date.parse(String(data.pair_expires)) < Date.now()) return null;
   const token = makeToken();
   const now = new Date().toISOString();
-  const { error: updateError } = await supabase
+  const { data: paired, error: updateError } = await supabase
     .from("relay_devices")
     .update({
       status: "active",
@@ -214,8 +215,10 @@ export async function redeemPairing(
       // last_seen_at stays empty until the phone asks for messages, so "Online" always means it is sending.
     })
     .eq("id", data.id)
-    .eq("status", "pending"); // guard against a second phone racing for the same code
-  if (updateError) return null;
+    .eq("status", "pending") // guard against a second phone racing for the same code
+    .select("id")
+    .maybeSingle();
+  if (updateError || !paired) return null;
   return { token, deviceId: String(data.id), name: String(data.name || "Phone") };
 }
 
@@ -331,9 +334,26 @@ export async function ackMessage(deviceId: string, id: string, ok: boolean, erro
     .eq("id", id)
     .eq("device_id", deviceId)
     .eq("status", "sending")
-    .select("id")
+    .select("*")
     .maybeSingle();
+  if (data && ok) await markAnswered(data);
   return !!data;
+}
+
+/** Answered by phone is answered too, but only once the message has really gone out. */
+async function markAnswered(row: Record<string, unknown>) {
+  const id = String(row.about_id || "");
+  if (!id) return;
+  try {
+    if (row.about_kind === "lead") await advanceLead(id, "contacted");
+    if (row.about_kind === "inquiry") {
+      const now = new Date().toISOString();
+      const { data } = await admin().from("inquiries").update({ replied_at: now, read_at: now }).eq("id", id).select("*").maybeSingle();
+      await advanceLead(data?.lead_id, "contacted");
+    }
+  } catch {
+    // The message is out and recorded; the phone must not report it again because of this.
+  }
 }
 
 // ---------------------------------------------------------------- Reads for the dashboard

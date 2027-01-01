@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { can } from "@/lib/access";
 import { requireArea } from "@/lib/auth";
-import { listTasks, staffDirectory } from "@/lib/team";
+import { projectTasks, staffDirectory } from "@/lib/team";
 import { listProjects, type WorkProject } from "@/lib/workspace";
 import { deleteWorkProject, saveWorkProject } from "@/lib/workspace-actions";
 import { colorOf, PROJECT_COLORS, PROJECT_STATUSES, progressOf } from "@/lib/workspace-shared";
@@ -58,7 +58,7 @@ export default async function WorkProjectsPage({ searchParams }: { searchParams:
   const manage = can(user, "work_projects", "edit");
   const seesTasks = can(user, "tasks", "view");
   const query = await searchParams;
-  const [{ ready, projects }, { tasks }, people] = await Promise.all([listProjects(), listTasks(), staffDirectory().catch(() => [])]);
+  const [{ ready, projects }, tasks, people] = await Promise.all([listProjects(), projectTasks().catch(() => []), staffDirectory().catch(() => [])]);
   const showAll = query.show === "all";
   const shown = projects.filter((project) => showAll || project.status !== "done");
   const now = Date.now();

@@ -32,3 +32,4 @@
 | 28 | Run `supabase/crm.sql` in the Supabase SQL editor (last, after all the other files) | Needed to see every email to the studio mailbox in the Inbox, and for applicant history, interviews, lead stages and the links between them. See FLOWS.md |
 | 29 | Vercel env: `SMTP_USER` and `SMTP_PASS` for the studio mailbox (also `IMAP_HOST` if it is not Private Email) | Needed to bring emails into the Inbox. The same two values already send email, so they may be set |
 | 30 | Update the Privacy page: emails people send to the studio address are also kept in the dashboard | Recommended before turning on row 28 |
+| 31 | Run `supabase/autopilot.sql` and then `supabase/crm.sql` again in the Supabase SQL editor, **before** the version of 1 January 2027 goes live. Both are safe to run again | Growth Autopilot and its emails stop with a message until the first is run. The second stops the same customer being saved twice |

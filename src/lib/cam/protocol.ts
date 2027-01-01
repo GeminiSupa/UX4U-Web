@@ -5,8 +5,8 @@
 
 /** Room codes avoid look-alike characters (0/O, 1/I/L) so they can be read aloud or typed. */
 const ROOM_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-const ROOM_LENGTH = 8;
-const ROOM_PATTERN = /^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{8}$/;
+const ROOM_LENGTH = 12;
+const ROOM_PATTERN = /^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{12}$/;
 
 /** The camera always signs its messages with this id; each viewer uses a random one. */
 export const CAMERA_ID = "cam";

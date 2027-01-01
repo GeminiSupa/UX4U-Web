@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { can, projectHref } from "./access";
+import { can, canViewTask, projectHref } from "./access";
 import { getUserById, listUsers, logActivity, requireArea } from "./auth";
 import { announceShipped } from "./feed";
 import { admin } from "./supabase";
@@ -228,7 +228,7 @@ export async function reviewTask(form: FormData) {
 export async function addComment(form: FormData) {
   const user = await requireArea("tasks", "view");
   const task = await getTask(uuid(text(form, "task_id")));
-  if (!task) redirect("/dashboard/tasks");
+  if (!task || !canViewTask(user, task)) redirect("/dashboard/tasks");
   const body = text(form, "body", 4000);
   const here = `/dashboard/tasks/${task!.id}`;
   if (!body) redirect(`${here}#thread`);

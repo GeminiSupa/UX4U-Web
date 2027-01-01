@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { can, type StaffUser } from "./access";
+import { can, canViewTask, type StaffUser } from "./access";
 import { logActivity, requireArea } from "./auth";
 import { getPostRow } from "./feed";
 import { isPostKind, tagsFrom } from "./feed-shared";
@@ -74,7 +74,8 @@ export async function createPost(form: FormData) {
     redirect(withFlag(FEED, "error=image"));
   }
   const taskId = uuid(text(form, "task_id"));
-  const task = taskId ? await getTask(taskId) : null;
+  const found = taskId ? await getTask(taskId) : null;
+  const task = found && canViewTask(user, found) ? found : null;
   if (!body && !image_url && !link_url && !task) redirect(withFlag(FEED, "error=empty"));
   const { data, error } = await admin()
     .from("feed_posts")

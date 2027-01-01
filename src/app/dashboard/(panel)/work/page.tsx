@@ -40,7 +40,7 @@ export default async function WorkPage({ searchParams }: { searchParams: Promise
   const { from, to, label } = period(kind, offset);
   const [entries, { tasks }, people] = await Promise.all([
     entriesBetween(from, to, manage ? undefined : user.id).catch(() => []),
-    listTasks(),
+    can(user, "tasks", "view") ? listTasks(user) : { tasks: [] },
     staffDirectory().catch(() => [])
   ]);
   const everyone = manage ? people : people.filter((person) => person.id === user.id);

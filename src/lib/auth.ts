@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import {
   can,
   cleanPermissions,
+  loginPath,
   type Area,
   type Role,
   type StaffUser
@@ -103,9 +104,10 @@ export const currentUser = cache(async (): Promise<StaffUser | null> => {
   return user;
 });
 
-export async function requireUser() {
+/** `next`: where to go after signing in, for the few pages afterLogin() allows. */
+export async function requireUser(next = "") {
   const user = await currentUser();
-  if (!user) redirect("/dashboard/login");
+  if (!user) redirect(loginPath({ next }));
   return user;
 }
 
@@ -115,8 +117,8 @@ export async function requireArea(area: Area, need: "view" | "edit") {
   return user;
 }
 
-export async function requireOwner() {
-  const user = await requireUser();
+export async function requireOwner(next = "") {
+  const user = await requireUser(next);
   if (user.role !== "owner") redirect("/dashboard?denied=users");
   return user;
 }

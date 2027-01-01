@@ -1,5 +1,5 @@
 import "server-only";
-import { can, type StaffUser } from "./access";
+import { can, canViewTask, type StaffUser } from "./access";
 import { sendEmail } from "./email";
 import { pushTo } from "./push";
 import { SITE_URL } from "./site";
@@ -102,22 +102,34 @@ export function canModifyTask(user: StaffUser, task: Pick<Task, "assignee_id" | 
   return can(user, "tasks", "view") && (task.assignee_id === user.id || task.created_by === user.id);
 }
 
-export async function listTasks(): Promise<{ ready: boolean; tasks: Task[] }> {
+export async function listTasks(user: StaffUser): Promise<{ ready: boolean; tasks: Task[] }> {
   try {
     const supabase = admin();
     const [tasks, totals] = await Promise.all([
-      supabase.from("tasks").select("*").order("position", { ascending: true }).order("created_at", { ascending: false }).limit(1000),
+      (can(user, "tasks", "edit")
+        ? supabase.from("tasks").select("*")
+        : supabase.from("tasks").select("*").or(`assignee_id.eq.${user.id},created_by.eq.${user.id}`))
+        .order("position", { ascending: true }).order("created_at", { ascending: false }).limit(1000),
       supabase.from("task_time").select("task_id, minutes")
     ]);
     if (tasks.error) return { ready: false, tasks: [] };
     const minutes = new Map((totals.data || []).map((row) => [String(row.task_id), Number(row.minutes) || 0]));
     return {
       ready: true,
-      tasks: (tasks.data || []).map((row) => normalizeTask(row, minutes.get(String(row.id)) || 0))
+      tasks: (tasks.data || []).map((row) => normalizeTask(row, minutes.get(String(row.id)) || 0)).filter((task) => canViewTask(user, task))
     };
   } catch {
     return { ready: false, tasks: [] };
   }
+}
+
+/** What project cards count: every task in a project, without titles or details. */
+export async function projectTasks() {
+  const { data } = await admin().from("tasks").select("*").not("project_id", "is", null).limit(1000);
+  return (data || []).map((row) => {
+    const { project_id, status, points, due_at, assignee_name } = normalizeTask(row, 0);
+    return { project_id, status, points, due_at, assignee_name };
+  });
 }
 
 export async function getTask(id: string): Promise<Task | null> {

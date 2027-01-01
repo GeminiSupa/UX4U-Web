@@ -48,7 +48,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
     loadFeed(user.id, { tag: tag || undefined, author: mine ? user.id : author, liked, before: query.before }),
     popularTags(),
     topPosters(),
-    listTasks()
+    can(user, "tasks", "view") ? listTasks(user) : { tasks: [] }
   ]);
   const myTasks = tasks
     .filter((task) => task.assignee_id === user.id)

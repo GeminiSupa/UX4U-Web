@@ -1,3 +1,4 @@
+import { afterLogin } from "@/lib/access";
 import { login } from "@/lib/actions";
 import { PasswordInput } from "@/components/PasswordInput";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -5,12 +6,13 @@ import { SubmitButton } from "@/components/SubmitButton";
 export default async function LoginPage({
   searchParams
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; next?: string }>;
 }) {
   const query = await searchParams;
   return (
     <main className="grid min-h-screen place-items-center bg-ink px-5 text-paper">
       <form action={login} className="w-full max-w-sm">
+        <input type="hidden" name="next" value={afterLogin(query.next)} />
         <img src="/logo-on-dark.png" alt="UX4U" className="h-8 w-auto" />
         <h1 className="mt-3 font-serif text-4xl">Studio desk</h1>
         <p className="mt-3 text-sm text-paper/65">Posts, customers and team work in one place.</p>

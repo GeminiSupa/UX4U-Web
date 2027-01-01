@@ -29,14 +29,15 @@ export default async function WeeklyUpdatesPage({ searchParams }: { searchParams
   const next = weekStart(from, 1);
   const editableWeek = week === current || week === weekStart(new Date(), -1);
 
-  const [{ ready, updates }, users, { tasks }, entries, content] = await Promise.all([
+  const [{ ready, updates: allUpdates }, users, { tasks }, entries, content] = await Promise.all([
     weeklyUpdates(week),
     listUsers().catch(() => []),
-    listTasks(),
+    can(user, "tasks", "view") ? listTasks(user) : { tasks: [] },
     entriesBetween(from, to, manage ? undefined : user.id).catch(() => []),
     user.bootstrap ? [] : sentBetween(user.id, from, to)
   ]);
-  const team = users.filter((person) => person.active && can(person, "updates", "view"));
+  const updates = manage ? allUpdates : allUpdates.filter((update) => update.user_id === user.id);
+  const team = manage ? users.filter((person) => person.active && can(person, "updates", "view")) : [user];
   const byUser = new Map(updates.map((update) => [update.user_id, update]));
   const mine = byUser.get(user.id);
   const now = Date.now();
