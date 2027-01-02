@@ -467,26 +467,35 @@ export async function saveMapLeads(form: FormData) {
   redirect(`${dest}${dest.includes("?") ? "&" : "?"}saved=${result.saved}`);
 }
 
-export async function updateLead(form: FormData) {
+export type LeadSaved = { ok: boolean; message: string };
+
+/** Saves one row of the Leads list. Answers instead of redirecting, so the person keeps what they typed and their filters. */
+export async function updateLead(form: FormData): Promise<LeadSaved> {
   const user = await requireArea("leads", "edit");
-  const { error } = await admin()
-    .from("leads")
-    .update({
-      business_name: text(form, "business_name"),
-      city: text(form, "city"),
-      website: text(form, "website"),
-      emails: text(form, "emails"),
-      phones: text(form, "phones"),
-      contact_name: text(form, "contact_name"),
-      current_pos: text(form, "current_pos")
-    })
-    .eq("id", text(form, "id"));
+  const pos = text(form, "current_pos");
+  const details = {
+    business_name: text(form, "business_name"),
+    city: text(form, "city"),
+    website: text(form, "website"),
+    emails: text(form, "emails"),
+    phones: text(form, "phones"),
+    contact_name: text(form, "contact_name")
+  };
+  const save = (patch: Record<string, string>) => admin().from("leads").update(patch).eq("id", text(form, "id")).select("id");
+  let { data, error } = await save({ ...details, current_pos: pos });
+  // Until supabase/outreach.sql has been run there is no current_pos column. Everything else can still be saved.
+  const noPos = Boolean(error && ["42703", "PGRST204"].includes(error.code) && error.message.includes("current_pos"));
+  if (noPos) ({ data, error } = await save(details));
   if (error) {
-    redirect(`/dashboard/leads?error=${encodeURIComponent(error.code === "23505" ? "That email address belongs to another lead. Open that lead or remove the duplicate address." : "Run the outreach SQL once, then save this row again.")}`);
+    console.error("Lead not saved", error.code, error.message);
+    return { ok: false, message: error.code === "23505" ? "Not saved. That email address belongs to another lead." : "Not saved. Try again." };
   }
-  await logActivity(user, "leads", "Updated a lead", text(form, "business_name"));
-  // No redirect: the person keeps their search and filters.
+  if (!data?.length) return { ok: false, message: "Not saved. That lead no longer exists." };
+  await logActivity(user, "leads", "Updated a lead", details.business_name);
   revalidatePath("/dashboard/leads");
+  return noPos && pos
+    ? { ok: false, message: "Saved, except Current POS. An owner needs to run supabase/outreach.sql once." }
+    : { ok: true, message: "Saved." };
 }
 
 export async function deleteLead(form: FormData) {

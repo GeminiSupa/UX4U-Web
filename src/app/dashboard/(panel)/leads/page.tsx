@@ -15,6 +15,7 @@ import { isLeadStage, leadStage, LEAD_STAGES } from "@/lib/crm-shared";
 import { studioDay } from "@/lib/studio/shared";
 import { ContactLinks } from "@/components/ContactLinks";
 import { SendMessageButton } from "@/components/relay/SendMessageButton";
+import { LeadSave } from "@/components/LeadSave";
 import { FindingRow, SelectAllButton } from "@/components/FindingRow";
 import { UseMyLocation } from "@/components/UseMyLocation";
 import { limitOf, mapCategories, radiusKmOf, searchMap, type MapPlace } from "@/lib/maps";
@@ -316,9 +317,6 @@ export default async function LeadsPage({
               return (
                 <tr key={lead.id} className="border-b border-ink/5 align-top">
                   <td className="min-w-40 px-2 py-1.5">
-                    <form id={formId} action={updateLead}>
-                      <input type="hidden" name="id" value={lead.id} />
-                    </form>
                     <div className="flex items-center gap-3">
                       {canEdit ? <span className="mt-1 flex pl-1"><Pick list={LIST} value={lead.id} label={lead.business_name || "this lead"} /></span> : null}
                       <input className={control} name="business_name" form={formId} defaultValue={lead.business_name} placeholder="Name" aria-label="Name" />
@@ -356,14 +354,19 @@ export default async function LeadsPage({
                         <SwitchForm action={setLeadContacted} fields={{ id: lead.id }} on={lead.contacted} disabled={!canEdit} label={`${lead.business_name || "Lead"}: contacted`} text={lead.contacted ? "Contacted" : "Not contacted"} />
                       )}
                       {due(lead) ? <span className="text-xs text-red-800">Follow up now</span> : null}
-                      <div className="flex items-center gap-1.5">
-                        <Link href={`/dashboard/leads/${lead.id}`} aria-label={`Open ${lead.business_name || lead.contact_name || "lead"}`} className="inline-flex min-h-8 items-center rounded-full border border-ink/15 px-3 text-xs hover:bg-ink/5">Open</Link>
-                        <button className="min-h-8 rounded-full bg-moss px-3 text-xs text-white" type="submit" form={formId}>Save</button>
-                        <form action={deleteLead}>
-                          <input type="hidden" name="id" value={lead.id} />
-                          <ConfirmSubmit label="Remove" question={`Remove ${lead.business_name || "this lead"}? This cannot be undone.`} className="min-h-8 rounded-full px-2 text-xs text-red-800 hover:bg-red-50" />
-                        </form>
-                      </div>
+                      <LeadSave
+                        formId={formId}
+                        id={lead.id}
+                        name={lead.business_name}
+                        action={updateLead}
+                        before={<Link key="open" href={`/dashboard/leads/${lead.id}`} aria-label={`Open ${lead.business_name || lead.contact_name || "lead"}`} className="inline-flex min-h-8 items-center rounded-full border border-ink/15 px-3 text-xs hover:bg-ink/5">Open</Link>}
+                        after={
+                          <form key="remove" action={deleteLead}>
+                            <input type="hidden" name="id" value={lead.id} />
+                            <ConfirmSubmit label="Remove" question={`Remove ${lead.business_name || "this lead"}? This cannot be undone.`} className="min-h-8 rounded-full px-2 text-xs text-red-800 hover:bg-red-50" />
+                          </form>
+                        }
+                      />
                     </div>
                   </td>
                 </tr>

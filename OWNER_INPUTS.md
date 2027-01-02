@@ -33,3 +33,4 @@
 | 29 | Vercel env: `SMTP_USER` and `SMTP_PASS` for the studio mailbox (also `IMAP_HOST` if it is not Private Email) | Needed to bring emails into the Inbox. The same two values already send email, so they may be set |
 | 30 | Update the Privacy page: emails people send to the studio address are also kept in the dashboard | Recommended before turning on row 28 |
 | 31 | Run `supabase/autopilot.sql` and then `supabase/crm.sql` again in the Supabase SQL editor, **before** the version of 1 January 2027 goes live. Both are safe to run again | Growth Autopilot and its emails stop with a message until the first is run. The second stops the same customer being saved twice |
+| 32 | Run `supabase/outreach.sql` in the Supabase SQL editor (safe to run again) | Needed to save Current POS and the Contacted switch in Leads |
